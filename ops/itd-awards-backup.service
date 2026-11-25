@@ -1,0 +1,8 @@
+[Unit]
+Description=ITD Awards verified database and file backup
+After=postgresql@18-main.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/local/sbin/itd-awards/backup.sh
