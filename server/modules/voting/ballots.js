@@ -10,7 +10,15 @@ const errors = {
     nominee_mismatch: [422, 'Номинант не относится к этой номинации.'],
     voting_unavailable: [409, 'Голосование в этой номинации сейчас недоступно.'],
     already_voted: [409, 'Вы уже проголосовали в этой номинации.'],
+    jury_required: [404, 'Этот раздел доступен только жюри.'],
+    jury_form_required: [409, 'Сохраните выбор через форму голосования жюри.'],
 };
+
+export function sendVoteError(res, outcome) {
+    if (outcome === 'already_voted') res.locals.duplicateVote = true;
+    const [status, message] = errors[outcome];
+    return sendError(res, status, outcome, message);
+}
 
 export async function getMyVotes(req, res) {
     const { rows } = await pool.query(`
@@ -29,18 +37,16 @@ export async function postVote(req, res) {
     if (nominationId === null || nomineeId === null) {
         return sendError(res, 400, 'invalid_id', 'Укажите корректный идентификатор.');
     }
-    const outcome = await transaction((client) => saveVote(client, nominationId, nomineeId, req.user.id));
-    if (outcome !== 'saved') {
-        if (outcome === 'already_voted') res.locals.duplicateVote = true;
-        const [status, message] = errors[outcome];
-        return sendError(res, status, outcome, message);
-    }
+    const outcome = await transaction((client) => saveVote(client, nominationId, nomineeId, req.user.id, false));
+    if (outcome !== 'saved') return sendVoteError(res, outcome);
     return res.status(201).json({ data: { nomination_id: nominationId, nominee_id: nomineeId } });
 }
 
-export async function saveVote(client, nominationId, nomineeId, userId) {
+export async function saveVote(client, nominationId, nomineeId, userId, juryForm) {
     const { rows: [user] } = await client.query('SELECT role, blocked FROM users WHERE id = $1 FOR UPDATE', [userId]);
     if (!user || user.blocked) return 'login_required';
+    if (juryForm === true && user.role !== 'JURY') return 'jury_required';
+    if (juryForm === false && user.role === 'JURY') return 'jury_form_required';
     // Lock settings before the catalog rows so voting and admin changes use the same order.
     await client.query('SELECT id FROM settings WHERE id = 1 FOR SHARE');
     const { rows: [nomination] } = await client.query(
@@ -59,7 +65,7 @@ export async function saveVote(client, nominationId, nomineeId, userId) {
     );
     if (!settings.open) return 'voting_unavailable';
 
-    // A vote change keeps the role and weight recorded on the first vote.
+    // Keep the original weight except when a jury form supersedes an ordinary ballot.
     const weight = user.role === 'JURY' ? settings.jury_weight : 1;
     const result = await client.query(`
         INSERT INTO votes (user_id, nomination_id, nominee_id, voter_role, weight)
@@ -67,9 +73,11 @@ export async function saveVote(client, nominationId, nomineeId, userId) {
         ON CONFLICT (user_id, nomination_id) DO UPDATE SET
             nominee_id = EXCLUDED.nominee_id,
             updated_at = CASE WHEN votes.nominee_id <> EXCLUDED.nominee_id THEN now() ELSE votes.updated_at END,
-            voter_role = votes.voter_role,
-            weight = votes.weight
+            voter_role = CASE WHEN $7::boolean AND votes.voter_role IS DISTINCT FROM 'JURY'
+                THEN EXCLUDED.voter_role ELSE votes.voter_role END,
+            weight = CASE WHEN $7::boolean AND votes.voter_role IS DISTINCT FROM 'JURY'
+                THEN EXCLUDED.weight ELSE votes.weight END
         WHERE $6::boolean
-    `, [userId, nominationId, nomineeId, user.role, weight, settings.allow_vote_changes]);
+    `, [userId, nominationId, nomineeId, user.role, weight, settings.allow_vote_changes, juryForm === true]);
     return result.rowCount ? 'saved' : 'already_voted';
 }

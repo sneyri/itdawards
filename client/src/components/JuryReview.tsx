@@ -8,19 +8,20 @@ type JuryVote = {
   nomination_id: number
   nominee_id: number
   nominee_name?: string
-  justification: string
+  justification: string | null
   updated_at: string
 }
 
 type JuryReviewProps = {
   categoryId: number
+  canVote: boolean
   nominees: Array<{ id: string; name: string }>
   nomineeId: string
   onNomineeChange: (id: string) => void
 }
 
-export function JuryReview({ categoryId, nominees, nomineeId, onNomineeChange }: JuryReviewProps) {
-  const { auth } = useVotes()
+export function JuryReview({ categoryId, canVote, nominees, nomineeId, onNomineeChange }: JuryReviewProps) {
+  const { auth, voting, history } = useVotes()
   const [vote, setVote] = useState<JuryVote | null>(null)
   const [justification, setJustification] = useState('')
   const [editing, setEditing] = useState(false)
@@ -53,10 +54,12 @@ export function JuryReview({ categoryId, nominees, nomineeId, onNomineeChange }:
 
   const selectedNominee = nominees.find((nominee) => nominee.id === nomineeId)
   const savedNomineeName = vote?.nominee_name ?? selectedNominee?.name ?? 'Номинант'
+  const canSubmit = canVote && (!vote || voting.allowVoteChanges)
 
   async function submitVote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = justification.trim()
+    if (!canSubmit) return
     if (!nomineeId) {
       setError('Выберите номинанта.')
       return
@@ -80,8 +83,9 @@ export function JuryReview({ categoryId, nominees, nomineeId, onNomineeChange }:
       })
       setVote({ ...savedVote, nominee_name: nominees.find((nominee) => nominee.id === nomineeId)?.name })
       onNomineeChange(String(savedVote.nominee_id))
-      setJustification(savedVote.justification)
+      setJustification(savedVote.justification ?? '')
       setEditing(false)
+      void history.reload()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить голос жюри.')
     } finally {
@@ -126,7 +130,7 @@ export function JuryReview({ categoryId, nominees, nomineeId, onNomineeChange }:
           </button>
         </div>
       )}
-      {!loading && !loadError && vote && !editing && (
+      {!loading && !loadError && vote && (!editing || !canSubmit) && (
         <>
           <ul className="picked-list">
             <li>
@@ -136,18 +140,21 @@ export function JuryReview({ categoryId, nominees, nomineeId, onNomineeChange }:
               <span className="picked-list__name">{savedNomineeName}</span>
             </li>
           </ul>
-          <div className="jury-vote__justification">
+          {vote.justification && <div className="jury-vote__justification">
             <strong>Обоснование выбора</strong>
             <p>{vote.justification}</p>
-          </div>
-          <p className="jury-vote__success" role="status">Ваш голос жюри учтён.</p>
-          <button type="button" className="button button--ghost jury-vote__button" onClick={beginEdit}>
+          </div>}
+          <p className="jury-vote__success" role="status">Ваш голос учтён.</p>
+          {canSubmit && <button type="button" className="button button--ghost jury-vote__button" onClick={beginEdit}>
             Изменить голос
             <Pencil size={15} aria-hidden="true" />
-          </button>
+          </button>}
         </>
       )}
-      {!loading && !loadError && (!vote || editing) && (
+      {!loading && !loadError && !vote && !canVote && (
+        <p className="jury-vote__message" role="status">Голосование в этой номинации закрыто.</p>
+      )}
+      {!loading && !loadError && canSubmit && (!vote || editing) && (
         <form className="jury-vote__form jury-vote__form--centered" onSubmit={submitVote}>
           <div className="jury-vote__choice">
             <span className="jury-vote__choice-label">Номинант</span>

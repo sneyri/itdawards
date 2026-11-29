@@ -239,7 +239,6 @@ async function loadVoting(operator, signal) {
     const winners = owner ? el('div', {}, el('p', { role: 'status' }, 'Загружаем победителей…')) : null;
     const revealWinners = owner ? el('details', { class: 'panel stacked' },
         el('summary', { class: 'button subtle' }, 'Показать победителей'), winners,
-        el('p', { class: 'voting-source' }, 'Выборы из формы «Голоса жюри» в эти итоги пока не входят.'),
         el('div', { class: 'toolbar voting-actions' },
             el('a', { class: 'button subtle', href: '/api/admin/results.csv' }, 'Скачать CSV'),
             el('a', { class: 'button subtle', href: '/api/admin/results', download: 'itd-awards-results.json' }, 'Скачать JSON'),
@@ -365,7 +364,7 @@ async function loadJuryVotes(_operator, signal) {
                     el('div', { class: 'jury-review__head' }, el('strong', {}, row.title),
                         el('span', { class: 'muted' }, row.date)),
                     el('p', { class: 'muted' }, 'Автор: ' + row.author),
-                    el('p', { class: 'jury-review__text' }, row.text)))
+                    row.text && el('p', { class: 'jury-review__text' }, row.text)))
                 : [el('li', { class: 'muted' }, 'Голосов и старых отзывов пока нет.')];
             return el('section', { class: 'panel jury-votes__nomination' },
                 el('div', { class: 'jury-section-head' }, el('h2', {}, nomination.title),

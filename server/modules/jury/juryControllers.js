@@ -1,6 +1,7 @@
-import pool from '../../database/db.js';
+import pool, { transaction } from '../../database/db.js';
 import { sendError } from '../../middleware/errorHandler.js';
 import { parseId } from '../../middleware/parseId.js';
+import { saveVote, sendVoteError } from '../voting/ballots.js';
 
 export async function createJuryReview(req, res) {
     const nominationId = req.body?.nomination_id;
@@ -25,9 +26,10 @@ export async function getOwnJuryVote(req, res) {
 
     const { rows: [vote] } = await pool.query(`
         SELECT n.id AS nomination_id, v.nominee_id, nominee.name AS nominee_name,
-            v.justification, v.updated_at
+            note.justification, COALESCE(note.updated_at, v.updated_at, v.created_at) AS updated_at
         FROM nominations n
-        LEFT JOIN jury_votes v ON v.nomination_id = n.id AND v.jury_id = $2
+        LEFT JOIN votes v ON v.nomination_id = n.id AND v.user_id = $2 AND v.voter_role IS NOT NULL
+        LEFT JOIN jury_votes note ON note.nomination_id = n.id AND note.jury_id = $2 AND note.nominee_id = v.nominee_id
         LEFT JOIN nominees nominee ON nominee.nomination_id = v.nomination_id AND nominee.id = v.nominee_id
         WHERE n.id = $1
     `, [nominationId, req.user.id]);
@@ -46,22 +48,22 @@ export async function saveJuryVote(req, res) {
             'Выберите номинанта и укажите обоснование длиной от 1 до 1000 символов.');
     }
 
-    const { rows: [vote] } = await pool.query(`
-        INSERT INTO jury_votes (nomination_id, nominee_id, jury_id, justification)
-        SELECT nominee.nomination_id, nominee.id, $3, $4
-        FROM nominees nominee
-        JOIN nominations nomination ON nomination.id = nominee.nomination_id
-        WHERE nominee.nomination_id = $1 AND nominee.id = $2
-            AND NOT nomination.archived AND NOT nominee.archived
-        ON CONFLICT (jury_id, nomination_id) DO UPDATE
-            SET nominee_id = EXCLUDED.nominee_id,
-                justification = EXCLUDED.justification,
-                updated_at = clock_timestamp()
-        RETURNING nomination_id, nominee_id, justification, updated_at
-    `, [nominationId, nomineeId, req.user.id, justification]);
-    if (!vote) {
-        return sendError(res, 404, 'nominee_not_found', 'Номинант не найден в выбранной номинации.');
-    }
+    const { outcome, vote } = await transaction(async (client) => {
+        const outcome = await saveVote(client, nominationId, nomineeId, req.user.id, true);
+        if (outcome !== 'saved') return { outcome };
+
+        const { rows: [vote] } = await client.query(`
+            INSERT INTO jury_votes (nomination_id, nominee_id, jury_id, justification)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (jury_id, nomination_id) DO UPDATE
+                SET nominee_id = EXCLUDED.nominee_id,
+                    justification = EXCLUDED.justification,
+                    updated_at = clock_timestamp()
+            RETURNING nomination_id, nominee_id, justification, updated_at
+        `, [nominationId, nomineeId, req.user.id, justification]);
+        return { outcome, vote };
+    });
+    if (outcome !== 'saved') return sendVoteError(res, outcome === 'nominee_mismatch' ? 'nominee_not_found' : outcome);
     return res.json({ data: vote });
 }
 
@@ -83,11 +85,11 @@ export async function getAdminJuryVotes(req, res) {
         pool.query(`
             SELECT n.id AS nomination_id, n.title AS nomination_title,
                 nominee.id AS nominee_id, nominee.name AS nominee_name,
-                count(v.nomination_id)::int AS vote_count
+                count(v.id)::int AS vote_count
             FROM nominations n
             JOIN nominees nominee ON nominee.nomination_id = n.id
-            LEFT JOIN jury_votes v
-                ON v.nomination_id = n.id AND v.nominee_id = nominee.id
+            LEFT JOIN votes v
+                ON v.nomination_id = n.id AND v.nominee_id = nominee.id AND v.voter_role = 'JURY'
             WHERE ($1::integer IS NULL OR n.id = $1)
             GROUP BY n.id, nominee.id
             ORDER BY n.sort_order, n.id, nominee.sort_order, nominee.id
@@ -95,13 +97,16 @@ export async function getAdminJuryVotes(req, res) {
         pool.query(`
             SELECT n.id AS nomination_id, n.title AS nomination_title,
                 nominee.id AS nominee_id, nominee.name AS nominee_name,
-                v.justification, v.updated_at, jury.display_name AS author_name
-            FROM jury_votes v
+                note.justification, COALESCE(note.updated_at, v.updated_at, v.created_at) AS updated_at,
+                jury.display_name AS author_name
+            FROM votes v
             JOIN nominations n ON n.id = v.nomination_id
-            JOIN users jury ON jury.id = v.jury_id
+            JOIN users jury ON jury.id = v.user_id
             JOIN nominees nominee ON nominee.nomination_id = v.nomination_id AND nominee.id = v.nominee_id
-            WHERE ($1::integer IS NULL OR n.id = $1)
-            ORDER BY n.sort_order, n.id, v.updated_at DESC
+            LEFT JOIN jury_votes note
+                ON note.nomination_id = v.nomination_id AND note.jury_id = v.user_id AND note.nominee_id = v.nominee_id
+            WHERE v.voter_role = 'JURY' AND ($1::integer IS NULL OR n.id = $1)
+            ORDER BY n.sort_order, n.id, COALESCE(note.updated_at, v.updated_at, v.created_at) DESC
         `, [nominationId]),
         pool.query(`
             SELECT n.id AS nomination_id, n.title AS nomination_title,

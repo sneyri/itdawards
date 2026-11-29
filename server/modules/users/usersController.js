@@ -64,7 +64,7 @@ export async function getUser(req, res) {
             SELECT v.nomination_id, n.title, v.created_at AS voted_at, nominee.name AS nominee_name
             FROM votes v JOIN nominations n ON n.id = v.nomination_id
             LEFT JOIN nominees nominee ON nominee.id = v.nominee_id
-                AND nominee.nomination_id = v.nomination_id AND v.voter_role = 'USER'
+                AND nominee.nomination_id = v.nomination_id AND v.voter_role IN ('USER', 'JURY')
             WHERE v.user_id = $1 AND v.voter_role IS NOT NULL ORDER BY v.created_at DESC, v.nomination_id
         `, [id]),
     ]);

@@ -296,7 +296,7 @@ function CategoryView({ category }: { category: Category }) {
                       nominee={nomineeItem}
                       categoryId={category.id}
                       selected={isSelected}
-                      editing={isJury || (editing && !saving)}
+                      editing={isJury ? canVote : editing && !saving}
                       index={index}
                       onToggle={(event) => {
                         if (isJury) {
@@ -314,7 +314,7 @@ function CategoryView({ category }: { category: Category }) {
               </div>
 
               {category.nominees.length === 0 && <p>Номинанты пока не добавлены.</p>}
-              {(editing || isJury) && (
+              {(isJury ? canVote : editing) && (
                 <p className="nominee-list__note">
                   Нажмите на карточку, чтобы отметить выбор.
                 </p>
@@ -386,6 +386,7 @@ function CategoryView({ category }: { category: Category }) {
               {isJury && (
                 <JuryReview
                   categoryId={category.apiId}
+                  canVote={canVote}
                   nominees={category.nominees.map(({ id, name }) => ({ id, name }))}
                   nomineeId={juryNomineeId}
                   onNomineeChange={setJuryNomineeId}
