@@ -172,11 +172,8 @@ function settingsForm(settings, owner, signal) {
     const form = el('form', { class: 'form-stack' },
         toggle('Разрешить голосование', 'voting_open', settings.voting_open),
         el('div', { class: 'form-grid' }, dateField('Начало (местное время)', 'opens_at'), dateField('Окончание (местное время)', 'closes_at')),
-        owner ? el('div', { class: 'form-grid' },
-            toggle('Разрешить менять выбор', 'allow_vote_changes', settings.allow_vote_changes),
-            textField('Вес голоса жюри', 'jury_weight', settings.jury_weight,
-                { type: 'number', min: 1, max: 100, required: true, 'aria-describedby': 'jury-weight-help' })) : null,
-        owner ? el('p', { class: 'muted', id: 'jury-weight-help' }, 'После сохранения баллы всех голосов жюри пересчитываются.') : null,
+        owner ? toggle('Разрешить менять выбор', 'allow_vote_changes', settings.allow_vote_changes) : null,
+        el('p', { class: 'muted' }, 'В каждой номинации жюри даёт 70% итоговых баллов, зрители — 30%.'),
         toggle('Подтверждаю изменение настроек голосования', 'confirm_settings', false),
         formError(), el('div', { class: 'toolbar' }, submit('Сохранить настройки')));
     bindForm(form, async fields => {
@@ -190,7 +187,6 @@ function settingsForm(settings, owner, signal) {
             const value = fields.get(key);
             if (value !== dateInput(settings[key])) payload[key] = value ? new Date(value).toISOString() : null;
         }
-        if (owner && Number(fields.get('jury_weight')) !== settings.jury_weight) payload.jury_weight = Number(fields.get('jury_weight'));
         if (Object.keys(payload).length === 1) throw new Error('Настройки не изменились.');
         async function save() {
             await request('/admin/settings', { method:'PATCH',data:payload });
@@ -246,7 +242,7 @@ async function loadVoting(operator, signal) {
             el('a', { class: 'button subtle', href: '/api/admin/results', download: 'itd-awards-results.json' }, 'Скачать JSON'),
             changePublication),
         el('details', {}, el('summary', {}, 'Как посчитаны баллы'),
-            el('p', { class: 'muted' }, 'Баллы = обычные голоса + голоса жюри × текущий вес жюри.'),
+            el('p', { class: 'muted' }, 'Коэффициент жюри в каждой номинации равен 7 × число обычных голосов ÷ (3 × число голосов жюри). Если голосовала только одна группа, каждый её голос даёт один балл.'),
             !publication && settings.voting_open ? el('p', {}, 'Закройте голосование, чтобы опубликовать итоги.') : null),
         el('details', {}, el('summary', {}, 'Полная ведомость'), ledger)) : null;
     let loaded = false;

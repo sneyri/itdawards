@@ -1,5 +1,5 @@
 import pool from '../../database/db.js';
-import { activeVoting, voteTotals } from '../voting/tallies.js';
+import { activeVoting, juryShareScore, voteCounts } from '../voting/tallies.js';
 import { auditQuery } from './audit.js';
 
 async function getDashboardCharts() {
@@ -54,10 +54,17 @@ export async function getStats(req, res) {
                     FROM users
                 ) accounts
             ), ballots AS (
-                SELECT count(DISTINCT v.user_id)::int AS voters, ${voteTotals}
+                SELECT count(DISTINCT v.user_id)::int AS voters, ${voteCounts}
                 FROM votes v WHERE v.voter_role IS NOT NULL
+            ), nomination_ballots AS (
+                SELECT ${voteCounts}
+                FROM votes v JOIN nominees m ON m.nomination_id = v.nomination_id AND m.id = v.nominee_id
+                WHERE v.voter_role IS NOT NULL AND NOT m.archived
+                GROUP BY v.nomination_id
             )
             SELECT accounts.*, ballots.*,
+                (SELECT coalesce(sum(${juryShareScore('user_votes', 'jury_votes', 'user_votes', 'jury_votes')}), 0)
+                 FROM nomination_ballots) AS weighted_score,
                 (SELECT count(*)::int FROM nominations) AS nominations,
                 (SELECT count(*)::int FROM nominees) AS nominees,
                 (SELECT count(*)::int FROM invitation_codes AS invitation

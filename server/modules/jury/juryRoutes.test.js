@@ -89,10 +89,10 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         assert.equal(ownVote.justification, longJustification);
 
         const beforeWeightChange = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
-        assert.equal(beforeWeightChange.find(row => row.id === first.id).weighted_score, 6);
+        assert.equal(beforeWeightChange.find(row => row.id === first.id).weighted_score, 10 / 3);
         await expect(await updateSettings({ allow_vote_changes: true, jury_weight: 9 }), 200);
         const afterWeightChange = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
-        assert.equal(afterWeightChange.find(row => row.id === first.id).weighted_score, 10);
+        assert.equal(afterWeightChange.find(row => row.id === first.id).weighted_score, 10 / 3);
         assert.equal(afterWeightChange.find(row => row.id === first.id).vote_count, 2);
 
         await expect(await put(second.id), 200);
@@ -106,7 +106,7 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         assert.equal(admin.counts.find(row => row.nominee_id === second.id).vote_count, 1);
         const results = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
         assert.equal(results.find(row => row.id === second.id).jury_votes, 1);
-        assert.equal(results.find(row => row.id === second.id).weighted_score, 9);
+        assert.equal(results.find(row => row.id === second.id).weighted_score, 7 / 3);
         assert.equal(results.find(row => row.id === first.id).jury_votes, 0);
         assert.equal(results.find(row => row.id === first.id).user_votes, 1);
 
@@ -120,14 +120,14 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
 
         await expect(await updateSettings({ jury_weight: 1 }), 200);
         const currentStats = await expect(await send('/admin/stats', 'SUPERADMIN'), 200);
-        assert.equal(currentStats.weighted_score, 3);
+        assert.equal(currentStats.weighted_score, 13 / 3);
         assert.equal(currentStats.votes, 3);
         assert.equal(currentStats.jury_votes, 2);
         const exported = await expect(await send('/admin/results.json', 'SUPERADMIN'), 200);
-        assert.deepEqual(exported.map(row => row.weighted_score), [1, 1, 1]);
+        assert.deepEqual(exported.map(row => row.weighted_score), [7 / 3, 1, 1]);
         const csv = await send('/admin/results.csv', 'SUPERADMIN');
         assert.equal(csv.status, 200);
-        assert.match(await csv.text(), /"Второй","false","1","0","1","1"/);
+        assert.match(await csv.text(), /"Второй","false","1","0","1","2\.333/);
         const { rows: storedWeights } = await testPool.query("SELECT weight FROM votes WHERE voter_role = 'JURY' ORDER BY weight");
         assert.deepEqual(storedWeights.map(row => row.weight), [5, 7]);
 
@@ -137,10 +137,31 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
 
         const publicPath = `/nominations/${nomination.id}/results`;
         await expect(await send(publicPath), 409, 'results_hidden');
+        await testPool.query(`
+            WITH accounts AS (
+                INSERT INTO users (telegram_id) VALUES (205), (206) RETURNING id
+            )
+            INSERT INTO votes (user_id, nomination_id, nominee_id, voter_role, weight)
+            SELECT accounts.id, $1, $2, 'USER', 1 FROM accounts
+        `, [nomination.id, first.id]);
+        const { rows: [archived] } = await testPool.query(`
+            WITH account AS (
+                INSERT INTO users (telegram_id, role) VALUES (207, 'JURY') RETURNING id
+            ), nominee AS (
+                INSERT INTO nominees (nomination_id, name, archived) VALUES ($1, 'Архив', true) RETURNING id
+            )
+            INSERT INTO votes (user_id, nomination_id, nominee_id, voter_role, weight)
+            SELECT account.id, $1, nominee.id, 'JURY', 5 FROM account CROSS JOIN nominee
+            RETURNING nominee_id AS id
+        `, [nomination.id]);
+        const adminWithArchive = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
+        assert.equal(adminWithArchive.find(row => row.id === second.id).weighted_score, 7);
+        assert.equal(adminWithArchive.find(row => row.id === archived.id).weighted_score, 0);
         await expect(await updateSettings({ voting_open: false }), 200);
         await expect(await updateSettings({ results_published: true }), 200);
         const publicResults = await expect(await send(publicPath), 200);
-        assert.deepEqual(publicResults.map(row => row.weighted_score), [1, 1]);
+        assert.deepEqual(publicResults.map(row => [row.id, row.vote_count, row.weighted_score]),
+            [[second.id, 1, 7], [first.id, 3, 3]]);
     } finally {
         pool.query = originalQuery;
         pool.connect = originalConnect;
