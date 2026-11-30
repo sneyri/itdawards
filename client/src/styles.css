@@ -6170,7 +6170,7 @@ main:focus {
 @media (max-width: 600px) {
   .lost-game__hitbox--player { left: calc(14% + 8.4375px); bottom: 41.25px; width: 16.875px; height: 16.875px; }
 }
-.lost-game__hitbox--obstacle { width: 2px; background: rgba(255, 55, 55, .2); }
+.lost-game__hitbox--obstacle { left: 15%; right: 15%; top: 15%; bottom: 15%; height: auto; }
 @keyframes mascot-damage {
   0% { filter: brightness(0) saturate(100%) invert(24%) sepia(96%) saturate(3490%) hue-rotate(348deg) brightness(95%); }
   100% { filter: none; }

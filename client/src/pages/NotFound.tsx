@@ -62,6 +62,7 @@ export function NotFound() {
   usePageTitle('Страница не найдена')
   const game = useRef<Game>(fresh())
   const field = useRef<HTMLButtonElement>(null)
+  const obstacle = useRef<HTMLSpanElement>(null)
   const [view, setView] = useState<Game>(fresh)
   const jump = useCallback(() => {
     let s = game.current
@@ -103,8 +104,16 @@ export function NotFound() {
         const playerLeft = width * 0.14 + spriteWidth * 5 / 32
         const playerRight = playerLeft + spriteWidth * 10 / 32
         const playerBottom = base + (spriteHeight - spriteWidth) / 2 + spriteWidth * 12 / 32 + s.y
-        const obstacleX = width * s.obstacle / 100
-        if (width > 0 && obstacleX + 2 > playerLeft && obstacleX < playerRight && playerBottom < 77) {
+        const obstacleWidth = obstacle.current?.offsetWidth ?? 0
+        const obstacleHeight = obstacle.current?.offsetHeight ?? 0
+        const obstacleLeft = width * s.obstacle / 100 + obstacleWidth * 0.15
+        const obstacleRight = obstacleLeft + obstacleWidth * 0.7
+        const obstacleBottom = 27 + obstacleHeight * 0.15
+        const obstacleTop = obstacleBottom + obstacleHeight * 0.7
+        const playerTop = playerBottom + spriteWidth * 10 / 32
+        if (width > 0 && obstacleWidth > 0 && obstacleHeight > 0 &&
+          obstacleRight > playerLeft && obstacleLeft < playerRight &&
+          obstacleTop > playerBottom && obstacleBottom < playerTop) {
           s.status = 'over'
           s.velocity = Math.min(s.velocity, 0)
         }
@@ -133,8 +142,7 @@ export function NotFound() {
           <span className="lost-game__star" aria-hidden="true">✦</span>
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
           <span className="lost-game__hitbox lost-game__hitbox--player" style={{ transform: `translateY(-${view.y}px)` }} aria-hidden="true" />
-          <span className="lost-game__hitbox lost-game__hitbox--obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true" />
-          <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
+          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦<span className="lost-game__hitbox lost-game__hitbox--obstacle" /></span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>
         <p className="lost-game__hint" aria-live="polite">{view.status === 'over' ? `Игра окончена · счёт: ${Math.floor(view.score)}` : 'Пробел, стрелка вверх или нажатие — прыжок'}</p>
