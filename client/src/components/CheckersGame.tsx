@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Crown, RotateCcw, X } from 'lucide-react'
 
 type Side = 'human' | 'ai'
@@ -6,7 +7,8 @@ type Difficulty = 'super' | 'paplin' | 'standoff'
 type Position = { row: number; col: number }
 type Piece = { id: number; side: Side; king: boolean }
 type Board = (Piece | null)[][]
-type Move = { from: Position; to: Position; captures: Position[] }
+type Move = { from: Position; to: Position; captures: Position[]; path: Position[] }
+type Animation = { move: Move; step: number }
 
 const LEVELS: { id: Difficulty; label: string; tone: string }[] = [
   { id: 'super', label: 'ктсупер', tone: 'easy' },
@@ -44,7 +46,7 @@ function createBoard(): Board {
   }))
 }
 
-function findCaptures(board: Board, row: number, col: number, taken: Position[]): Move[] {
+function findCaptures(board: Board, row: number, col: number, taken: Position[], path: Position[]): Move[] {
   const piece = board[row][col]
   if (!piece) return []
   const results: Move[] = []
@@ -72,11 +74,17 @@ function findCaptures(board: Board, row: number, col: number, taken: Position[])
           continuationBoard[row][col] = null
           nextTaken.forEach((cell) => { continuationBoard[cell.row][cell.col] = null })
           continuationBoard[landRow][landCol] = piece
-          const continuation = findCaptures(continuationBoard, landRow, landCol, nextTaken)
+          const nextPath = [...path, { row: landRow, col: landCol }]
+          const continuation = findCaptures(continuationBoard, landRow, landCol, nextTaken, nextPath)
           if (continuation.length) {
             continuation.forEach((move) => results.push({ ...move, from: { row, col } }))
           } else {
-            results.push({ from: { row, col }, to: { row: landRow, col: landCol }, captures: nextTaken })
+            results.push({
+              from: { row, col },
+              to: { row: landRow, col: landCol },
+              captures: nextTaken,
+              path: nextPath,
+            })
           }
         }
       }
@@ -90,7 +98,7 @@ function findCaptures(board: Board, row: number, col: number, taken: Position[])
 function movesForPiece(board: Board, row: number, col: number): Move[] {
   const piece = board[row][col]
   if (!piece) return []
-  const captures = findCaptures(board, row, col, [])
+  const captures = findCaptures(board, row, col, [], [])
   if (captures.length) return captures
 
   const moves: Move[] = []
@@ -102,7 +110,12 @@ function movesForPiece(board: Board, row: number, col: number): Move[] {
       const targetRow = row + direction.row * step
       const targetCol = col + direction.col * step
       if (!onBoard(targetRow, targetCol) || board[targetRow][targetCol]) break
-      moves.push({ from: { row, col }, to: { row: targetRow, col: targetCol }, captures: [] })
+      moves.push({
+        from: { row, col },
+        to: { row: targetRow, col: targetCol },
+        captures: [],
+        path: [{ row: targetRow, col: targetCol }],
+      })
     }
   }
   return moves
@@ -192,6 +205,11 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('paplin')
   const [cursor, setCursor] = useState<Position>({ row: 7, col: 0 })
   const [quietMoves, setQuietMoves] = useState(0)
+  const [animation, setAnimation] = useState<Animation | null>(null)
+  const [ghostStyle, setGhostStyle] = useState<CSSProperties>({})
+  const [ghostInstant, setGhostInstant] = useState(true)
+  const boardRef = useRef<HTMLDivElement>(null)
+  const ghostPlaced = useRef(false)
 
   const humanMoves = useMemo(() => allMoves(board, 'human'), [board])
   const activeWinner: Side | 'draw' | null = winner
@@ -215,6 +233,7 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
     setWinner(null)
     setQuietMoves(0)
     setCursor({ row: 7, col: 0 })
+    setAnimation(null)
   }, [])
 
   const handleCellClick = useCallback((row: number, col: number) => {
@@ -243,17 +262,49 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
   }, [activeWinner, board, commitMove, humanMoves, selected, turn])
 
   useEffect(() => {
-    if (turn !== 'ai' || activeWinner) return
+    if (turn !== 'ai' || activeWinner || animation) return
     const timer = window.setTimeout(() => {
       const move = chooseMove(board, difficulty)
       if (!move) {
         setWinner('human')
         return
       }
-      commitMove(move, 'human')
+      ghostPlaced.current = false
+      setGhostInstant(true)
+      setAnimation({ move, step: -1 })
     }, difficulty === 'standoff' ? 620 : 420)
     return () => window.clearTimeout(timer)
-  }, [activeWinner, board, commitMove, difficulty, turn])
+  }, [activeWinner, animation, board, difficulty, turn])
+
+  useEffect(() => {
+    if (!animation) return
+    const timer = window.setTimeout(() => {
+      if (animation.step < animation.move.path.length - 1) {
+        setAnimation({ ...animation, step: animation.step + 1 })
+      } else {
+        commitMove(animation.move, 'human')
+        setAnimation(null)
+      }
+    }, 420)
+    return () => window.clearTimeout(timer)
+  }, [animation, commitMove])
+
+  useEffect(() => {
+    if (!animation) return
+    const boardElement = boardRef.current
+    const position = animation.step < 0 ? animation.move.from : animation.move.path[animation.step]
+    const cell = boardElement?.querySelector(`[data-cell="${position.row}-${position.col}"]`)
+    if (!boardElement || !cell) return
+    const boardRect = boardElement.getBoundingClientRect()
+    const rect = cell.getBoundingClientRect()
+    setGhostStyle({
+      width: rect.width,
+      height: rect.height,
+      transform: `translate(${rect.left - boardRect.left}px, ${rect.top - boardRect.top}px)`,
+    })
+    if (ghostPlaced.current) setGhostInstant(false)
+    else ghostPlaced.current = true
+  }, [animation])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -293,6 +344,12 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [cursor, handleCellClick, onClose])
 
+  const capturedCells = animation && animation.step >= 0
+    ? animation.move.captures.slice(0, animation.step + 1)
+    : []
+  const ghostPiece = animation ? board[animation.move.from.row][animation.move.from.col] : null
+  const ghostKing = Boolean(ghostPiece?.king
+    || animation && animation.step === animation.move.path.length - 1 && animation.move.to.row === 7)
   const humanCount = board.flat().filter((piece) => piece?.side === 'human').length
   const aiCount = board.flat().filter((piece) => piece?.side === 'ai').length
   const statusText = activeWinner === 'draw' ? 'Ничья'
@@ -330,11 +387,18 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <p className="checkers__status" role="status">{statusText}</p>
-        <div className="checkers__board" role="group" aria-label="Шашечная доска">
+        <div className="checkers__board" ref={boardRef} role="group" aria-label="Шашечная доска">
           {board.map((line, row) => line.map((piece, col) => {
             const key = `${row}-${col}`
             if (!isDark(row, col)) {
-              return <span key={key} className="checkers__cell checkers__cell--light" aria-hidden="true" />
+              return (
+                <span
+                  key={key}
+                  data-cell={key}
+                  className="checkers__cell checkers__cell--light"
+                  aria-hidden="true"
+                />
+              )
             }
 
             const classes = ['checkers__cell', 'checkers__cell--dark']
@@ -345,6 +409,12 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
             if (cursor.row === row && cursor.col === col) classes.push('is-cursor')
             if (selected?.row === row && selected.col === col) classes.push('is-selected')
             if (targets.some((cell) => cell.row === row && cell.col === col)) classes.push('is-target')
+            if (animation && animation.move.from.row === row && animation.move.from.col === col) {
+              classes.push('is-moving-origin')
+            }
+            if (capturedCells.some((cell) => cell.row === row && cell.col === col)) {
+              classes.push('is-captured')
+            }
 
             const label = `${FILES[col]}${8 - row}`
               + (piece ? piece.side === 'human' ? ' — ваша шашка' : ' — шашка бота' : '')
@@ -354,6 +424,7 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 key={key}
+                data-cell={key}
                 className={classes.join(' ')}
                 onClick={() => handleCellClick(row, col)}
                 aria-label={label}
@@ -366,6 +437,17 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
               </button>
             )
           }))}
+          {animation && (
+            <span
+              className={`checkers__ghost${ghostInstant ? ' checkers__ghost--instant' : ''}`}
+              style={ghostStyle}
+              aria-hidden="true"
+            >
+              <span className={`checkers__piece checkers__piece--ai${ghostKing ? ' checkers__piece--king' : ''}`}>
+                {ghostKing && <Crown size={13} aria-hidden="true" />}
+              </span>
+            </span>
+          )}
         </div>
         <div className="secret-card__foot">
           <span>Ваши: <strong>{humanCount}</strong> · Бота: <strong>{aiCount}</strong></span>
