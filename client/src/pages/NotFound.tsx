@@ -179,7 +179,7 @@ export function NotFound() {
           <span className="lost-game__signal" aria-hidden="true">// ПУТЬ НЕ НАЙДЕН <span>·</span> ПОИСК МАРШРУТА</span>
           <span className="lost-game__track" style={{ backgroundPositionX: `${-view.distance}px` }} aria-hidden="true" />
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span ref={obstacle} className={`lost-game__obstacle${obstacles[view.obstacleIndex].text.length > 1 ? ' lost-game__obstacle--group' : ''}`} style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex].text}</span>
+          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex].text}</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Маршрут прерван' : 'Попробуем найти выход?'}<small>{view.status === 'over' ? 'Нажмите, чтобы начать заново' : 'Нажмите, чтобы начать'}</small></span>}
         </button>
         <span className="sr-only" aria-live="polite">{view.status === 'over' ? `Игра окончена. Счёт: ${Math.floor(view.score)}` : ''}</span>

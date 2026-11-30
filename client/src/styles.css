@@ -6165,10 +6165,9 @@ main:focus {
   height: 49px;
   z-index: 2;
   color: var(--gold-bright);
-  font: 400 38px/49px monospace;
+  font: 400 clamp(18px, 5vw, 28px)/49px monospace;
   white-space: nowrap;
 }
-.lost-game__obstacle--group { font-size: clamp(14px, 5vw, 22px); }
 .lost-game__prompt { position: absolute; top: 57px; left: 50%; transform: translateX(-50%); color: var(--cream); font-family: var(--font-display); font-size: clamp(19px, 3vw, 25px); text-align: center; white-space: nowrap; pointer-events: none; }
 .lost-game__prompt small { display: block; margin-top: 5px; color: var(--muted); font: 11px monospace; }
 @media (max-width: 600px) {
