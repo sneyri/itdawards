@@ -23,6 +23,13 @@ type Game = {
 
 const launchSpeed = 600
 const gravity = 1600
+const initialSpeed = 32
+const maxSpeed = 58
+
+// One obstacle at a time; even at max speed the next arrives after a complete jump.
+function obstacleSpeed(score: number) {
+  return Math.min(maxSpeed, initialSpeed + score / 40)
+}
 const fresh = (): Game => ({
   status: 'ready', score: 0, y: 0, obstacle: 110, obstacleIndex: 0, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
 })
@@ -95,7 +102,7 @@ export function NotFound() {
         const dt = s.last ? Math.min((time - s.last) / 1000, .035) : 0
         s.last = time
         advanceJump(s, dt * 1000)
-        s.obstacle -= (32 + Math.min(s.score / 80, 15)) * dt
+        s.obstacle -= obstacleSpeed(s.score) * dt
         s.score += dt * 10
         if (s.obstacle < -10) {
           s.obstacle = 105 + Math.random() * 20
@@ -162,7 +169,7 @@ export function NotFound() {
           <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex]}</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Маршрут прерван' : 'Попробуем найти выход?'}<small>{view.status === 'over' ? 'Нажмите, чтобы начать заново' : 'Нажмите, чтобы начать'}</small></span>}
         </button>
-        <p className="lost-game__hint" aria-live="polite">{view.status === 'over' ? `Игра окончена · счёт: ${Math.floor(view.score)}` : 'ПРОБЕЛ / ↑ / НАЖАТИЕ — ПРЫЖОК'}</p>
+        <span className="sr-only" aria-live="polite">{view.status === 'over' ? `Игра окончена. Счёт: ${Math.floor(view.score)}` : ''}</span>
       </div>
       <div className="not-found__actions"><Link to="/" className="button button--gold"><ArrowLeft size={17} aria-hidden="true" />На главную</Link><Link to="/nominations" className="button button--ghost">К номинациям</Link></div>
     </div>
