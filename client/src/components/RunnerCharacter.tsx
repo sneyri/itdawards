@@ -1,130 +1,30 @@
-import type { CSSProperties } from 'react'
 import './RunnerCharacter.css'
 
-type Pose = 'idle' | 'jump' | 'hit' | 'run' | `run${0 | 1 | 2 | 3 | 4 | 5}`
-type State = 'idle' | 'jump' | 'hit' | 'run'
-type Side = 'near' | 'far' // near — ближняя к зрителю сторона, far — дальняя (темнее и позади)
-type Layer = 'outline' | 'fill'
+type Pose = 'idle' | 'jump' | 'hit' | 'run'
 
-// Ключевые рисунки полного бегового цикла: бедро, голень, плечо, предплечье.
-const RUN_FRAMES = [
-  [-42, 8, 38, 82, 42, -50, -60, -80, -2],
-  [-20, 12, 25, 92, 22, -55, -35, -80, 3],
-  [5, 20, 3, 85, -5, -65, -5, -70, 5],
-  [28, 25, -22, 48, -28, -78, 22, -55, 0],
-  [38, 82, -42, 8, -60, -80, 42, -50, -2],
-  [25, 92, -20, 12, -35, -80, 22, -55, 3],
-  [3, 85, 5, 20, -5, -70, -5, -65, 5],
-  [-22, 48, 28, 25, 22, -55, -28, -78, 0],
-] as const
+// Each frame is one continuous silhouette. Coordinates share the same viewBox.
+const head = 'M40 85 C20 79 10 66 10 51 C10 22 31 8 60 8 C89 8 110 24 110 51 C110 68 99 81 80 85'
+const frames = [
+  'Q91 89 103 98 Q110 104 106 108 Q102 112 95 107 L82 102 Q78 109 73 113 L83 122 L98 136 Q103 141 99 145 Q96 149 90 145 L72 132 L60 125 Q48 137 38 141 L18 148 Q12 150 11 145 Q9 141 15 138 L34 128 L47 114 L40 104 Q30 109 22 111 Q15 113 15 108 Q15 104 22 101 L38 91 Z',
+  'Q92 90 102 98 Q108 104 104 108 Q101 111 95 107 L82 102 L75 113 Q83 119 84 126 L88 140 Q90 147 85 148 Q80 149 78 143 L73 132 L62 125 Q54 137 45 140 L22 144 Q16 145 15 140 Q14 135 21 134 L38 129 Q44 124 48 114 L40 104 L26 111 Q19 114 17 109 Q15 104 22 101 L38 91 Z',
+  'Q91 90 101 98 Q108 104 104 108 Q101 111 95 107 L82 102 L75 113 L83 121 L93 127 Q98 130 95 134 Q93 138 88 136 L77 132 Q69 128 64 123 L59 132 L58 143 Q58 150 53 150 Q48 150 47 144 L45 133 Q44 125 49 114 L41 104 L34 113 Q31 118 27 115 Q24 112 28 107 L38 91 Z',
+  'Q91 90 101 98 Q108 104 104 108 Q101 111 95 107 L82 102 L76 110 Q84 110 90 115 L98 124 Q102 129 98 133 Q94 136 90 132 L84 127 Q81 123 76 124 L64 125 Q60 134 54 140 L45 149 Q41 153 37 150 Q34 147 38 142 L43 134 Q48 125 49 114 L41 104 L33 113 Q29 117 26 114 Q23 111 27 106 L38 91 Z',
+  'Q91 90 101 98 Q107 103 104 107 Q101 111 95 107 L82 102 L76 109 L84 112 L96 116 Q102 118 100 123 Q98 128 92 126 L80 123 L64 126 Q58 137 49 142 L29 151 Q23 153 21 149 Q19 145 25 142 L39 133 Q46 125 49 114 L41 104 L32 112 Q27 116 24 112 Q21 109 26 104 L38 91 Z',
+  'Q91 90 101 98 Q107 103 104 107 Q101 111 95 107 L82 102 L76 110 L88 113 L99 119 Q104 122 101 126 Q99 130 93 127 L80 122 L64 125 Q53 137 43 140 L19 147 Q13 149 11 145 Q9 141 15 138 L34 128 L47 114 L40 104 L25 111 Q19 114 17 109 Q15 104 22 101 L38 91 Z',
+  'Q92 90 101 98 Q107 104 104 108 Q101 111 95 107 L82 102 L75 113 Q83 120 84 127 L87 141 Q88 147 83 148 Q78 149 77 143 L73 132 L62 125 Q54 137 45 140 L23 143 Q17 144 16 139 Q15 135 22 133 L38 128 Q44 123 48 114 L40 104 L26 111 Q20 114 17 109 Q15 105 22 101 L38 91 Z',
+  'Q91 90 101 98 Q107 104 104 108 Q101 111 95 107 L82 102 L75 112 L84 121 L93 127 Q98 130 95 134 Q92 138 87 135 L76 131 Q69 127 64 123 L59 133 L57 144 Q56 150 51 149 Q46 149 46 143 L45 132 Q45 124 49 114 L41 104 L33 112 Q30 117 26 114 Q23 111 27 106 L38 91 Z',
+]
+const idle = 'Q99 91 108 106 Q115 119 106 120 Q97 122 84 116 L86 140 Q87 150 79 151 Q70 151 59 136 Q47 146 37 149 Q28 151 28 141 Q29 130 38 116 Q26 120 18 119 Q8 117 14 106 Q24 91 40 85 Z'
+const jump = 'Q93 88 103 78 Q110 71 111 78 Q113 93 89 105 L93 119 Q96 128 89 130 Q79 130 63 119 Q60 116 57 119 Q41 130 31 130 Q24 128 27 119 L31 105 Q7 93 9 78 Q10 71 17 78 Q27 88 40 85 Z'
 
-const OUTLINE = 2.6 // толщина обводки с каждой стороны, в единицах viewBox
-const LAYERS: Layer[] = ['outline', 'fill']
-
-type LimbProps = {
-  kind: 'leg' | 'arm'
-  side: Side
-  x: number // где крепится к телу (плечо или бедро)
-  y: number
-  joint: number // длина верхнего сегмента: колено / локоть
-  end: number // длина всей конечности: стопа / кисть
-  width: number
-  angle?: number
-  bend?: number
-}
-
-// Конечность рисуется дважды с одинаковой анимацией: сначала обводка, потом заливка.
-// Так на колене и локте не появляется лишняя линия внутри ноги или руки.
-function Limb({ kind, side, x, y, joint, end, width, angle, bend }: LimbProps) {
-  const upper = kind === 'leg' ? 'leg' : 'arm'
-  const lower = kind === 'leg' ? 'shin' : 'forearm'
-  const lowerPath = kind === 'leg' ? `M0 ${joint} L0 ${end} L7 ${end}` : `M0 ${joint} L0 ${end}`
-
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      {LAYERS.map(layer => {
-        const pathClass = `runner-character__limb runner-character__limb--${layer} runner-character__limb--${side}`
-        const w = layer === 'outline' ? width + OUTLINE * 2 : width
-        return (
-          <g key={layer} className={`runner-character__${upper} runner-character__${upper}--${side}`} style={angle === undefined ? undefined : { transform: `rotate(${angle}deg)` }}>
-            <path className={pathClass} strokeWidth={w} d={`M0 0 L0 ${joint}`} />
-            <g
-              className={`runner-character__${lower} runner-character__${lower}--${side}`}
-              style={{ transformOrigin: `0px ${joint}px`, ...(bend === undefined ? {} : { transform: `rotate(${bend}deg)` }) }}
-            >
-              <path className={pathClass} strokeWidth={w} d={lowerPath} />
-            </g>
-          </g>
-        )
-      })}
-    </g>
-  )
-}
-
-function Face({ state }: { state: State }) {
-  if (state === 'hit') {
-    return (
-      <>
-        <path className="runner-character__face" d="M39 44 l10 8 -10 1 M81 44 l-10 8 10 1" />
-        <path className="runner-character__face" d="M50 73 Q60 65 70 73" />
-      </>
-    )
-  }
-
-  return (
-    <>
+export function RunnerCharacter({ pose, height, frame = 0 }: { pose: Pose; height: number; frame?: number }) {
+  const body = pose === 'run' ? frames[frame % frames.length] : pose === 'jump' ? jump : idle
+  return <svg className="lost-game__hero runner-character" style={{ bottom: `${30 + height}px` }} viewBox="0 0 120 155" aria-hidden="true">
+    <path className="runner-character__silhouette" d={`${head} ${body}`} />
+    {pose === 'hit' ? <path className="runner-character__face" d="M32 42 l10 9 -10 1 M88 42 l-10 9 10 1 M45 73 Q60 64 75 73" /> : <>
       <ellipse className="runner-character__face" cx="38" cy="46" rx="5" ry="3.5" />
       <ellipse className="runner-character__face" cx="83" cy="39" rx="5" ry="3.5" />
       <path className="runner-character__face" d="M28 59 L100 45 Q96 77 72 81 Q47 82 28 59 Z M48 56 L51 72 M65 53 L69 79 M82 49 L86 74" />
-    </>
-  )
-}
-
-export function RunnerCharacter({
-  pose,
-  height,
-  frame = 0,
-}: {
-  pose: Pose
-  height: number
-  frame?: number
-}) {
-  const state: State = pose === 'idle' || pose === 'jump' || pose === 'hit' ? pose : 'run'
-
-  const style = { bottom: `${30 + height}px` } as CSSProperties
-  const f = state === 'run' ? RUN_FRAMES[frame % RUN_FRAMES.length] : undefined
-
-  return (
-    <svg
-      className={`lost-game__hero runner-character runner-character--${state}`}
-      style={style}
-      viewBox="0 0 120 155"
-      aria-hidden="true"
-    >
-      <g className="runner-character__squash" style={{ transformOrigin: '60px 151px' }}>
-        <g className="runner-character__rig" style={f ? { transform: `translateY(${f[8]}px)` } : undefined}>
-          {/* Порядок = глубина: дальняя нога, ближняя нога, затем верх тела */}
-          {state === 'run' && <Limb kind="leg" side="far" x={57} y={118} joint={15} end={28} width={19} angle={f?.[0]} bend={f?.[1]} />}
-          {state === 'run' && <Limb kind="leg" side="near" x={63} y={118} joint={15} end={28} width={19} angle={f?.[2]} bend={f?.[3]} />}
-
-          <g className="runner-character__upper" style={{ transformOrigin: '60px 118px' }}>
-            {state === 'run' && <Limb kind="arm" side="far" x={67} y={99} joint={13} end={26} width={16} angle={f?.[4]} bend={f?.[5]} />}
-            <path
-              className="runner-character__body"
-              d={state === 'run' ? "M40 86 Q35 100 40 119 Q60 131 80 119 Q85 100 80 86 Z" : "M40 84 Q24 91 14 106 Q8 117 18 119 Q26 120 38 116 Q29 130 28 141 Q28 151 37 149 Q47 146 59 136 Q70 151 79 151 Q87 151 86 141 L84 116 Q97 122 106 120 Q115 118 109 107 Q101 91 80 84 Z"}
-            />
-            {state === 'run' && <Limb kind="arm" side="near" x={53} y={99} joint={13} end={26} width={16} angle={f?.[6]} bend={f?.[7]} />}
-
-            <g className="runner-character__head" style={{ transformOrigin: '60px 92px' }}>
-              <path
-                className="runner-character__skull"
-                d="M10 51 C10 22 31 8 60 8 C89 8 110 24 110 51 C110 72 98 86 78 91 Q69 94 60 94 Q50 94 42 91 C22 86 10 72 10 51 Z"
-              />
-              <Face state={state} />
-            </g>
-          </g>
-        </g>
-      </g>
-    </svg>
-  )
+    </>}
+  </svg>
 }
