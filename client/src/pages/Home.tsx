@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -46,6 +46,24 @@ export function Home() {
   const deadline = eventDateLabel(voting.endsAt)
   const deadlineText = !votingReady ? '—' : voting.open ? deadline ?? 'Открыто' : voting.resultsPublished ? 'Итоги опубликованы' : 'Закрыто'
   const [weirdDate] = useState(() => Math.random() < 0.1)
+  const editionClicks = useRef(0)
+  const editionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (editionTimer.current) clearTimeout(editionTimer.current)
+  }, [])
+
+  function handleEditionClick() {
+    editionClicks.current += 1
+    if (editionTimer.current) clearTimeout(editionTimer.current)
+    editionTimer.current = setTimeout(() => { editionClicks.current = 0 }, 2000)
+    if (editionClicks.current >= 7) {
+      editionClicks.current = 0
+      if (editionTimer.current) clearTimeout(editionTimer.current)
+      window.dispatchEvent(new Event('itd:checkers'))
+    }
+  }
+
   const ceremony = eventDateLabel(EVENT.ceremonyAt)
   const voteLabel = voting.open
     ? votedCount > 0 ? 'Продолжить голосование' : 'Отдать голос'
@@ -90,7 +108,9 @@ export function Home() {
           <div className="hero__meta">
             <span>ПЕРВЫЙ СЕЗОН</span>
             <span className="hero__meta-center">ITD COMMUNITY AWARDS</span>
-            <span>{EVENT.edition} / {EVENT.year}</span>
+            <button type="button" className="hero__edition" onClick={handleEditionClick}>
+              {EVENT.edition} / {EVENT.year}
+            </button>
           </div>
 
           <div className="hero__content">
