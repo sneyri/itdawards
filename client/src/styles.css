@@ -6166,7 +6166,10 @@ main:focus {
 }
 
 .lost-game__hitbox { position: absolute; bottom: 29px; height: 48px; pointer-events: none; z-index: 2; background: rgba(255, 55, 55, .2); }
-.lost-game__hitbox--player { left: 13%; width: 10%; }
+.lost-game__hitbox--player { left: calc(14% + 10.15625px); bottom: 59.15625px; width: 20.3125px; height: 20.3125px; }
+@media (max-width: 600px) {
+  .lost-game__hitbox--player { left: calc(14% + 8.4375px); bottom: 56.4375px; width: 16.875px; height: 16.875px; }
+}
 .lost-game__hitbox--obstacle { width: 2px; background: rgba(255, 55, 55, .2); }
 @keyframes mascot-damage {
   0% { filter: brightness(0) saturate(100%) invert(24%) sepia(96%) saturate(3490%) hue-rotate(348deg) brightness(95%); }

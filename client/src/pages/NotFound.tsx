@@ -61,6 +61,7 @@ function motionFor(game: Game): RunnerMotion {
 export function NotFound() {
   usePageTitle('Страница не найдена')
   const game = useRef<Game>(fresh())
+  const field = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<Game>(fresh)
   const jump = useCallback(() => {
     let s = game.current
@@ -94,7 +95,16 @@ export function NotFound() {
         s.obstacle -= (32 + Math.min(s.score / 80, 15)) * dt
         s.score += dt * 10
         if (s.obstacle < -10) s.obstacle = 105 + Math.random() * 20
-        if (s.obstacle > 13 && s.obstacle < 23 && s.y < 48) {
+        const width = field.current?.clientWidth ?? 0
+        const mobile = window.matchMedia('(max-width: 600px)').matches
+        const spriteWidth = mobile ? 54 : 65
+        const spriteHeight = mobile ? 68 : 82
+        const base = mobile ? 14 : 8
+        const playerLeft = width * 0.14 + spriteWidth * 5 / 32
+        const playerRight = playerLeft + spriteWidth * 10 / 32
+        const playerBottom = base + (spriteHeight - spriteWidth) / 2 + spriteWidth * 21 / 32 + s.y
+        const obstacleX = width * s.obstacle / 100
+        if (width > 0 && obstacleX + 2 > playerLeft && obstacleX < playerRight && playerBottom < 77) {
           s.status = 'over'
           s.velocity = Math.min(s.velocity, 0)
         }
@@ -119,10 +129,10 @@ export function NotFound() {
       <p>Такой страницы нет. Пока ищем дорогу, перепрыгивайте препятствия вместе с нашим героем.</p>
       <div className="lost-game">
         <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
-        <button type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
+        <button ref={field} type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span className="lost-game__hitbox lost-game__hitbox--player" style={{ bottom: `${29 + view.y}px` }} aria-hidden="true" />
+          <span className="lost-game__hitbox lost-game__hitbox--player" style={{ transform: `translateY(-${view.y}px)` }} aria-hidden="true" />
           <span className="lost-game__hitbox lost-game__hitbox--obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true" />
           <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
