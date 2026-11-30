@@ -89,11 +89,6 @@ button {
   cursor: pointer;
 }
 
-strong,
-b {
-  font-weight: 400;
-}
-
 button:disabled {
   cursor: default;
 }
@@ -153,7 +148,7 @@ main:focus {
   background: var(--cream);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 800;
   transition: transform 0.2s ease;
 }
 
@@ -167,7 +162,7 @@ main:focus {
   gap: 9px;
   color: var(--gold);
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.24em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -193,7 +188,7 @@ main:focus {
   margin-top: 16px;
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 5.2vw, 4.5rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 0.98;
   text-wrap: balance;
@@ -211,7 +206,7 @@ main:focus {
 .not-found h1 em {
   color: var(--gold-bright);
   font-style: italic;
-  font-weight: 300;
+  font-weight: 500;
 }
 
 .button {
@@ -224,7 +219,7 @@ main:focus {
   border: 1px solid transparent;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.01em;
   line-height: 1.2;
   text-align: center;
@@ -312,11 +307,6 @@ main:focus {
   transform: translateY(0);
 }
 
-.strong,
-b {
-  font-weight: 400;
-}
-
 button:disabled {
   opacity: 0.45;
   transform: none;
@@ -330,7 +320,7 @@ button:disabled {
   min-height: 32px;
   color: var(--gold-bright);
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 700;
   border-bottom: 1px solid rgba(205, 181, 124, 0.35);
   transition:
     color 0.2s ease,
@@ -354,7 +344,7 @@ button:disabled {
   background: none;
   color: var(--muted-strong);
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 700;
   transition: color 0.2s ease;
 }
 
@@ -424,7 +414,7 @@ button:disabled {
   background: rgba(5, 5, 4, 0.82);
   color: rgba(239, 231, 214, 0.55);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -523,14 +513,14 @@ button:disabled {
 .brand__name {
   color: var(--gold);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.24em;
 }
 
 .brand__year {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: 0.17em;
 }
 
@@ -549,7 +539,7 @@ button:disabled {
   border-radius: 999px;
   color: rgba(239, 231, 214, 0.6);
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 600;
   transition:
     color 0.2s ease,
     background-color 0.2s ease;
@@ -687,7 +677,7 @@ button:disabled {
   border-bottom: 1px solid rgba(205, 181, 124, 0.1);
   font-family: var(--font-display);
   font-size: clamp(1.55rem, 5vw, 2rem);
-  font-weight: 300;
+  font-weight: 600;
   color: var(--cream);
   transition:
     color 0.2s ease,
@@ -704,7 +694,7 @@ button:disabled {
   color: var(--gold-deep);
   font-family: var(--font-sans);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.14em;
 }
 
@@ -908,7 +898,7 @@ button:disabled {
   gap: 16px;
   color: rgba(205, 181, 124, 0.6);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -939,7 +929,7 @@ button:disabled {
   background: rgba(205, 181, 124, 0.045);
   color: var(--gold);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.23em;
   text-transform: uppercase;
   animation: hero-in 0.8s 0.05s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -950,7 +940,7 @@ button:disabled {
   margin: 0;
   padding-block: 0.08em 0.06em;
   font-family: var(--font-blackletter);
-  font-weight: 300;
+  font-weight: 400;
   line-height: 0.74;
   letter-spacing: 0;
   animation: hero-in 0.9s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -1017,7 +1007,7 @@ button:disabled {
   color: rgba(239, 231, 214, 0.74);
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 2.2vw, 1.55rem);
-  font-weight: 300;
+  font-weight: 500;
   line-height: 1.35;
   animation: hero-in 0.8s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -1063,7 +1053,7 @@ button:disabled {
   gap: 1px;
   color: var(--muted-strong);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
@@ -1096,7 +1086,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.45rem, 2.8vw, 1.9rem);
-  font-weight: 300;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -1106,7 +1096,7 @@ button:disabled {
   margin-top: 3px;
   color: rgba(239, 231, 214, 0.38);
   font-size: 7px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1128,7 +1118,7 @@ button:disabled {
   border-top: 1px solid var(--line);
   color: rgba(239, 231, 214, 0.42);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1171,7 +1161,7 @@ button:disabled {
   color: rgba(205, 181, 124, 0.72);
   font-family: var(--font-display);
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1224,14 +1214,14 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.9rem, 4vw, 2.75rem);
-  font-weight: 300;
+  font-weight: 500;
   line-height: 1;
 }
 
 .stat span {
   color: var(--muted);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1.4;
   text-transform: uppercase;
@@ -1366,7 +1356,7 @@ button:disabled {
 .category-row__title {
   color: #2b2210;
   font-size: clamp(0.88rem, 1.15vw, 0.98rem);
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: -0.012em;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -1379,7 +1369,7 @@ button:disabled {
   gap: 6px;
   color: rgba(43, 34, 16, 0.62);
   font-size: 7.5px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.12em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -1396,7 +1386,7 @@ button:disabled {
 .category-row__pick {
   color: #5b4823;
   font-size: 9.5px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.01em;
   text-transform: none;
   overflow-wrap: anywhere;
@@ -1486,7 +1476,7 @@ button:disabled {
   background: rgba(205, 181, 124, 0.07);
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.09em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -1527,7 +1517,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 2.5vw, 2.1rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
@@ -1546,7 +1536,7 @@ button:disabled {
   padding-top: 20px;
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -1593,7 +1583,7 @@ button:disabled {
   max-width: 650px;
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 4.6vw, 4rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 0.98;
 }
@@ -1627,7 +1617,7 @@ button:disabled {
   background: rgba(255, 255, 255, 0.24);
   color: #4f3d1b;
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 700;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease;
@@ -1664,7 +1654,7 @@ button:disabled {
 
 .stage-banner__badge small {
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -1674,7 +1664,7 @@ button:disabled {
   color: rgba(43, 34, 16, 0.56);
   font-size: 8px;
   font-style: normal;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1711,7 +1701,7 @@ button:disabled {
   margin-top: 18px;
   font-family: var(--font-display);
   font-size: clamp(2.7rem, 6.6vw, 5.6rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.92;
 }
@@ -1748,7 +1738,7 @@ button:disabled {
   border-bottom: 1px solid rgba(23, 18, 8, 0.3);
   color: #2b2210;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 800;
   transition:
     border-color 0.2s ease,
     gap 0.2s ease;
@@ -1823,7 +1813,7 @@ button:disabled {
 .footer__edition {
   color: var(--gold-deep);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.19em;
   text-transform: uppercase;
 }
@@ -1839,7 +1829,7 @@ button:disabled {
   margin-bottom: 10px;
   color: rgba(239, 231, 214, 0.38);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -1874,7 +1864,7 @@ button:disabled {
   border-top: 1px solid var(--line);
   color: rgba(239, 231, 214, 0.36);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 1.5;
 }
@@ -1890,7 +1880,7 @@ button:disabled {
   min-height: 32px;
   color: var(--gold);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1965,7 +1955,7 @@ button:disabled {
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
   color: var(--muted);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1.6;
   text-transform: uppercase;
@@ -2003,7 +1993,7 @@ button:disabled {
   margin-top: 18px;
   font-family: var(--font-display);
   font-size: clamp(2.9rem, 7.2vw, 6rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.92;
   text-wrap: balance;
@@ -2042,7 +2032,7 @@ button:disabled {
 .search-field__label {
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -2126,7 +2116,7 @@ button:disabled {
   background: transparent;
   color: rgba(239, 231, 214, 0.62);
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 700;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
@@ -2154,7 +2144,7 @@ button:disabled {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -2223,7 +2213,7 @@ button:disabled {
   margin-top: 4px;
   font-family: var(--font-display);
   font-size: clamp(1.9rem, 4vw, 2.7rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
 }
@@ -2281,13 +2271,13 @@ button:disabled {
   color: var(--gold-bright);
   font-family: var(--font-display);
   font-size: 17px;
-  font-weight: 300;
+  font-weight: 600;
 }
 
 .nominations-help h2 {
   font-family: var(--font-display);
   font-size: 1.35rem;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -2348,7 +2338,7 @@ button:disabled {
   margin-top: 4px;
   font-family: var(--font-display);
   font-size: clamp(2.7rem, 6.7vw, 5.3rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.94;
   text-wrap: balance;
@@ -2380,7 +2370,7 @@ button:disabled {
   background: rgba(255, 255, 255, 0.02);
   color: var(--muted-strong);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -2434,7 +2424,7 @@ button:disabled {
   display: block;
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
@@ -2479,7 +2469,7 @@ button:disabled {
   background: linear-gradient(135deg, #e8d3a1, #c9b27a);
   color: var(--gold-ink);
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -2502,7 +2492,7 @@ button:disabled {
   background: rgba(255, 255, 255, 0.26);
   color: #4f3d1b;
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 800;
   white-space: nowrap;
   transition: background-color 0.2s ease;
 }
@@ -2539,7 +2529,7 @@ button:disabled {
 .vote-list-head h2 {
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 3vw, 2.2rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
 }
@@ -2564,7 +2554,7 @@ button:disabled {
   background: rgba(205, 181, 124, 0.09);
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -2689,7 +2679,7 @@ button:disabled {
   background: rgba(8, 8, 6, 0.64);
   color: rgba(236, 217, 167, 0.86);
   font-size: 7.5px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1;
   backdrop-filter: blur(6px);
@@ -2703,7 +2693,7 @@ button:disabled {
   color: rgba(236, 217, 167, 0.055);
   font-family: var(--font-display);
   font-size: clamp(4.2rem, 8vw, 6.2rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
   transform: translateY(-50%);
@@ -2733,7 +2723,7 @@ button:disabled {
   gap: 5px;
   color: var(--gold);
   font-size: 7.5px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.15em;
   line-height: 1;
   text-transform: uppercase;
@@ -2754,7 +2744,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.3rem, 1.8vw, 1.55rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.02;
   overflow-wrap: anywhere;
@@ -2770,7 +2760,7 @@ button:disabled {
   padding: 2px;
   color: var(--gold);
   font-size: 8.5px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.06em;
   transition: color 0.2s ease;
 }
@@ -2798,7 +2788,7 @@ button:disabled {
   margin-top: 1px;
   color: rgba(205, 181, 124, 0.82);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -2904,7 +2894,7 @@ button:disabled {
   background: rgba(8, 8, 6, 0.66);
   color: var(--gold-bright);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
@@ -3255,14 +3245,14 @@ button:disabled {
   border-radius: 7px;
   color: var(--gold-bright);
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .vote-panel h2 {
   font-family: var(--font-display);
   font-size: clamp(1.65rem, 2.6vw, 2rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
 }
@@ -3443,7 +3433,7 @@ button:disabled {
   gap: 7px;
   color: var(--cream-soft);
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 650;
 }
 
 .jury-vote__field :is(select, textarea) {
@@ -3514,7 +3504,7 @@ button:disabled {
   margin-top: 12px;
   color: var(--gold-bright);
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 700;
 }
 
 .jury-vote__button {
@@ -3565,7 +3555,7 @@ button:disabled {
   gap: 6px;
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -3581,7 +3571,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.15rem, 2vw, 1.45rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
@@ -3618,14 +3608,14 @@ button:disabled {
   color: var(--gold-bright);
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 3vw, 2.2rem);
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1;
 }
 
 .about-facts span {
   color: var(--muted);
   font-size: 7px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
@@ -3640,7 +3630,7 @@ button:disabled {
   color: var(--cream-soft);
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 2.2vw, 1.5rem);
-  font-weight: 300;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -3706,7 +3696,7 @@ button:disabled {
   gap: 6px;
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -3715,7 +3705,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 2.5vw, 1.7rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -3790,7 +3780,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: 1.35rem;
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -3849,7 +3839,7 @@ button:disabled {
   padding: 16px 0;
   color: var(--cream-soft);
   font-size: 12.5px;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.45;
   list-style: none;
   cursor: pointer;
@@ -3906,7 +3896,7 @@ button:disabled {
   margin-top: 13px;
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -3951,7 +3941,7 @@ button:disabled {
   min-height: 40px;
   color: var(--gold);
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 700;
 }
 
 .contacts-card__ghost {
@@ -4055,7 +4045,7 @@ button:disabled {
 .vote-card__title > span {
   color: rgba(43, 34, 16, 0.72);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -4064,7 +4054,7 @@ button:disabled {
   margin-top: 1px;
   font-family: var(--font-display);
   font-size: clamp(1.24rem, 2.2vw, 1.5rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -4152,7 +4142,7 @@ button:disabled {
   overflow: hidden;
   color: #2b2210;
   font-size: 10.5px;
-  font-weight: 300;
+  font-weight: 700;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4174,7 +4164,7 @@ button:disabled {
   border-top: 1px solid rgba(43, 34, 16, 0.16);
   color: rgba(43, 34, 16, 0.7);
   font-size: 9.5px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -4187,7 +4177,7 @@ button:disabled {
   border-radius: 6px;
   color: #4f3d1b;
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 800;
 }
 
 .vote-card__edit:hover {
@@ -4236,7 +4226,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: 1.4rem;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -4328,7 +4318,7 @@ button:disabled {
   margin-top: 14px;
   font-family: var(--font-display);
   font-size: clamp(3rem, 8vw, 6rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.92;
 }
@@ -4843,7 +4833,7 @@ button:disabled {
 .lightbox__bar h2 {
   font-family: var(--font-display);
   font-size: clamp(1.45rem, 3.2vw, 2.2rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
 }
@@ -5172,7 +5162,7 @@ button:disabled {
 .nominee__kicker {
   color: var(--gold);
   font-size: 7.5px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.15em;
   line-height: 1;
   text-transform: uppercase;
@@ -5183,7 +5173,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(1.32rem, 2.4vw, 1.75rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.02;
   overflow-wrap: anywhere;
@@ -5199,7 +5189,7 @@ button:disabled {
   padding: 1px 2px;
   color: var(--gold);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.06em;
   pointer-events: auto;
   transition: color 0.2s ease;
@@ -5251,7 +5241,7 @@ button:disabled {
   background: rgba(8, 8, 6, 0.66);
   color: var(--gold-bright);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   pointer-events: auto;
@@ -5388,7 +5378,7 @@ button:disabled {
   border-radius: 999px;
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1;
   text-overflow: ellipsis;
@@ -5406,7 +5396,7 @@ button:disabled {
   background: rgba(205, 181, 124, 0.07);
   color: var(--gold);
   font-size: 9px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -5471,7 +5461,7 @@ button:disabled {
   color: var(--cream);
   font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 2.6rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -5527,7 +5517,7 @@ button:disabled {
   justify-content: space-between;
   gap: 10px;
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -5536,7 +5526,7 @@ button:disabled {
   position: relative;
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 6vw, 1.9rem);
-  font-weight: 300;
+  font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1;
 }
@@ -5587,7 +5577,7 @@ button:disabled {
 .ticket-modal__bot-text strong {
   color: var(--cream);
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 800;
 }
 
 .ticket-modal__bot-text small {
@@ -5608,7 +5598,7 @@ button:disabled {
 .ticket-modal__form label {
   color: var(--gold);
   font-size: 8px;
-  font-weight: 300;
+  font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -5623,7 +5613,7 @@ button:disabled {
   color: var(--gold-bright);
   font-family: var(--font-sans);
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   transition:
@@ -5935,7 +5925,7 @@ button:disabled {
   font-family: var(--font-display);
 }
 
-.secret-card__head h2 { margin: 0; font-size: 24px; font-weight: 300; }
+.secret-card__head h2 { margin: 0; font-size: 24px; font-weight: 500; }
 
 .secret-card__close {
   display: grid;
@@ -6002,7 +5992,7 @@ button:disabled {
   background: #2a271d;
   color: var(--cream);
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -6141,7 +6131,7 @@ button:disabled {
   letter-spacing: .14em;
   font-family: monospace;
 }
-.lost-game__top strong { color: var(--gold-bright); font-weight: 300; }
+.lost-game__top strong { color: var(--gold-bright); font-weight: 500; }
 .lost-game__field {
   position: relative;
   display: block;
