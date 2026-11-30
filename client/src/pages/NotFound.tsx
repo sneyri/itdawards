@@ -94,7 +94,16 @@ export function NotFound() {
         s.obstacle -= (32 + Math.min(s.score / 80, 15)) * dt
         s.score += dt * 10
         if (s.obstacle < -10) s.obstacle = 105 + Math.random() * 20
-        if (s.obstacle > 13 && s.obstacle < 23 && s.y < 48) s.status = 'over'
+        if (s.obstacle > 13 && s.obstacle < 23 && s.y < 48) {
+          s.status = 'over'
+          s.velocity = Math.min(s.velocity, 0)
+        }
+        setView({ ...s })
+      } else if (s.status === 'over' && s.y > 0) {
+        const dt = s.last ? Math.min((time - s.last) / 1000, .035) : 0
+        s.last = time
+        s.y = Math.max(0, s.y + s.velocity * dt - gravity * dt * dt / 2)
+        s.velocity -= gravity * dt
         setView({ ...s })
       } else s.last = 0
       id = requestAnimationFrame(tick)
@@ -113,6 +122,8 @@ export function NotFound() {
         <button type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
+          <span className="lost-game__hitbox lost-game__hitbox--player" style={{ bottom: `${29 + view.y}px` }} aria-hidden="true" />
+          <span className="lost-game__hitbox lost-game__hitbox--obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true" />
           <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>
