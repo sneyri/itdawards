@@ -174,7 +174,9 @@ function settingsForm(settings, owner, signal) {
         el('div', { class: 'form-grid' }, dateField('Начало (местное время)', 'opens_at'), dateField('Окончание (местное время)', 'closes_at')),
         owner ? el('div', { class: 'form-grid' },
             toggle('Разрешить менять выбор', 'allow_vote_changes', settings.allow_vote_changes),
-            textField('Вес голоса жюри', 'jury_weight', settings.jury_weight, { type: 'number', min: 1, max: 100, required: true })) : null,
+            textField('Вес голоса жюри', 'jury_weight', settings.jury_weight,
+                { type: 'number', min: 1, max: 100, required: true, 'aria-describedby': 'jury-weight-help' })) : null,
+        owner ? el('p', { class: 'muted', id: 'jury-weight-help' }, 'После сохранения баллы всех голосов жюри пересчитываются.') : null,
         toggle('Подтверждаю изменение настроек голосования', 'confirm_settings', false),
         formError(), el('div', { class: 'toolbar' }, submit('Сохранить настройки')));
     bindForm(form, async fields => {
@@ -244,7 +246,7 @@ async function loadVoting(operator, signal) {
             el('a', { class: 'button subtle', href: '/api/admin/results', download: 'itd-awards-results.json' }, 'Скачать JSON'),
             changePublication),
         el('details', {}, el('summary', {}, 'Как посчитаны баллы'),
-            el('p', { class: 'muted' }, 'Обычные голоса + сумма сохранённых весов жюри = баллы. При одинаковом весе сумма равна числу голосов жюри × этот вес.'),
+            el('p', { class: 'muted' }, 'Баллы = обычные голоса + голоса жюри × текущий вес жюри.'),
             !publication && settings.voting_open ? el('p', {}, 'Закройте голосование, чтобы опубликовать итоги.') : null),
         el('details', {}, el('summary', {}, 'Полная ведомость'), ledger)) : null;
     let loaded = false;

@@ -7,5 +7,7 @@ export const voteTotals = `
     count(v.id)::int AS vote_count,
     count(v.id) FILTER (WHERE v.voter_role <> 'JURY')::int AS user_votes,
     count(v.id) FILTER (WHERE v.voter_role = 'JURY')::int AS jury_votes,
-    coalesce(sum(v.weight), 0)::bigint AS weighted_score
+    coalesce(sum(CASE WHEN v.voter_role = 'JURY'
+        THEN (SELECT jury_weight FROM settings WHERE id = 1)
+        ELSE v.weight END), 0)::bigint AS weighted_score
 `;
