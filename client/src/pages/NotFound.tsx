@@ -138,7 +138,19 @@ export function NotFound() {
       <p>Такой страницы нет. Пока ищем дорогу, перепрыгивайте препятствия вместе с нашим героем.</p>
       <div className="lost-game">
         <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
-        <button ref={field} type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
+        <button
+          ref={field}
+          type="button"
+          className="lost-game__field"
+          onPointerDown={(event) => {
+            if (event.isPrimary && event.button === 0) jump()
+          }}
+          onClick={(event) => {
+            // Keyboard activation and assistive technologies produce a click without a pointer.
+            if (event.detail === 0) jump()
+          }}
+          aria-label="Начать игру или прыгнуть"
+        >
           <span className="lost-game__star" aria-hidden="true">✦</span>
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
           <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
