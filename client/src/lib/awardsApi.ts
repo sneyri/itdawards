@@ -69,18 +69,42 @@ export class ApiError extends Error {
 }
 
 async function fetchEnvelope<T>(path: string, options?: RequestInit): Promise<{ data: T; auth?: AuthState; voting?: VotingState }> {
-  const response = await fetch(`/api${path}`, options).catch((error) => {
-    if (options?.signal?.aborted) throw error
+  // A timed-out write may already have been accepted. Only bound reads.
+  const read = !options?.method || options.method === 'GET'
+  const controller = read ? new AbortController() : undefined
+  const callerSignal = options?.signal
+  const cancel = () => controller?.abort()
+  if (controller) {
+    if (callerSignal?.aborted) cancel()
+    else callerSignal?.addEventListener('abort', cancel, { once: true })
+  }
+  let timedOut = false
+  const timeout = read ? window.setTimeout(() => {
+    timedOut = true
+    cancel()
+  }, 12_000) : undefined
+
+  try {
+    const response = await fetch(`/api${path}`, { ...options, signal: controller?.signal ?? callerSignal })
+    const body = await response.json().catch((error: unknown) => {
+      if (controller?.signal.aborted || callerSignal?.aborted) throw error
+      return null
+    })
+    if (!response.ok) {
+      throw new ApiError(body?.error?.message ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.', body?.error?.code, response.status)
+    }
+    if (!body || !Object.hasOwn(body, 'data')) {
+      throw new ApiError('Сервер вернул неожиданный ответ.', 'unexpected_response', response.status)
+    }
+    return body
+  } catch (error) {
+    if (callerSignal?.aborted || error instanceof ApiError) throw error
+    if (timedOut) throw new ApiError('Сервер отвечает слишком долго. Попробуйте ещё раз.', 'timeout', 0)
     throw new ApiError('Не удалось связаться с сервером. Проверьте подключение.', 'network_error', 0)
-  })
-  const body = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new ApiError(body?.error?.message ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.', body?.error?.code, response.status)
+  } finally {
+    window.clearTimeout(timeout)
+    if (controller) callerSignal?.removeEventListener('abort', cancel)
   }
-  if (!body || !Object.hasOwn(body, 'data')) {
-    throw new ApiError('Сервер вернул неожиданный ответ.', 'unexpected_response', response.status)
-  }
-  return body
 }
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {

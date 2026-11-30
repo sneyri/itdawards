@@ -1,10 +1,13 @@
 import { Suspense } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Footer } from './Footer'
 import { Header } from './Header'
+import { PageLoadBoundary } from './PageLoadBoundary'
 import { ScrollToTop } from './ScrollToTop'
 
 export function Layout() {
+  const { pathname } = useLocation()
+
   return (
     <div className="site" id="top">
       <ScrollToTop />
@@ -13,9 +16,11 @@ export function Layout() {
       </a>
       <Header />
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={<div className="container section" role="status">Загружаем страницу…</div>}>
-          <Outlet />
-        </Suspense>
+        <PageLoadBoundary key={pathname}>
+          <Suspense fallback={<div className="container section" role="status">Загружаем страницу…</div>}>
+            <Outlet />
+          </Suspense>
+        </PageLoadBoundary>
       </main>
       <Footer />
     </div>

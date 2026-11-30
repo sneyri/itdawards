@@ -15,9 +15,26 @@
       content="Голосуй за тех, кто сделал этот год громче. Один голос в каждой номинации."
     />
     <title>ITD AWARDS 2026</title>
+    <style>
+      body { margin: 0; }
+      #startup-shell { box-sizing: border-box; min-height: 100vh; padding: 3rem 1.25rem; background: #080806; color: #f4edde; font: 1rem/1.5 system-ui, sans-serif; }
+      #startup-shell h1 { margin: 0 0 1rem; color: #e5cc8d; font: 700 2.25rem/1.2 system-ui, sans-serif; }
+      #startup-shell nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
+      #startup-shell a { color: #e5cc8d; text-decoration: underline; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="startup-shell">
+        <h1>ITD AWARDS 2026</h1>
+        <p role="status">Загружаем сайт…</p>
+        <nav aria-label="Навигация">
+          <a href="/nominations">Номинации</a>
+          <a href="/my-votes">Мой голос</a>
+          <a href="/questions">Вопросы</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

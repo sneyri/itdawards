@@ -1,18 +1,28 @@
 import { lazy, Suspense } from 'react'
+import type { ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Location } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { PageLoadBoundary } from './components/PageLoadBoundary'
 import { SecretGames } from './components/SecretGames'
 import { NotFound } from './pages/NotFound'
 
 import { category, home, myVotes, nominations, questions, signIn } from './lib/pageModules'
 
-const CategoryDetail = lazy(() => category().then(({ CategoryDetail }) => ({ default: CategoryDetail })))
-const Home = lazy(() => home().then(({ Home }) => ({ default: Home })))
-const MyVotes = lazy(() => myVotes().then(({ MyVotes }) => ({ default: MyVotes })))
-const Nominations = lazy(() => nominations().then(({ Nominations }) => ({ default: Nominations })))
-const Questions = lazy(() => questions().then(({ Questions }) => ({ default: Questions })))
-const SignIn = lazy(() => signIn().then(({ SignIn }) => ({ default: SignIn })))
+function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>) {
+  return lazy(() => new Promise<{ default: ComponentType<P> }>((resolve, reject) => {
+    const timeout = window.setTimeout(() => reject(new Error('Page module request timed out')), 15_000)
+    void load().then((page) => resolve({ default: page }), reject)
+      .finally(() => window.clearTimeout(timeout))
+  }))
+}
+
+const CategoryDetail = lazyPage(() => category().then(({ CategoryDetail }) => CategoryDetail))
+const Home = lazyPage(() => home().then(({ Home }) => Home))
+const MyVotes = lazyPage(() => myVotes().then(({ MyVotes }) => MyVotes))
+const Nominations = lazyPage(() => nominations().then(({ Nominations }) => Nominations))
+const Questions = lazyPage(() => questions().then(({ Questions }) => Questions))
+const SignIn = lazyPage(() => signIn().then(({ SignIn }) => SignIn))
 
 export default function App() {
   const location = useLocation()
@@ -35,7 +45,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-      {background && <Suspense fallback={null}><SignIn modal /></Suspense>}
+      {background && <PageLoadBoundary><Suspense fallback={null}><SignIn modal /></Suspense></PageLoadBoundary>}
       <SecretGames />
     </>
   )
