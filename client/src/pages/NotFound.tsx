@@ -141,8 +141,7 @@ export function NotFound() {
         <button ref={field} type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span className="lost-game__hitbox lost-game__hitbox--player" style={{ transform: `translateY(-${view.y}px)` }} aria-hidden="true" />
-          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦<span className="lost-game__hitbox lost-game__hitbox--obstacle" /></span>
+          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>
         <p className="lost-game__hint" aria-live="polite">{view.status === 'over' ? `Игра окончена · счёт: ${Math.floor(view.score)}` : 'Пробел, стрелка вверх или нажатие — прыжок'}</p>
