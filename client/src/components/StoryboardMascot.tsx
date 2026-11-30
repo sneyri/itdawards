@@ -19,5 +19,6 @@ export function StoryboardMascot({ motion, height }: { motion: RunnerMotion; hei
   }, [phase])
 
   const index = phase === 'idle' || phase === 'run' ? frame : 0
-  return <img className="lost-game__hero storyboard-mascot" style={{ bottom: `calc(var(--mascot-base) + ${height}px)` }} src={`/mascot/${phase}-${index + 1}.png`} alt="" aria-hidden="true" draggable={false} />
+  const raised = motion.phase === 'run' && index % 2 === 1
+  return <img className={`lost-game__hero storyboard-mascot storyboard-mascot--${motion.phase}${raised ? ' storyboard-mascot--raised' : ''}`} style={{ bottom: `calc(var(--mascot-base) + ${height}px)` }} src={`/mascot/${phase}-${index + 1}.png`} alt="" aria-hidden="true" draggable={false} />
 }

@@ -6131,3 +6131,33 @@ main:focus {
 .storyboard-mascot { object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .storyboard-mascot { --mascot-base: 8px; }
 @media (max-width: 600px) { .storyboard-mascot { --mascot-base: 14px; } }
+
+/* The artwork stays pixel-perfect; transforms add weight around the feet. */
+.storyboard-mascot {
+  transform-origin: 31% 78%;
+  transition: transform 65ms ease-out;
+}
+.storyboard-mascot--raised { transform: translateY(-3px) scale(0.98, 1.02); }
+.storyboard-mascot--prepare { transform: scale(1.08, 0.90); transition-duration: 45ms; }
+.storyboard-mascot--air { animation: mascot-takeoff 180ms ease-out both; }
+.storyboard-mascot--land { animation: mascot-landing 148ms ease-out both; }
+.storyboard-mascot--lose { animation: mascot-impact 240ms ease-out both; }
+@keyframes mascot-takeoff {
+  0% { transform: scale(1.08, 0.90); }
+  38% { transform: scale(0.94, 1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes mascot-landing {
+  0% { transform: scale(1.13, 0.84); }
+  60% { transform: scale(0.97, 1.03); }
+  100% { transform: scale(1); }
+}
+@keyframes mascot-impact {
+  0% { transform: scale(1.12, 0.88); }
+  55% { transform: scale(0.97, 1.03); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storyboard-mascot { transition: none; animation: none; }
+  .storyboard-mascot--raised { transform: none; }
+}
