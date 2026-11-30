@@ -2,11 +2,61 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { jumpPreparationMs, jumpRecoveryMs } from '../assets/runner/timing'
 import { RunnerCharacter } from '../components/RunnerCharacter'
+import type { RunnerMotion } from '../components/RunnerCharacter'
 
 type Status = 'ready' | 'playing' | 'over'
-type Game = { status: Status; score: number; y: number; obstacle: number; velocity: number; last: number }
-const fresh = (): Game => ({ status: 'ready', score: 0, y: 0, obstacle: 110, velocity: 0, last: 0 })
+type JumpStage = 'ground' | 'prepare' | 'air' | 'land'
+type Game = {
+  status: Status
+  score: number
+  y: number
+  obstacle: number
+  velocity: number
+  last: number
+  stage: JumpStage
+  stageMs: number
+}
+
+const launchSpeed = 600
+const gravity = 1600
+const fresh = (): Game => ({
+  status: 'ready', score: 0, y: 0, obstacle: 110, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
+})
+
+function advanceJump(game: Game, deltaMs: number) {
+  game.stageMs += deltaMs
+  if (game.stage === 'prepare') {
+    if (game.stageMs < jumpPreparationMs) return
+    deltaMs = game.stageMs - jumpPreparationMs
+    game.stage = 'air'
+    game.stageMs = deltaMs
+    game.velocity = launchSpeed
+  }
+
+  if (game.stage === 'air') {
+    const dt = deltaMs / 1000
+    game.y += (game.velocity - gravity * dt / 2) * dt
+    game.velocity -= gravity * dt
+    if (game.y <= 0 && game.velocity < 0) {
+      game.y = 0
+      game.velocity = 0
+      game.stage = 'land'
+      game.stageMs = 0
+    }
+  } else if (game.stage === 'land' && game.stageMs >= jumpRecoveryMs) {
+    game.stage = 'ground'
+    game.stageMs = 0
+  }
+}
+
+function motionFor(game: Game): RunnerMotion {
+  if (game.status === 'ready') return { phase: 'idle' }
+  if (game.status === 'over') return { phase: 'lose' }
+  if (game.stage === 'ground') return { phase: 'run' }
+  return { phase: game.stage, time: game.stageMs }
+}
 
 export function NotFound() {
   usePageTitle('Страница не найдена')
@@ -16,9 +66,12 @@ export function NotFound() {
     let s = game.current
     if (s.status !== 'playing') {
       s = game.current = { ...fresh(), status: 'playing' }
+    }
+    if (s.stage === 'ground' || s.stage === 'land') {
+      s.stage = 'prepare'
+      s.stageMs = 0
       setView({ ...s })
     }
-    if (s.y <= 0) s.velocity = 600
   }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -37,8 +90,7 @@ export function NotFound() {
       if (s.status === 'playing') {
         const dt = s.last ? Math.min((time - s.last) / 1000, .035) : 0
         s.last = time
-        s.velocity -= 1600 * dt
-        s.y = Math.max(0, s.y + s.velocity * dt)
+        advanceJump(s, dt * 1000)
         s.obstacle -= (32 + Math.min(s.score / 80, 15)) * dt
         s.score += dt * 10
         if (s.obstacle < -10) s.obstacle = 105 + Math.random() * 20
@@ -50,7 +102,6 @@ export function NotFound() {
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
   }, [])
-  const pose = view.status === 'over' ? 'hit' : view.y > 0 ? 'jump' : view.status === 'playing' ? 'run' : 'idle'
   return <div className="not-found">
     <span className="not-found__ghost" aria-hidden="true">404</span>
     <div className="container not-found__inner">
@@ -61,7 +112,7 @@ export function NotFound() {
         <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
         <button type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
-          <RunnerCharacter pose={pose} height={view.y} frame={Math.floor(view.score / 0.75) % 8} />
+          <RunnerCharacter motion={motionFor(view)} height={view.y} />
           <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>

@@ -1,30 +1,122 @@
+import { useEffect, useId, useState } from 'react'
+import { idleActions, idleBase, lose, loseBlink, run } from '../assets/runner/frames'
+import type { Expression, Sprite } from '../assets/runner/frames'
+import { clipDuration, frameIndexAt, jumpAir, jumpPreparation, jumpRecovery } from '../assets/runner/timing'
 import './RunnerCharacter.css'
 
-type Pose = 'idle' | 'jump' | 'hit' | 'run'
+const runMs = clipDuration(run)
+const idleMs = clipDuration(idleBase)
+const loseMs = clipDuration(lose)
+const idleVariants = Object.values(idleActions)
 
-// Each frame is one continuous silhouette. Coordinates share the same viewBox.
-const head = 'M40 85 C20 79 10 66 10 51 C10 22 31 8 60 8 C89 8 110 24 110 51 C110 68 99 81 80 85'
-const frames = [
-  'Q91 89 103 98 Q110 104 106 108 Q102 112 95 107 L82 102 Q78 109 73 113 L83 122 L98 136 Q103 141 99 145 Q96 149 90 145 L72 132 L60 125 Q48 137 38 141 L18 148 Q12 150 11 145 Q9 141 15 138 L34 128 L47 114 L40 104 Q30 109 22 111 Q15 113 15 108 Q15 104 22 101 L38 91 Z',
-  'Q92 90 102 98 Q108 104 104 108 Q101 111 95 107 L82 102 L75 113 Q83 119 84 126 L88 140 Q90 147 85 148 Q80 149 78 143 L73 132 L62 125 Q54 137 45 140 L22 144 Q16 145 15 140 Q14 135 21 134 L38 129 Q44 124 48 114 L40 104 L26 111 Q19 114 17 109 Q15 104 22 101 L38 91 Z',
-  'Q91 90 101 98 Q108 104 104 108 Q101 111 95 107 L82 102 L75 113 L83 121 L93 127 Q98 130 95 134 Q93 138 88 136 L77 132 Q69 128 64 123 L59 132 L58 143 Q58 150 53 150 Q48 150 47 144 L45 133 Q44 125 49 114 L41 104 L34 113 Q31 118 27 115 Q24 112 28 107 L38 91 Z',
-  'Q91 90 101 98 Q108 104 104 108 Q101 111 95 107 L82 102 L76 110 Q84 110 90 115 L98 124 Q102 129 98 133 Q94 136 90 132 L84 127 Q81 123 76 124 L64 125 Q60 134 54 140 L45 149 Q41 153 37 150 Q34 147 38 142 L43 134 Q48 125 49 114 L41 104 L33 113 Q29 117 26 114 Q23 111 27 106 L38 91 Z',
-  'Q91 90 101 98 Q107 103 104 107 Q101 111 95 107 L82 102 L76 109 L84 112 L96 116 Q102 118 100 123 Q98 128 92 126 L80 123 L64 126 Q58 137 49 142 L29 151 Q23 153 21 149 Q19 145 25 142 L39 133 Q46 125 49 114 L41 104 L32 112 Q27 116 24 112 Q21 109 26 104 L38 91 Z',
-  'Q91 90 101 98 Q107 103 104 107 Q101 111 95 107 L82 102 L76 110 L88 113 L99 119 Q104 122 101 126 Q99 130 93 127 L80 122 L64 125 Q53 137 43 140 L19 147 Q13 149 11 145 Q9 141 15 138 L34 128 L47 114 L40 104 L25 111 Q19 114 17 109 Q15 104 22 101 L38 91 Z',
-  'Q92 90 101 98 Q107 104 104 108 Q101 111 95 107 L82 102 L75 113 Q83 120 84 127 L87 141 Q88 147 83 148 Q78 149 77 143 L73 132 L62 125 Q54 137 45 140 L23 143 Q17 144 16 139 Q15 135 22 133 L38 128 Q44 123 48 114 L40 104 L26 111 Q20 114 17 109 Q15 105 22 101 L38 91 Z',
-  'Q91 90 101 98 Q107 104 104 108 Q101 111 95 107 L82 102 L75 112 L84 121 L93 127 Q98 130 95 134 Q92 138 87 135 L76 131 Q69 127 64 123 L59 133 L57 144 Q56 150 51 149 Q46 149 46 143 L45 132 Q45 124 49 114 L41 104 L33 112 Q30 117 26 114 Q23 111 27 106 L38 91 Z',
-]
-const idle = 'Q99 91 108 106 Q115 119 106 120 Q97 122 84 116 L86 140 Q87 150 79 151 Q70 151 59 136 Q47 146 37 149 Q28 151 28 141 Q29 130 38 116 Q26 120 18 119 Q8 117 14 106 Q24 91 40 85 Z'
-const jump = 'Q93 88 103 78 Q110 71 111 78 Q113 93 89 105 L93 119 Q96 128 89 130 Q79 130 63 119 Q60 116 57 119 Q41 130 31 130 Q24 128 27 119 L31 105 Q7 93 9 78 Q10 71 17 78 Q27 88 40 85 Z'
+export type RunnerMotion =
+  | { phase: 'idle' | 'run' | 'lose' }
+  | { phase: 'prepare' | 'air' | 'land'; time: number }
 
-export function RunnerCharacter({ pose, height, frame = 0 }: { pose: Pose; height: number; frame?: number }) {
-  const body = pose === 'run' ? frames[frame % frames.length] : pose === 'jump' ? jump : idle
-  return <svg className="lost-game__hero runner-character" style={{ bottom: `${30 + height}px` }} viewBox="0 0 120 155" aria-hidden="true">
-    <path className="runner-character__silhouette" d={`${head} ${body}`} />
-    {pose === 'hit' ? <path className="runner-character__face" d="M32 42 l10 9 -10 1 M88 42 l-10 9 10 1 M45 73 Q60 64 75 73" /> : <>
-      <ellipse className="runner-character__face" cx="38" cy="46" rx="5" ry="3.5" />
-      <ellipse className="runner-character__face" cx="83" cy="39" rx="5" ry="3.5" />
-      <path className="runner-character__face" d="M28 59 L100 45 Q96 77 72 81 Q47 82 28 59 Z M48 56 L51 72 M65 53 L69 79 M82 49 L86 74" />
-    </>}
-  </svg>
+function useCycle(phase: RunnerMotion['phase']) {
+  const [view, setView] = useState({ phase, frame: run[0], fall: 1 })
+
+  useEffect(() => {
+    if (phase !== 'idle' && phase !== 'run' && phase !== 'lose') return
+    let id = 0
+    let started: number | undefined
+    let nextIdle = 1600 + Math.random() * 3400
+    let actionStart = 0
+    let actionIndex = -1
+    let action: Sprite[] | undefined
+    let nextBlink = loseMs + 1900 + Math.random() * 2200
+    let previous: Sprite | undefined
+    let previousFall = -1
+
+    const tick = (now: number) => {
+      started ??= now
+      const elapsed = now - started
+      let frame: Sprite
+      let fall = 1
+      if (phase === 'idle') {
+        if (action && elapsed - actionStart >= clipDuration(action)) {
+          action = undefined
+          nextIdle = elapsed + 1300 + Math.random() * 3800
+        }
+        if (!action && elapsed >= nextIdle) {
+          const pick = Math.floor(Math.random() * (idleVariants.length - (actionIndex < 0 ? 0 : 1)))
+          actionIndex = actionIndex >= 0 && pick >= actionIndex ? pick + 1 : pick
+          action = idleVariants[actionIndex]
+          actionStart = elapsed
+        }
+        frame = action ? action[frameIndexAt(action, elapsed - actionStart)] : idleBase[frameIndexAt(idleBase, elapsed % idleMs)]
+      } else if (phase === 'run') {
+        frame = run[frameIndexAt(run, elapsed % runMs)]
+      } else {
+        if (elapsed > nextBlink + loseBlink.ms) nextBlink = elapsed + 2000 + Math.random() * 3000
+        frame = elapsed >= nextBlink ? loseBlink : lose[frameIndexAt(lose, elapsed)]
+        const progress = Math.min(1, elapsed / 400)
+        fall = 1 - progress * progress
+      }
+      if (frame !== previous || fall !== previousFall) {
+        setView({ phase, frame, fall })
+        previous = frame
+        previousFall = fall
+      }
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  }, [phase])
+
+  return view.phase === phase ? view : undefined
+}
+
+const faceMarks: Record<Expression, string> = {
+  calm: 'M-23 1 a3.7 2.8 0 1 0 7.4 0 a3.7 2.8 0 1 0 -7.4 0 M15 -5 a3.7 2.8 0 1 0 7.4 0 a3.7 2.8 0 1 0 -7.4 0 M-29 12 L30 2 Q26 26 9 27 Q-9 29 -29 12 Z M-14 10 L-11 22 M0 7 L3 26 M14 5 L17 24',
+  run: 'M1 -4 l13 6 M31 -8 l-11 9 M11 2 l1 3 M23 0 l1 3 M7 14 Q17 20 27 11',
+  blink: 'M-23 2 q4 3 8 0 M15 -4 q4 3 8 0 M-5 15 q6 5 12 -1',
+  up: 'M-19 -10 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M15 -15 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M-7 10 q5 5 12 0',
+  effort: 'M-18 -6 l10 6 -10 4 M20 -8 l-10 8 10 2 M-7 16 q7 -5 15 0',
+  surprised: 'M3 -5 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M24 -8 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M15 13 a5 6 0 1 0 10 0 a5 6 0 1 0 -10 0',
+  sad: 'M-24 1 q6 3 12 -2 M12 -1 q6 4 12 2 M-8 19 q8 -9 16 -1',
+}
+
+const effects = {
+  puff: 'M27 132 Q18 127 19 135 Q11 130 10 137 Q1 140 9 145 Q12 151 20 145 Q24 147 26 142',
+  impact: 'M23 146 l-8 -5 M19 151 h-9 M108 140 l7 -5 M111 149 l9 -2',
+  dizzy: 'M94 37 C106 24 122 30 119 37 C116 43 98 37 102 33 C106 30 119 43 113 47 Q110 50 104 46',
+}
+
+export function RunnerSprite({ sprite, className, height }: { sprite: Sprite; className?: string; height?: number }) {
+  const gradient = useId()
+  return (
+    <svg
+      className={`runner-character${className ? ` ${className}` : ''}`}
+      style={height === undefined ? undefined : { bottom: `${26 + height}px` }}
+      viewBox="0 0 128 160"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={gradient} cx="56%" cy="12%" r="78%">
+          <stop className="runner-character__light" />
+          <stop className="runner-character__dark" offset="100%" />
+        </radialGradient>
+      </defs>
+      <path className="runner-character__silhouette" d={sprite.outline} fill={`url(#${gradient})`} />
+      <path className="runner-character__face" d={faceMarks[sprite.expression]} transform={sprite.face} />
+      {sprite.effect && <path className="runner-character__effect" d={effects[sprite.effect]} />}
+    </svg>
+  )
+}
+
+export function RunnerCharacter({ motion, height }: { motion: RunnerMotion; height: number }) {
+  const cycle = useCycle(motion.phase)
+  let sprite: Sprite
+  if (motion.phase === 'prepare') {
+    sprite = jumpPreparation[frameIndexAt(jumpPreparation, motion.time)]
+  } else if (motion.phase === 'land') {
+    sprite = jumpRecovery[frameIndexAt(jumpRecovery, motion.time)]
+  } else if (motion.phase === 'air') {
+    sprite = jumpAir[frameIndexAt(jumpAir, motion.time)]
+  } else {
+    sprite = cycle?.frame ?? (motion.phase === 'lose' ? lose[0] : motion.phase === 'run' ? run[0] : idleBase[0])
+  }
+
+  return <RunnerSprite sprite={sprite} className="lost-game__hero" height={height * (cycle?.fall ?? 1)} />
 }
