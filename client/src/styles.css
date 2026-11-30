@@ -6063,6 +6063,9 @@ button:disabled {
 }
 
 .checkers__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--line-strong);
@@ -6074,6 +6077,17 @@ button:disabled {
   cursor: pointer;
   touch-action: manipulation;
 }
+
+.checkers__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.checkers__dot--easy { background: #79c07d; box-shadow: 0 0 6px rgba(121, 192, 125, 0.45); }
+.checkers__dot--medium { background: #e3ba59; box-shadow: 0 0 6px rgba(227, 186, 89, 0.45); }
+.checkers__dot--hard { background: #d96a5a; box-shadow: 0 0 6px rgba(217, 106, 90, 0.45); }
 
 .checkers__level.is-active {
   border-color: var(--gold);

@@ -8,10 +8,10 @@ type Piece = { id: number; side: Side; king: boolean }
 type Board = (Piece | null)[][]
 type Move = { from: Position; to: Position; captures: Position[] }
 
-const LEVELS: { id: Difficulty; label: string }[] = [
-  { id: 'super', label: 'ктсупер' },
-  { id: 'paplin', label: 'паплин' },
-  { id: 'standoff', label: 'стэндофич' },
+const LEVELS: { id: Difficulty; label: string; tone: string }[] = [
+  { id: 'super', label: 'ктсупер', tone: 'easy' },
+  { id: 'paplin', label: 'паплин', tone: 'medium' },
+  { id: 'standoff', label: 'стэндофич', tone: 'hard' },
 ]
 
 const DIAGONALS: Position[] = [
@@ -68,7 +68,11 @@ function findCaptures(board: Board, row: number, col: number, taken: Position[])
           if (!onBoard(landRow, landCol) || board[landRow][landCol]) break
           if (taken.some((cell) => cell.row === landRow && cell.col === landCol)) break
           const nextTaken = [...taken, { row: enemyRow, col: enemyCol }]
-          const continuation = findCaptures(board, landRow, landCol, nextTaken)
+          const continuationBoard = board.map((line) => line.slice())
+          continuationBoard[row][col] = null
+          nextTaken.forEach((cell) => { continuationBoard[cell.row][cell.col] = null })
+          continuationBoard[landRow][landCol] = piece
+          const continuation = findCaptures(continuationBoard, landRow, landCol, nextTaken)
           if (continuation.length) {
             continuation.forEach((move) => results.push({ ...move, from: { row, col } }))
           } else {
@@ -314,9 +318,13 @@ export function CheckersGame({ onClose }: { onClose: () => void }) {
               type="button"
               key={level.id}
               className={`checkers__level${difficulty === level.id ? ' is-active' : ''}`}
-              onClick={() => setDifficulty(level.id)}
+              onClick={() => {
+                setDifficulty(level.id)
+                restart()
+              }}
               aria-pressed={difficulty === level.id}
             >
+              <span className={`checkers__dot checkers__dot--${level.tone}`} aria-hidden="true" />
               {level.label}
             </button>
           ))}
