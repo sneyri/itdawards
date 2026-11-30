@@ -6176,6 +6176,33 @@ main:focus {
   font: 600 15px/37px monospace;
   letter-spacing: .12em;
 }
+.lost-game__obstacle--glitch {
+  border: 0;
+  background: transparent;
+  font-size: 25px;
+  letter-spacing: .04em;
+  animation: error-glitch 2.8s steps(1, end) infinite;
+}
+@keyframes error-glitch {
+  0%, 88%, 100% { text-shadow: none; }
+  90% { text-shadow: -2px 0 #ff5e83, 2px 0 #69cad6; }
+  92% { text-shadow: 2px 0 #ff5e83, -2px 0 #69cad6; }
+  94% { text-shadow: none; }
+}
+.lost-game__bonus {
+  position: absolute;
+  bottom: 117px;
+  width: 24px;
+  height: 24px;
+  color: #f1dc9f;
+  font: 700 10px/24px monospace;
+  text-align: center;
+  border: 1px solid rgba(205, 181, 124, .7);
+  transform: rotate(-8deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost-game__obstacle--glitch { animation: none; }
+}
 .lost-game__prompt { position: absolute; top: 57px; left: 50%; transform: translateX(-50%); color: var(--cream); font-family: var(--font-display); font-size: clamp(19px, 3vw, 25px); text-align: center; white-space: nowrap; pointer-events: none; }
 .lost-game__prompt small { display: block; margin-top: 5px; color: var(--muted); font: 11px monospace; }
 @media (max-width: 600px) {
