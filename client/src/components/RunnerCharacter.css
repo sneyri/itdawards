@@ -5,9 +5,9 @@
    ============================================================ */
 
 .runner-character {
-  --rc-outline: #1c1822;
-  --rc-fill: #cdbcd6;
-  --rc-fill-far: #b4a2bf; /* дальние руки и ноги темнее: даёт глубину */
+  --rc-outline: #f6f3f4;
+  --rc-fill: #211e24;
+  --rc-fill-far: #211e24; /* дальние руки и ноги темнее: даёт глубину */
   --rc-glow: transparent;
   --rc-glow-size: 0px;
   filter: drop-shadow(0 0 var(--rc-glow-size) var(--rc-glow));

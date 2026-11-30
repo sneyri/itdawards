@@ -1,8 +1,6 @@
 import type { CSSProperties } from 'react'
 import './RunnerCharacter.css'
 
-// run0..run5 оставлены для совместимости со старым кодом игры.
-// Все они превращаются в одно состояние 'run', а цикл бега теперь крутит CSS.
 type Pose = 'idle' | 'jump' | 'hit' | 'run' | `run${0 | 1 | 2 | 3 | 4 | 5}`
 type State = 'idle' | 'jump' | 'hit' | 'run'
 type Side = 'near' | 'far' // near — ближняя к зрителю сторона, far — дальняя (темнее и позади)
@@ -73,23 +71,11 @@ function Face({ state }: { state: State }) {
     )
   }
 
-  // В беге лицо повёрнуто на три четверти вправо, по ходу движения.
-  if (state === 'run') {
-    return (
-      <>
-        <path className="runner-character__face" d="M58 38 L76 44 M101 38 L85 44" />
-        <ellipse className="runner-character__eye" cx="68" cy="51" rx="3.3" ry="4.3" />
-        <ellipse className="runner-character__eye" cx="91" cy="51" rx="2.8" ry="4" />
-        <path className="runner-character__face" d="M72 67 Q84 74 96 64" />
-      </>
-    )
-  }
-
   return (
     <>
-      <ellipse className="runner-character__eye" cx="44" cy="49" rx="3.3" ry="4.3" />
-      <ellipse className="runner-character__eye" cx="76" cy="49" rx="3.3" ry="4.3" />
-      <path className="runner-character__face" d="M48 65 Q60 75 73 64" />
+      <ellipse className="runner-character__face" cx="38" cy="46" rx="5" ry="3.5" />
+      <ellipse className="runner-character__face" cx="83" cy="39" rx="5" ry="3.5" />
+      <path className="runner-character__face" d="M28 59 L100 45 Q96 77 72 81 Q47 82 28 59 Z M48 56 L51 72 M65 53 L69 79 M82 49 L86 74" />
     </>
   )
 }
@@ -118,16 +104,16 @@ export function RunnerCharacter({
       <g className="runner-character__squash" style={{ transformOrigin: '60px 151px' }}>
         <g className="runner-character__rig" style={f ? { transform: `translateY(${f[8]}px)` } : undefined}>
           {/* Порядок = глубина: дальняя нога, ближняя нога, затем верх тела */}
-          <Limb kind="leg" side="far" x={57} y={118} joint={15} end={28} width={14} angle={f?.[0]} bend={f?.[1]} />
-          <Limb kind="leg" side="near" x={63} y={118} joint={15} end={28} width={14} angle={f?.[2]} bend={f?.[3]} />
+          {state === 'run' && <Limb kind="leg" side="far" x={57} y={118} joint={15} end={28} width={19} angle={f?.[0]} bend={f?.[1]} />}
+          {state === 'run' && <Limb kind="leg" side="near" x={63} y={118} joint={15} end={28} width={19} angle={f?.[2]} bend={f?.[3]} />}
 
           <g className="runner-character__upper" style={{ transformOrigin: '60px 118px' }}>
-            <Limb kind="arm" side="far" x={67} y={99} joint={13} end={26} width={11} angle={f?.[4]} bend={f?.[5]} />
+            {state === 'run' && <Limb kind="arm" side="far" x={67} y={99} joint={13} end={26} width={16} angle={f?.[4]} bend={f?.[5]} />}
             <path
               className="runner-character__body"
-              d="M46 89 Q43 105 47 121 Q60 128 73 121 Q77 105 74 89 Z"
+              d={state === 'run' ? "M40 86 Q35 100 40 119 Q60 131 80 119 Q85 100 80 86 Z" : "M40 84 Q24 91 14 106 Q8 117 18 119 Q26 120 38 116 Q29 130 28 141 Q28 151 37 149 Q47 146 59 136 Q70 151 79 151 Q87 151 86 141 L84 116 Q97 122 106 120 Q115 118 109 107 Q101 91 80 84 Z"}
             />
-            <Limb kind="arm" side="near" x={53} y={99} joint={13} end={26} width={11} angle={f?.[6]} bend={f?.[7]} />
+            {state === 'run' && <Limb kind="arm" side="near" x={53} y={99} joint={13} end={26} width={16} angle={f?.[6]} bend={f?.[7]} />}
 
             <g className="runner-character__head" style={{ transformOrigin: '60px 92px' }}>
               <path
