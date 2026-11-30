@@ -1,0 +1,25 @@
+.runner-character {
+  --rc-fill: #16141b;
+  --rc-highlight: #403a46;
+  --rc-outline: #f6f3f4;
+  --rc-glow: transparent;
+  --rc-glow-size: 0px;
+  overflow: visible;
+  filter: drop-shadow(0 0 var(--rc-glow-size) var(--rc-glow));
+}
+
+.runner-character__light { stop-color: var(--rc-highlight); }
+.runner-character__dark { stop-color: var(--rc-fill); }
+
+.runner-character__silhouette,
+.runner-character__face,
+.runner-character__effect {
+  stroke: var(--rc-outline);
+  stroke-width: 3.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.runner-character__face,
+.runner-character__effect { fill: none; }
+.runner-character__effect { opacity: .7; }

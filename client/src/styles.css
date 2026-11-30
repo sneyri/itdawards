@@ -6115,3 +6115,104 @@ main:focus {
   45% { transform: translateY(-7px); }
   100% { transform: translateY(0); }
 }
+
+ .lost-game {
+  width: min(100%, 760px);
+  margin: 28px auto 0;
+  text-align: left;
+}
+.lost-game__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px 12px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .14em;
+  font-family: monospace;
+}
+.lost-game__top strong { color: var(--gold-bright); font-weight: 500; }
+.lost-game__field {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 230px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lost-game__field:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+.lost-game__signal { position: absolute; top: 16px; left: 2px; color: rgba(205, 181, 124, .48); font: 10px monospace; letter-spacing: .1em; }
+.lost-game__signal span { margin: 0 5px; }
+.lost-game__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  border-top: 1px solid rgba(205, 181, 124, .72);
+  border-bottom: 1px solid rgba(205, 181, 124, .22);
+  background: repeating-linear-gradient(90deg, transparent 0 47px, rgba(205, 181, 124, .24) 47px 48px);
+}
+.lost-game__hero { position: absolute; left: 14%; width: 65px; height: 82px; z-index: 1; }
+.lost-game__obstacle {
+  position: absolute;
+  bottom: 27px;
+  width: max-content;
+  height: 49px;
+  z-index: 2;
+  color: var(--gold-bright);
+  font: 400 clamp(18px, 5vw, 28px)/49px monospace;
+  white-space: nowrap;
+}
+.lost-game__prompt { position: absolute; top: 57px; left: 50%; transform: translateX(-50%); color: var(--cream); font-family: var(--font-display); font-size: clamp(19px, 3vw, 25px); text-align: center; white-space: nowrap; pointer-events: none; }
+.lost-game__prompt small { display: block; margin-top: 5px; color: var(--muted); font: 11px monospace; }
+@media (max-width: 600px) {
+  .lost-game__field { height: 200px; }
+  .lost-game__hero { width: 54px; height: 68px; }
+  .lost-game__signal { font-size: 9px; }
+}
+.storyboard-mascot { object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.storyboard-mascot { --mascot-base: 8px; }
+@media (max-width: 600px) { .storyboard-mascot { --mascot-base: 14px; } }
+
+/* The artwork stays pixel-perfect; transforms add weight around the feet. */
+.storyboard-mascot {
+  transform-origin: 31% 78%;
+  transition: transform 65ms ease-out;
+}
+.storyboard-mascot--run { transform: translateX(var(--frame-x, 0%)); transition: none; }
+.storyboard-mascot--run-3 { --frame-x: -3.125%; }
+.storyboard-mascot--run-4 { --frame-x: -6.25%; }
+.storyboard-mascot--raised { transform: translate(var(--frame-x, 0%), -7px) scale(0.94, 1.06); }
+.storyboard-mascot--prepare { transform: scale(1.18, 0.80); transition-duration: 45ms; }
+.storyboard-mascot--air { animation: mascot-takeoff 180ms ease-out both; }
+.storyboard-mascot--land { animation: mascot-landing 148ms ease-out both; }
+.storyboard-mascot--lose { animation: mascot-impact 240ms ease-out both, mascot-damage 500ms ease-out both; }
+@keyframes mascot-takeoff {
+  0% { transform: scale(1.18, 0.80); }
+  38% { transform: scale(0.86, 1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes mascot-landing {
+  0% { transform: scale(1.24, 0.76); }
+  60% { transform: scale(0.93, 1.07); }
+  100% { transform: scale(1); }
+}
+@keyframes mascot-impact {
+  0% { transform: scale(1.20, 0.80); }
+  55% { transform: scale(0.93, 1.07); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storyboard-mascot { transition: none; animation: none; }
+  .storyboard-mascot--raised { transform: translateX(var(--frame-x, 0%)); }
+}
+
+@keyframes mascot-damage {
+  0% { filter: brightness(0) saturate(100%) invert(24%) sepia(96%) saturate(3490%) hue-rotate(348deg) brightness(95%); }
+  100% { filter: none; }
+}
