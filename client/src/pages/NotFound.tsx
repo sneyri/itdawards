@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { jumpPreparationMs, jumpRecoveryMs } from '../assets/runner/timing'
-import { RunnerCharacter } from '../components/RunnerCharacter'
+import { StoryboardMascot } from '../components/StoryboardMascot'
 import type { RunnerMotion } from '../components/RunnerCharacter'
 
 type Status = 'ready' | 'playing' | 'over'
@@ -112,7 +112,7 @@ export function NotFound() {
         <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
         <button type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
-          <RunnerCharacter motion={motionFor(view)} height={view.y} />
+          <StoryboardMascot motion={motionFor(view)} height={view.y} />
           <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>

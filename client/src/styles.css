@@ -6128,3 +6128,6 @@ main:focus {
 .lost-game__prompt small { display: block; margin-top: 5px; font-size: 11px; color: #b9aaae; }
 .lost-game__hint { margin: 0; padding: 12px 18px; color: #b9aaae; font-size: 11px; text-align: center; }
 @media (max-width: 600px) { .lost-game__field { height: 200px; } .lost-game__hero { width: 54px; height: 68px; } }
+.storyboard-mascot { object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.storyboard-mascot { --mascot-base: 8px; }
+@media (max-width: 600px) { .storyboard-mascot { --mascot-base: 14px; } }
