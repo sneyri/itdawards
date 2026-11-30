@@ -6116,18 +6116,65 @@ main:focus {
   100% { transform: translateY(0); }
 }
 
-.lost-game { width: min(100%, 680px); margin: 28px auto 0; text-align: left; border: 1px solid rgba(194,165,109,.45); background: #17141c; }
-.lost-game__top { display: flex; justify-content: space-between; padding: 14px 18px; color: #d3bc8c; font-size: 10px; letter-spacing: .16em; }
-.lost-game__field { position: relative; display: block; overflow: hidden; width: 100%; height: 230px; padding: 0; border: 0; border-bottom: 1px solid #b39b71; background: transparent; cursor: pointer; touch-action: manipulation; }
-.lost-game__field:focus-visible { outline: 2px solid #e5c587; outline-offset: -3px; }
-.lost-game__field::after { content: ''; position: absolute; left: 0; right: 0; bottom: 29px; border-bottom: 1px solid #b39b71; }
+ .lost-game {
+  width: min(100%, 760px);
+  margin: 28px auto 0;
+  text-align: left;
+}
+.lost-game__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px 12px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .14em;
+  font-family: monospace;
+}
+.lost-game__top strong { color: var(--gold-bright); font-weight: 500; }
+.lost-game__field {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 230px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lost-game__field:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+.lost-game__signal { position: absolute; top: 16px; left: 2px; color: rgba(205, 181, 124, .48); font: 10px monospace; letter-spacing: .1em; }
+.lost-game__signal span { margin: 0 5px; }
+.lost-game__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  border-top: 1px solid rgba(205, 181, 124, .72);
+  border-bottom: 1px solid rgba(205, 181, 124, .22);
+  background: repeating-linear-gradient(90deg, transparent 0 47px, rgba(205, 181, 124, .24) 47px 48px);
+}
 .lost-game__hero { position: absolute; left: 14%; width: 65px; height: 82px; z-index: 1; }
-.lost-game__obstacle { position: absolute; bottom: 27px; color: #d5bd88; font-size: 49px; line-height: 1; }
-.lost-game__star { position: absolute; right: 12%; top: 25px; font-size: 35px; color: #8d7794; }
-.lost-game__prompt { position: absolute; top: 35px; left: 50%; transform: translateX(-50%); color: #f5e8d1; font-size: 18px; white-space: nowrap; }
-.lost-game__prompt small { display: block; margin-top: 5px; font-size: 11px; color: #b9aaae; }
-.lost-game__hint { margin: 0; padding: 12px 18px; color: #b9aaae; font-size: 11px; text-align: center; }
-@media (max-width: 600px) { .lost-game__field { height: 200px; } .lost-game__hero { width: 54px; height: 68px; } }
+.lost-game__obstacle {
+  position: absolute;
+  bottom: 27px;
+  width: 40px;
+  height: 49px;
+  color: var(--gold-bright);
+  font: 600 38px/49px monospace;
+  text-align: center;
+}
+.lost-game__prompt { position: absolute; top: 57px; left: 50%; transform: translateX(-50%); color: var(--cream); font-family: var(--font-display); font-size: clamp(19px, 3vw, 25px); text-align: center; white-space: nowrap; pointer-events: none; }
+.lost-game__prompt small { display: block; margin-top: 5px; color: var(--muted); font: 11px monospace; }
+.lost-game__hint { margin: 0; padding: 13px 2px 0; color: var(--muted); font: 10px monospace; letter-spacing: .06em; text-align: right; }
+@media (max-width: 600px) {
+  .lost-game__field { height: 200px; }
+  .lost-game__hero { width: 54px; height: 68px; }
+  .lost-game__signal { font-size: 9px; }
+}
 .storyboard-mascot { object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .storyboard-mascot { --mascot-base: 8px; }
 @media (max-width: 600px) { .storyboard-mascot { --mascot-base: 14px; } }

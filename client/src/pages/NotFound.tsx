@@ -8,11 +8,13 @@ import type { RunnerMotion } from '../components/RunnerCharacter'
 
 type Status = 'ready' | 'playing' | 'over'
 type JumpStage = 'ground' | 'prepare' | 'air' | 'land'
+const obstacles = ['1', '0', '!', '?'] as const
 type Game = {
   status: Status
   score: number
   y: number
   obstacle: number
+  obstacleIndex: number
   velocity: number
   last: number
   stage: JumpStage
@@ -22,7 +24,7 @@ type Game = {
 const launchSpeed = 600
 const gravity = 1600
 const fresh = (): Game => ({
-  status: 'ready', score: 0, y: 0, obstacle: 110, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
+  status: 'ready', score: 0, y: 0, obstacle: 110, obstacleIndex: 0, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
 })
 
 function advanceJump(game: Game, deltaMs: number) {
@@ -95,7 +97,10 @@ export function NotFound() {
         advanceJump(s, dt * 1000)
         s.obstacle -= (32 + Math.min(s.score / 80, 15)) * dt
         s.score += dt * 10
-        if (s.obstacle < -10) s.obstacle = 105 + Math.random() * 20
+        if (s.obstacle < -10) {
+          s.obstacle = 105 + Math.random() * 20
+          s.obstacleIndex = (s.obstacleIndex + 1) % obstacles.length
+        }
         const width = field.current?.clientWidth ?? 0
         const mobile = window.matchMedia('(max-width: 600px)').matches
         const spriteWidth = mobile ? 54 : 65
@@ -133,11 +138,11 @@ export function NotFound() {
   return <div className="not-found">
     <span className="not-found__ghost" aria-hidden="true">404</span>
     <div className="container not-found__inner">
-      <p className="eyebrow">Ошибка 404 · небольшая пауза</p>
+      <p className="eyebrow">Ошибка 404</p>
       <h1>Потерялись <em>в эфире.</em></h1>
-      <p>Такой страницы нет. Пока ищем дорогу, перепрыгивайте препятствия вместе с нашим героем.</p>
+      <p>Такой страницы нет. Но есть дорога обратно.</p>
       <div className="lost-game">
-        <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
+        <div className="lost-game__top"><span>НЕВЕРНЫЙ ПУТЬ / 404</span><span>СЧЁТ <strong>{Math.floor(view.score).toString().padStart(4, '0')}</strong></span></div>
         <button
           ref={field}
           type="button"
@@ -151,12 +156,13 @@ export function NotFound() {
           }}
           aria-label="Начать игру или прыгнуть"
         >
-          <span className="lost-game__star" aria-hidden="true">✦</span>
+          <span className="lost-game__signal" aria-hidden="true">// ПУТЬ НЕ НАЙДЕН <span>·</span> ПОИСК МАРШРУТА</span>
+          <span className="lost-game__track" aria-hidden="true" />
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
-          {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
+          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex]}</span>
+          {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Маршрут прерван' : 'Попробуем найти выход?'}<small>{view.status === 'over' ? 'Нажмите, чтобы начать заново' : 'Нажмите, чтобы начать'}</small></span>}
         </button>
-        <p className="lost-game__hint" aria-live="polite">{view.status === 'over' ? `Игра окончена · счёт: ${Math.floor(view.score)}` : 'Пробел, стрелка вверх или нажатие — прыжок'}</p>
+        <p className="lost-game__hint" aria-live="polite">{view.status === 'over' ? `Игра окончена · счёт: ${Math.floor(view.score)}` : 'ПРОБЕЛ / ↑ / НАЖАТИЕ — ПРЫЖОК'}</p>
       </div>
       <div className="not-found__actions"><Link to="/" className="button button--gold"><ArrowLeft size={17} aria-hidden="true" />На главную</Link><Link to="/nominations" className="button button--ghost">К номинациям</Link></div>
     </div>
