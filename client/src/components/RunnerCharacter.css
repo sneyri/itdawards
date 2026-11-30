@@ -1,0 +1,5 @@
+/* Change these variables to recolour the character or add a glow. */
+.runner-character { --runner-fill: #cbbbd0; --runner-outline: #211b24; --runner-glow: transparent; --runner-glow-size: 0px; filter: drop-shadow(0 0 var(--runner-glow-size) var(--runner-glow)); overflow: visible; }
+.runner-character__body { fill: var(--runner-fill); stroke: var(--runner-outline); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.runner-character__face { fill: none; stroke: var(--runner-outline); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.runner-character__eye { fill: var(--runner-outline); }

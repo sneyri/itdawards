@@ -6128,10 +6128,3 @@ main:focus {
 .lost-game__prompt small { display: block; margin-top: 5px; font-size: 11px; color: #b9aaae; }
 .lost-game__hint { margin: 0; padding: 12px 18px; color: #b9aaae; font-size: 11px; text-align: center; }
 @media (max-width: 600px) { .lost-game__field { height: 200px; } .lost-game__hero { width: 54px; height: 68px; } }
-.runner-leg, .runner-arm { fill: none; stroke: #f2e9da; stroke-width: 9px; stroke-linecap: round; transform-box: view-box; }
-.runner-leg--back, .runner-leg--front { transform-origin: 60px 112px; animation: runner-stride .46s ease-in-out infinite alternate; }
-.runner-leg--front { animation-direction: alternate-reverse; }
-.runner-arm--back, .runner-arm--front { transform-origin: 60px 94px; animation: runner-swing .46s ease-in-out infinite alternate; }
-.runner-arm--front { animation-direction: alternate-reverse; }
-@keyframes runner-stride { from { transform: rotate(-36deg); } to { transform: rotate(36deg); } }
-@keyframes runner-swing { from { transform: rotate(24deg); } to { transform: rotate(-24deg); } }
