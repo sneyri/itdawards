@@ -117,34 +117,11 @@
 
 .runner-character--run { --rc-lean: 8deg; }
 
-.runner-character--run .runner-character__leg     { animation: runner-leg var(--rc-run-t) ease-in-out infinite; }
-.runner-character--run .runner-character__shin    { animation: runner-shin var(--rc-run-t) ease-in-out infinite; }
-.runner-character--run .runner-character__arm     { animation: runner-arm var(--rc-run-t) ease-in-out infinite; }
-.runner-character--run .runner-character__forearm { animation: runner-forearm var(--rc-run-t) ease-in-out infinite; }
-
-/* Дальняя нога и ближняя рука сдвинуты на полцикла: когда нога впереди, рука сзади */
-.runner-character--run .runner-character__leg--far,
-.runner-character--run .runner-character__shin--far,
-.runner-character--run .runner-character__arm--near,
-.runner-character--run .runner-character__forearm--near {
-  animation-delay: calc(var(--rc-run-t) / -2);
-}
-
-/* Тело подпрыгивает дважды за цикл: ниже всего при касании земли, выше всего в полёте */
-.runner-character--run .runner-character__rig {
-  animation: runner-bob calc(var(--rc-run-t) / 2) ease-in-out infinite;
-}
-
-/* Голова чуть запаздывает за телом */
-.runner-character--run .runner-character__head {
-  animation: runner-head calc(var(--rc-run-t) / 2) ease-in-out infinite;
-  animation-delay: calc(var(--rc-run-t) / 16);
-}
-
-/* Приземление после прыжка (и старт бега) */
-.runner-character--run .runner-character__squash {
-  animation: runner-land 0.22s ease-out;
-}
+/* В беге углы всех частей выбираются одновременно из одного кадра. */
+.runner-character--run .runner-character__leg,
+.runner-character--run .runner-character__shin,
+.runner-character--run .runner-character__arm,
+.runner-character--run .runner-character__forearm { transition: none; }
 
 /* ---------- Keyframes ---------- */
 

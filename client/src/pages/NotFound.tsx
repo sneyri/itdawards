@@ -61,7 +61,7 @@ export function NotFound() {
         <div className="lost-game__top"><span>БЕГ ПО ЭФИРУ</span><span>СЧЁТ {Math.floor(view.score).toString().padStart(4, '0')}</span></div>
         <button type="button" className="lost-game__field" onClick={jump} aria-label="Начать игру или прыгнуть">
           <span className="lost-game__star" aria-hidden="true">✦</span>
-          <RunnerCharacter pose={pose} height={view.y} />
+          <RunnerCharacter pose={pose} height={view.y} frame={Math.floor(view.score / 0.75) % 8} />
           <span className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">✦</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Попробовать ещё раз' : 'Начать игру'}<small>Нажмите здесь или пробел</small></span>}
         </button>

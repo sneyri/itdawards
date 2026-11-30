@@ -8,6 +8,18 @@ type State = 'idle' | 'jump' | 'hit' | 'run'
 type Side = 'near' | 'far' // near — ближняя к зрителю сторона, far — дальняя (темнее и позади)
 type Layer = 'outline' | 'fill'
 
+// Ключевые рисунки полного бегового цикла: бедро, голень, плечо, предплечье.
+const RUN_FRAMES = [
+  [-42, 8, 38, 82, 42, -50, -60, -80, -2],
+  [-20, 12, 25, 92, 22, -55, -35, -80, 3],
+  [5, 20, 3, 85, -5, -65, -5, -70, 5],
+  [28, 25, -22, 48, -28, -78, 22, -55, 0],
+  [38, 82, -42, 8, -60, -80, 42, -50, -2],
+  [25, 92, -20, 12, -35, -80, 22, -55, 3],
+  [3, 85, 5, 20, -5, -70, -5, -65, 5],
+  [-22, 48, 28, 25, 22, -55, -28, -78, 0],
+] as const
+
 const OUTLINE = 2.6 // толщина обводки с каждой стороны, в единицах viewBox
 const LAYERS: Layer[] = ['outline', 'fill']
 
@@ -19,11 +31,13 @@ type LimbProps = {
   joint: number // длина верхнего сегмента: колено / локоть
   end: number // длина всей конечности: стопа / кисть
   width: number
+  angle?: number
+  bend?: number
 }
 
 // Конечность рисуется дважды с одинаковой анимацией: сначала обводка, потом заливка.
 // Так на колене и локте не появляется лишняя линия внутри ноги или руки.
-function Limb({ kind, side, x, y, joint, end, width }: LimbProps) {
+function Limb({ kind, side, x, y, joint, end, width, angle, bend }: LimbProps) {
   const upper = kind === 'leg' ? 'leg' : 'arm'
   const lower = kind === 'leg' ? 'shin' : 'forearm'
   const lowerPath = kind === 'leg' ? `M0 ${joint} L0 ${end} L7 ${end}` : `M0 ${joint} L0 ${end}`
@@ -34,11 +48,11 @@ function Limb({ kind, side, x, y, joint, end, width }: LimbProps) {
         const pathClass = `runner-character__limb runner-character__limb--${layer} runner-character__limb--${side}`
         const w = layer === 'outline' ? width + OUTLINE * 2 : width
         return (
-          <g key={layer} className={`runner-character__${upper} runner-character__${upper}--${side}`}>
+          <g key={layer} className={`runner-character__${upper} runner-character__${upper}--${side}`} style={angle === undefined ? undefined : { transform: `rotate(${angle}deg)` }}>
             <path className={pathClass} strokeWidth={w} d={`M0 0 L0 ${joint}`} />
             <g
               className={`runner-character__${lower} runner-character__${lower}--${side}`}
-              style={{ transformOrigin: `0px ${joint}px` }}
+              style={{ transformOrigin: `0px ${joint}px`, ...(bend === undefined ? {} : { transform: `rotate(${bend}deg)` }) }}
             >
               <path className={pathClass} strokeWidth={w} d={lowerPath} />
             </g>
@@ -83,18 +97,16 @@ function Face({ state }: { state: State }) {
 export function RunnerCharacter({
   pose,
   height,
-  speed = 1,
+  frame = 0,
 }: {
   pose: Pose
   height: number
-  speed?: number // 1 — обычный бег, 2 — вдвое быстрее
+  frame?: number
 }) {
   const state: State = pose === 'idle' || pose === 'jump' || pose === 'hit' ? pose : 'run'
 
-  const style = {
-    bottom: `${30 + height}px`,
-    '--rc-run-t': `${0.6 / Math.max(speed, 0.1)}s`,
-  } as CSSProperties
+  const style = { bottom: `${30 + height}px` } as CSSProperties
+  const f = state === 'run' ? RUN_FRAMES[frame % RUN_FRAMES.length] : undefined
 
   return (
     <svg
@@ -104,18 +116,18 @@ export function RunnerCharacter({
       aria-hidden="true"
     >
       <g className="runner-character__squash" style={{ transformOrigin: '60px 151px' }}>
-        <g className="runner-character__rig">
+        <g className="runner-character__rig" style={f ? { transform: `translateY(${f[8]}px)` } : undefined}>
           {/* Порядок = глубина: дальняя нога, ближняя нога, затем верх тела */}
-          <Limb kind="leg" side="far" x={57} y={118} joint={15} end={28} width={9} />
-          <Limb kind="leg" side="near" x={63} y={118} joint={15} end={28} width={9} />
+          <Limb kind="leg" side="far" x={57} y={118} joint={15} end={28} width={14} angle={f?.[0]} bend={f?.[1]} />
+          <Limb kind="leg" side="near" x={63} y={118} joint={15} end={28} width={14} angle={f?.[2]} bend={f?.[3]} />
 
           <g className="runner-character__upper" style={{ transformOrigin: '60px 118px' }}>
-            <Limb kind="arm" side="far" x={67} y={99} joint={13} end={26} width={7} />
+            <Limb kind="arm" side="far" x={67} y={99} joint={13} end={26} width={11} angle={f?.[4]} bend={f?.[5]} />
             <path
               className="runner-character__body"
-              d="M52 92 Q50 108 54 121 Q60 125 66 121 Q70 108 68 92 Z"
+              d="M46 89 Q43 105 47 121 Q60 128 73 121 Q77 105 74 89 Z"
             />
-            <Limb kind="arm" side="near" x={53} y={99} joint={13} end={26} width={7} />
+            <Limb kind="arm" side="near" x={53} y={99} joint={13} end={26} width={11} angle={f?.[6]} bend={f?.[7]} />
 
             <g className="runner-character__head" style={{ transformOrigin: '60px 92px' }}>
               <path
