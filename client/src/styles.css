@@ -6144,7 +6144,7 @@ main:focus {
 .storyboard-mascot--prepare { transform: scale(1.18, 0.80); transition-duration: 45ms; }
 .storyboard-mascot--air { animation: mascot-takeoff 180ms ease-out both; }
 .storyboard-mascot--land { animation: mascot-landing 148ms ease-out both; }
-.storyboard-mascot--lose { animation: mascot-impact 240ms ease-out both; }
+.storyboard-mascot--lose { animation: mascot-impact 240ms ease-out both, mascot-damage 500ms ease-out both; }
 @keyframes mascot-takeoff {
   0% { transform: scale(1.18, 0.80); }
   38% { transform: scale(0.86, 1.18); }
@@ -6168,4 +6168,7 @@ main:focus {
 .lost-game__hitbox { position: absolute; bottom: 29px; height: 48px; pointer-events: none; z-index: 2; background: rgba(255, 55, 55, .2); }
 .lost-game__hitbox--player { left: 13%; width: 10%; }
 .lost-game__hitbox--obstacle { width: 2px; background: rgba(255, 55, 55, .2); }
-.storyboard-mascot--lose { filter: brightness(0) saturate(100%) invert(24%) sepia(96%) saturate(3490%) hue-rotate(348deg) brightness(95%); }
+@keyframes mascot-damage {
+  0% { filter: brightness(0) saturate(100%) invert(24%) sepia(96%) saturate(3490%) hue-rotate(348deg) brightness(95%); }
+  100% { filter: none; }
+}
