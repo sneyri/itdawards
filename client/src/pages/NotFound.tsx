@@ -139,8 +139,8 @@ export function NotFound() {
     <span className="not-found__ghost" aria-hidden="true">404</span>
     <div className="container not-found__inner">
       <p className="eyebrow">Ошибка 404</p>
-      <h1>Потерялись <em>в эфире.</em></h1>
-      <p>Такой страницы нет. Но есть дорога обратно.</p>
+      <h1>Черт! Такой страницы <em>нету!</em></h1>
+      <p>Зато вы теперь можете поиграть</p>
       <div className="lost-game">
         <div className="lost-game__top"><span>НЕВЕРНЫЙ ПУТЬ / 404</span><span>СЧЁТ <strong>{Math.floor(view.score).toString().padStart(4, '0')}</strong></span></div>
         <button
