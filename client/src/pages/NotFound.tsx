@@ -8,17 +8,7 @@ import type { RunnerMotion } from '../components/RunnerCharacter'
 
 type Status = 'ready' | 'playing' | 'over'
 type JumpStage = 'ground' | 'prepare' | 'air' | 'land'
-const obstacles = [
-  { label: '1', kind: 'symbol', unlock: 0 },
-  { label: '▲', kind: 'spike', unlock: 0 },
-  { label: 'ERR', kind: 'block', unlock: 40 },
-  { label: '▲ ▲', kind: 'spikes', unlock: 80 },
-  { label: '0', kind: 'symbol', unlock: 0 },
-  { label: '× × ×', kind: 'overhead', unlock: 130 },
-  { label: '404', kind: 'block', unlock: 160 },
-  { label: '▲ ▲ ▲', kind: 'spikes', unlock: 220 },
-  { label: '!', kind: 'symbol', unlock: 0 },
-] as const
+const obstacles = ['1', '0'] as const
 type Game = {
   status: Status
   score: number
@@ -119,9 +109,7 @@ export function NotFound() {
         s.score += dt * 10
         if (s.obstacle < -(100 * (obstacle.current?.offsetWidth ?? 40) / (field.current?.clientWidth || 1)) - 2) {
           s.obstacle = 105 + Math.random() * 20
-          do {
-            s.obstacleIndex = (s.obstacleIndex + 1) % obstacles.length
-          } while (s.score < obstacles[s.obstacleIndex].unlock)
+          s.obstacleIndex = (s.obstacleIndex + 1) % obstacles.length
         }
         const width = field.current?.clientWidth ?? 0
         const mobile = window.matchMedia('(max-width: 600px)').matches
@@ -135,7 +123,7 @@ export function NotFound() {
         const obstacleHeight = obstacle.current?.offsetHeight ?? 0
         const obstacleLeft = width * s.obstacle / 100 + obstacleWidth * 0.15
         const obstacleRight = obstacleLeft + obstacleWidth * 0.7
-        const obstacleBottom = (obstacles[s.obstacleIndex].kind === 'overhead' ? 126 : 27) + obstacleHeight * 0.15
+        const obstacleBottom = 27 + obstacleHeight * 0.15
         const obstacleTop = obstacleBottom + obstacleHeight * 0.7
         const playerTop = playerBottom + spriteWidth * 10 / 32
         if (width > 0 && obstacleWidth > 0 && obstacleHeight > 0 &&
@@ -181,7 +169,7 @@ export function NotFound() {
           <span className="lost-game__signal" aria-hidden="true">// ПУТЬ НЕ НАЙДЕН <span>·</span> ПОИСК МАРШРУТА</span>
           <span className="lost-game__track" style={{ backgroundPositionX: `${-view.distance}px` }} aria-hidden="true" />
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span ref={obstacle} className={`lost-game__obstacle lost-game__obstacle--${obstacles[view.obstacleIndex].kind}${obstacles[view.obstacleIndex].kind === 'block' ? ' lost-game__obstacle--glitch' : ''}`} style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex].label}</span>
+          <span ref={obstacle} className="lost-game__obstacle" style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex]}</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Маршрут прерван' : 'Попробуем найти выход?'}<small>{view.status === 'over' ? 'Нажмите, чтобы начать заново' : 'Нажмите, чтобы начать'}</small></span>}
         </button>
         <span className="sr-only" aria-live="polite">{view.status === 'over' ? `Игра окончена. Счёт: ${Math.floor(view.score)}` : ''}</span>
