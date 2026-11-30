@@ -102,7 +102,7 @@ export function NotFound() {
         const base = mobile ? 14 : 8
         const playerLeft = width * 0.14 + spriteWidth * 5 / 32
         const playerRight = playerLeft + spriteWidth * 10 / 32
-        const playerBottom = base + (spriteHeight - spriteWidth) / 2 + spriteWidth * 21 / 32 + s.y
+        const playerBottom = base + (spriteHeight - spriteWidth) / 2 + spriteWidth * 12 / 32 + s.y
         const obstacleX = width * s.obstacle / 100
         if (width > 0 && obstacleX + 2 > playerLeft && obstacleX < playerRight && playerBottom < 77) {
           s.status = 'over'
