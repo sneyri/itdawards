@@ -10,11 +10,14 @@ type Status = 'ready' | 'playing' | 'over'
 type JumpStage = 'ground' | 'prepare' | 'air' | 'land'
 const obstacles = [
   { label: '1', kind: 'symbol', unlock: 0 },
+  { label: '▲', kind: 'spike', unlock: 0 },
+  { label: 'ERR', kind: 'block', unlock: 40 },
+  { label: '▲ ▲', kind: 'spikes', unlock: 80 },
   { label: '0', kind: 'symbol', unlock: 0 },
-  { label: 'ERR', kind: 'block', unlock: 70 },
-  { label: '!', kind: 'symbol', unlock: 0 },
+  { label: '× × ×', kind: 'overhead', unlock: 130 },
   { label: '404', kind: 'block', unlock: 160 },
-  { label: '?', kind: 'symbol', unlock: 0 },
+  { label: '▲ ▲ ▲', kind: 'spikes', unlock: 220 },
+  { label: '!', kind: 'symbol', unlock: 0 },
 ] as const
 type Game = {
   status: Status
@@ -22,8 +25,6 @@ type Game = {
   y: number
   obstacle: number
   obstacleIndex: number
-  obstacleCount: number
-  bonusCollected: boolean
   distance: number
   velocity: number
   last: number
@@ -41,7 +42,7 @@ function obstacleSpeed(score: number) {
   return Math.min(maxSpeed, initialSpeed + score / 10)
 }
 const fresh = (): Game => ({
-  status: 'ready', score: 0, y: 0, obstacle: 110, obstacleIndex: 0, obstacleCount: 0, bonusCollected: false, distance: 0, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
+  status: 'ready', score: 0, y: 0, obstacle: 110, obstacleIndex: 0, distance: 0, velocity: 0, last: 0, stage: 'ground', stageMs: 0,
 })
 
 function advanceJump(game: Game, deltaMs: number) {
@@ -114,12 +115,10 @@ export function NotFound() {
         advanceJump(s, dt * 1000)
         const travel = obstacleSpeed(s.score) * dt
         s.obstacle -= travel
-        s.distance += travel
+        s.distance += travel * (field.current?.clientWidth ?? 0) / 100
         s.score += dt * 10
         if (s.obstacle < -(100 * (obstacle.current?.offsetWidth ?? 40) / (field.current?.clientWidth || 1)) - 2) {
           s.obstacle = 105 + Math.random() * 20
-          s.obstacleCount += 1
-          s.bonusCollected = false
           do {
             s.obstacleIndex = (s.obstacleIndex + 1) % obstacles.length
           } while (s.score < obstacles[s.obstacleIndex].unlock)
@@ -136,16 +135,9 @@ export function NotFound() {
         const obstacleHeight = obstacle.current?.offsetHeight ?? 0
         const obstacleLeft = width * s.obstacle / 100 + obstacleWidth * 0.15
         const obstacleRight = obstacleLeft + obstacleWidth * 0.7
-        const obstacleBottom = 27 + obstacleHeight * 0.15
+        const obstacleBottom = (obstacles[s.obstacleIndex].kind === 'overhead' ? 126 : 27) + obstacleHeight * 0.15
         const obstacleTop = obstacleBottom + obstacleHeight * 0.7
         const playerTop = playerBottom + spriteWidth * 10 / 32
-        const bonusLeft = width * s.obstacle / 100 + obstacleWidth / 2 - 12
-        if (s.obstacleCount % 2 === 1 && !s.bonusCollected &&
-          bonusLeft + 24 > playerLeft && bonusLeft < playerRight &&
-          playerTop > 117 && playerBottom < 141) {
-          s.bonusCollected = true
-          s.score += 25
-        }
         if (width > 0 && obstacleWidth > 0 && obstacleHeight > 0 &&
           obstacleRight > playerLeft && obstacleLeft < playerRight &&
           obstacleTop > playerBottom && obstacleBottom < playerTop) {
@@ -187,11 +179,9 @@ export function NotFound() {
           aria-label="Начать игру или прыгнуть"
         >
           <span className="lost-game__signal" aria-hidden="true">// ПУТЬ НЕ НАЙДЕН <span>·</span> ПОИСК МАРШРУТА</span>
-          <span className="lost-game__track" style={{ backgroundPositionX: `${-view.distance * (field.current?.clientWidth ?? 0) / 100}px` }} aria-hidden="true" />
+          <span className="lost-game__track" style={{ backgroundPositionX: `${-view.distance}px` }} aria-hidden="true" />
           <StoryboardMascot motion={motionFor(view)} height={view.y} />
-          <span ref={obstacle} className={`lost-game__obstacle lost-game__obstacle--${obstacles[view.obstacleIndex].kind}${obstacles[view.obstacleIndex].label === '404' ? ' lost-game__obstacle--glitch' : ''}`} style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex].label}</span>
-          {view.status === 'playing' && view.obstacleCount % 2 === 1 && !view.bonusCollected &&
-            <span className="lost-game__bonus" style={{ left: `calc(${view.obstacle}% + ${(obstacle.current?.offsetWidth ?? 40) / 2 - 12}px)` }} aria-hidden="true">+25</span>}
+          <span ref={obstacle} className={`lost-game__obstacle lost-game__obstacle--${obstacles[view.obstacleIndex].kind}${obstacles[view.obstacleIndex].kind === 'block' ? ' lost-game__obstacle--glitch' : ''}`} style={{ left: `${view.obstacle}%` }} aria-hidden="true">{obstacles[view.obstacleIndex].label}</span>
           {view.status !== 'playing' && <span className="lost-game__prompt">{view.status === 'over' ? 'Маршрут прерван' : 'Попробуем найти выход?'}<small>{view.status === 'over' ? 'Нажмите, чтобы начать заново' : 'Нажмите, чтобы начать'}</small></span>}
         </button>
         <span className="sr-only" aria-live="polite">{view.status === 'over' ? `Игра окончена. Счёт: ${Math.floor(view.score)}` : ''}</span>

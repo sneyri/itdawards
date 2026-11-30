@@ -6171,8 +6171,8 @@ main:focus {
   width: clamp(56px, 12vw, 84px);
   height: 39px;
   bottom: 27px;
-  border: 1px solid rgba(205, 181, 124, .8);
-  background: #1d1a16;
+  border: 0;
+  background: transparent;
   font: 600 15px/37px monospace;
   letter-spacing: .12em;
 }
@@ -6189,16 +6189,25 @@ main:focus {
   92% { text-shadow: 2px 0 #ff5e83, -2px 0 #69cad6; }
   94% { text-shadow: none; }
 }
-.lost-game__bonus {
-  position: absolute;
-  bottom: 117px;
-  width: 24px;
-  height: 24px;
-  color: #f1dc9f;
-  font: 700 10px/24px monospace;
-  text-align: center;
-  border: 1px solid rgba(205, 181, 124, .7);
-  transform: rotate(-8deg);
+/* The silhouette of every group is a single jumpable obstacle. */
+.lost-game__obstacle--spike {
+  font-size: 31px;
+}
+.lost-game__obstacle--spikes {
+  width: clamp(56px, 12vw, 84px);
+  font: 600 clamp(14px, 3vw, 22px)/49px monospace;
+  letter-spacing: -0.12em;
+  white-space: nowrap;
+}
+.lost-game__obstacle--overhead {
+  bottom: 126px;
+  width: clamp(56px, 12vw, 84px);
+  height: 26px;
+  border-bottom: 1px solid rgba(205, 181, 124, .75);
+  color: #e4b67e;
+  font: 600 18px/25px monospace;
+  letter-spacing: .15em;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .lost-game__obstacle--glitch { animation: none; }
