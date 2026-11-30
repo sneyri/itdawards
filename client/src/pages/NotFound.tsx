@@ -50,8 +50,8 @@ export function NotFound() {
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
   }, [])
-  const runningFrames = ['run0', 'run1', 'run2', 'run3'] as const
-  const pose = view.status === 'over' ? 'hit' : view.y > 0 ? 'jump' : view.status === 'playing' ? runningFrames[Math.floor(view.score / 1.1) % runningFrames.length] : 'idle'
+  const runningFrames = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5'] as const
+  const pose = view.status === 'over' ? 'hit' : view.y > 0 ? 'jump' : view.status === 'playing' ? runningFrames[Math.floor(view.score / 0.9) % runningFrames.length] : 'idle'
   return <div className="not-found">
     <span className="not-found__ghost" aria-hidden="true">404</span>
     <div className="container not-found__inner">
