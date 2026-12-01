@@ -6,8 +6,15 @@ import { readSession } from '../auth/sessions.js';
 export const dist = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
 export const assets = fileURLToPath(new URL('../../../client/assets/', import.meta.url));
 export const control = fileURLToPath(new URL('../../../client/admin/', import.meta.url));
+const chat = fileURLToPath(new URL('../../../chat/', import.meta.url));
 
 const router = Router();
+
+router.get('/chat', (_req, res) => {
+    if (!_req.path.endsWith('/')) return res.redirect(302, '/chat/');
+    res.set('Cache-Control', 'no-cache').sendFile('chat.html', { root: chat });
+});
+router.use('/chat', express.static(chat, { index: false, fallthrough: false }));
 
 router.get('/admin', readSession, (req, res) => {
     res.set('Cache-Control', 'no-store');
