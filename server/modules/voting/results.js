@@ -7,14 +7,14 @@ import { sendCsv } from '../admin/exportCsv.js';
 async function readResults(nominationId = null) {
     const { rows } = await pool.query(`
         WITH counts AS (
-            SELECT n.id AS nomination_id, n.title, m.id, m.name, m.archived, s.results_published,
+            SELECT n.id AS nomination_id, n.title, m.id, m.name, m.archived, s.results_published, s.jury_weight,
                 n.sort_order AS nomination_order, m.sort_order AS nominee_order, ${voteCounts}
             FROM nominations n CROSS JOIN settings s
             LEFT JOIN nominees m ON m.nomination_id = n.id
                 AND ($1::integer IS NULL OR (NOT m.archived AND s.results_published))
             LEFT JOIN votes v ON v.nomination_id = n.id AND v.nominee_id = m.id AND v.voter_role IS NOT NULL
             WHERE s.id = 1 AND ($1::integer IS NULL OR (n.id = $1 AND NOT n.archived AND n.status <> 'draft'))
-            GROUP BY n.id, m.id, s.results_published
+            GROUP BY n.id, m.id, s.results_published, s.jury_weight
         ), totals AS (
             SELECT *,
                 coalesce(sum(user_votes) FILTER (WHERE NOT archived) OVER by_nomination, 0) AS ordinary_total,
@@ -22,7 +22,7 @@ async function readResults(nominationId = null) {
             FROM counts WINDOW by_nomination AS (PARTITION BY nomination_id)
         )
         SELECT nomination_id, title, id, name, archived, results_published, vote_count, user_votes, jury_votes,
-            CASE WHEN NOT archived THEN ${juryShareScore('user_votes', 'jury_votes', 'ordinary_total', 'jury_total')}
+            CASE WHEN NOT archived THEN ${juryShareScore('user_votes', 'jury_votes', 'ordinary_total', 'jury_total', 'jury_weight')}
                  ELSE 0 END AS weighted_score
         FROM totals
         ORDER BY nomination_order, nomination_id, weighted_score DESC, nominee_order, id

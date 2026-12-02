@@ -9,11 +9,8 @@ export const voteCounts = `
     count(v.id) FILTER (WHERE v.voter_role = 'JURY')::int AS jury_votes
 `;
 
-// Keep one point per ordinary vote. When both groups voted, scale the
-// jury so its combined points are 7/3 of the ordinary group's points.
-export const juryShareScore = (ordinary, jury, ordinaryTotal, juryTotal) => `
+export const juryShareScore = (ordinary, jury, ordinaryTotal, juryTotal, juryWeight = '5') => `
     CASE WHEN ${ordinaryTotal} = 0 OR ${juryTotal} = 0 THEN ${ordinary} + ${jury}
-         ELSE (3::numeric * ${juryTotal} * ${ordinary} + 7::numeric * ${ordinaryTotal} * ${jury})
-             / (3::numeric * ${juryTotal})
+         ELSE ${ordinary} + ${jury} * (${juryWeight})::numeric
     END
 `;

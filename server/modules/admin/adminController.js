@@ -63,7 +63,7 @@ export async function getStats(req, res) {
                 GROUP BY v.nomination_id
             )
             SELECT accounts.*, ballots.*,
-                (SELECT coalesce(sum(${juryShareScore('user_votes', 'jury_votes', 'user_votes', 'jury_votes')}), 0)
+                (SELECT coalesce(sum(${juryShareScore('user_votes', 'jury_votes', 'user_votes', 'jury_votes', '(SELECT jury_weight FROM settings WHERE id = 1)')}), 0)
                  FROM nomination_ballots) AS weighted_score,
                 (SELECT count(*)::int FROM nominations) AS nominations,
                 (SELECT count(*)::int FROM nominees) AS nominees,

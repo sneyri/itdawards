@@ -242,7 +242,7 @@ async function loadVoting(operator, signal) {
             el('a', { class: 'button subtle', href: '/api/admin/results', download: 'itd-awards-results.json' }, 'Скачать JSON'),
             changePublication),
         el('details', {}, el('summary', {}, 'Как посчитаны баллы'),
-            el('p', { class: 'muted' }, 'Коэффициент жюри в каждой номинации равен 7 × число обычных голосов ÷ (3 × число голосов жюри). Если голосовала только одна группа, каждый её голос даёт один балл.'),
+            el('p', { class: 'muted' }, `Баллы = обычные голоса + голоса жюри × ${settings.jury_weight}. Вес жюри меняется в настройках голосования. Если голосовала только одна группа, каждый её голос даёт один балл.`),
             !publication && settings.voting_open ? el('p', {}, 'Закройте голосование, чтобы опубликовать итоги.') : null),
         el('details', {}, el('summary', {}, 'Полная ведомость'), ledger)) : null;
     let loaded = false;
