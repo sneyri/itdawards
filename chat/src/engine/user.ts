@@ -57,6 +57,9 @@ export class User {
         const conversation = this.peekConversation(target)
         const considered = Object.values(target.dialogues).map(message => {
             const reasons = []
+            if(message.speaker && message.speaker!==this.id)reasons.push('Другой автор')
+            if((this.relations[target.id]?.respect??0)<message.threshold)reasons.push('Недостаточно уважения')
+            if(this.contactProblem(target,message.actions))reasons.push('Нельзя передать контакт')
             if (message.sent.includes(this.id)) reasons.push('Уже отправлено этим персонажем')
             if (conversation?.pending) reasons.push('Ожидается вложенный ответ')
             if (conversation?.processing) reasons.push('Собеседник обрабатывает сообщение')
@@ -81,6 +84,13 @@ export class User {
                 text: 'Сообщение отклонено: собеседник ещё отвечает' })
             return
         }
+        if(message.speaker && message.speaker!==this.id || message.sent.includes(this.id) || (this.relations[target.id]?.respect??0)<message.threshold)return
+        const problem=this.contactProblem(target,message.actions)
+        if(problem){
+            if(conversation.pending?.user===this && conversation.pending.replies.includes(message))conversation.pending=null
+            this.runtime.emit({type:'action',sender:this.id,target:target.id,action:'giveContact',success:false,reason:problem})
+            return
+        }
         const pending = conversation.pending
         if (pending) {
             const playerIgnore = this.isPlayer && message.text === '%ignore%'
@@ -97,6 +107,7 @@ export class User {
             conversation.theme = message.theme ?? defaultTheme
         }
 
+        delete this.availableReplies[target.id]
         message.sent.push(this.id)
 
         const previousRespect = target.relations[this.id].respect
@@ -265,14 +276,14 @@ export class User {
         const conversation = this.getConversation(sender)
 
         {
-            const replies = this.getAvailableReplies(message, this.isPlayer ? 100 : respect)
+            const replies = this.getAvailableReplies(message, respect).filter(r=>(!r.speaker||r.speaker===this.id)&&!this.contactProblem(sender,r.actions))
             const reply = this.selectReply(replies)
             const hasReplies = this.isPlayer ? replies.some(item => item.text !== '%ignore%') : replies.length > 0
             conversation.pending = hasReplies ? { user: this, replies } : null
             this.runtime.emit({ type: 'branch', sender: this.id, target: sender.id, text: message.text,
                 considered: (message.replies ?? []).map(item => ({
                     message: item,
-                    reasons: (this.isPlayer ? 100 : respect) >= item.threshold ? [] : [`Уважение ниже порога ${item.threshold}`]
+                    reasons: respect >= item.threshold ? [] : [`Уважение ниже порога ${item.threshold}`]
                 })),
                 available: replies, chosen: this.isPlayer ? [] : reply ? [reply] : [],
                 reason: hasReplies ? (this.isPlayer ? 'Ожидается выбор игрока' : 'NPC выбрал вложенный ответ') :
@@ -312,17 +323,20 @@ export class User {
             })
         }
     }
+    private contactProblem(target: User, actions: Actions) {
+        const id=actions.giveContact
+        if(id===undefined)return
+        if(!this.runtime.getUser(id))return 'Персонаж не найден'
+        if(!this.contacts.includes(id))return 'У отправителя нет контакта'
+        if(id===target.id)return 'Нельзя передать собственный контакт'
+        if(target.contacts.includes(id))return 'Контакт уже есть у получателя'
+    }
+
     private executeActions(target: User, actions: Actions): Contact | undefined {
-        if (actions.giveContact === undefined) return
-    
         const contactId = actions.giveContact
-        const contact = this.runtime.getUser(contactId)
-        let reason
-        if (!contact) reason = 'Персонаж не найден'
-        else if (!this.contacts.includes(contactId)) reason = 'У отправителя нет контакта'
-        else if (contactId === target.id) reason = 'Нельзя передать получателю его собственный контакт'
-        else if (target.contacts.includes(contactId)) reason = 'Контакт уже есть у получателя'
-    
+        if (contactId === undefined) return
+        const contact=this.runtime.getUser(contactId)
+        const reason=this.contactProblem(target,actions)
         if (!reason) {
             const before = [...target.contacts]
             target.contacts.push(contactId)

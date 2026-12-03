@@ -94,9 +94,9 @@ export function createEngine(config: WorldConfig, options: EngineOptions = {}) {
             canIgnore: !processing && conversation?.pending?.user === player,
             choices: processing ? [] : (player.availableReplies[id] ?? []).flatMap((message, index) =>
                 message.text === '%ignore%' ? [] : [{ index, text: message.text }]),
-            messages: messages.filter(message =>
+            messages: structuredClone(messages.filter(message =>
                 (message.sender === id && message.target === player.id) ||
-                (message.sender === player.id && message.target === id))
+                (message.sender === player.id && message.target === id)))
         }
     }
 
@@ -113,10 +113,17 @@ export function createEngine(config: WorldConfig, options: EngineOptions = {}) {
             id: user.id, name: user.name, friendliness: user.friendliness, isPlayer: user.isPlayer,
             contacts: user.contacts, relations: user.relations
         }))
+        const perPair = new Map<string,EngineEvent[]>()
+        const key = (a:string,b:string)=>JSON.stringify([a,b].sort())
+        for(const event of events){
+            if(!event.sender||!event.target)continue
+            const pair=key(event.sender,event.target)
+            if(!perPair.has(pair))perPair.set(pair,[])
+            perPair.get(pair)!.push(event)
+        }
         const conversations = [...users.values()].flatMap((first, index, roster) => roster.slice(index + 1).map(second => {
             const state = first.peekConversation(second)
-            const pair = events.filter(event => (event.sender === first.id && event.target === second.id) ||
-                (event.sender === second.id && event.target === first.id))
+            const pair = perPair.get(key(first.id,second.id))??[]
             const used = (messages: Message[]): Message[] => messages.flatMap(message =>
                 [...(message.sent.length ? [message] : []), ...used(message.replies)])
             return {

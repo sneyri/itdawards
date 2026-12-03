@@ -2,6 +2,7 @@ import type { Dialogues } from '../../engine/types.ts'
 
 export const playerDialogue = {
     intro: {
+        speaker: 'paplin',
         text: 'Привет! Ты здесь недавно? Я Паплин.', theme: 'greeting',
         replies: [
             { text: 'Привет! Да, только осматриваюсь.', respect: 5, replies: [

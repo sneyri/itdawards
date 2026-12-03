@@ -1,6 +1,7 @@
 export interface Actions { giveContact?: string }
 
 export interface Dialogue {
+    speaker?: string
     text: string
     theme?: string
     respect?: number

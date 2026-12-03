@@ -1,0 +1,75 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+;(async () => {
+    const browser = await chromium.launch({
+        channel: process.env.BROWSER_CHANNEL || 'msedge',
+        headless: true,
+    })
+    try {
+        const page = await browser.newPage({ viewport: { width: 1200, height: 860 } })
+        const errors = []
+        page.on('pageerror', (e) => errors.push(e.message))
+        await page.clock.install()
+        await page.goto(
+            require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '../dist/chat.html'))
+                .href,
+        )
+        const button = (t) => page.getByRole('button', { name: t, exact: true })
+        const pick = async (t) => {
+            await button(t).click()
+            await page.clock.runFor(2100)
+        }
+        await page.locator('.contact .character-name-text').filter({ hasText: 'паплин' }).click()
+        await pick('Беру дежурство. С кого начать?')
+        await pick('Проверим праздничный микрофон?')
+        await pick('Дзынь. Проверка связи, приём!')
+        await pick('Познакомишь с декоратором?')
+        await page.locator('.contact .character-name-text').filter({ hasText: 'Вика Вилка' }).click()
+        await pick('Помочь со снежинкой?')
+        await pick('Оставь. У такой точно есть автор.')
+        await page.locator('.contact .character-name-text').filter({ hasText: 'паплин' }).click()
+        await pick('Где редакция эфира?')
+        await page.locator('.contact .character-name-text').filter({ hasText: 'ИТД STATUS' }).click()
+        await pick('Вычитаем титры праздничного эфира?')
+        await pick('Сразу ставь отмену!')
+        await pick('Сверил. Эфир пройдёт в чате.')
+        await page.getByRole('button', { name: /Ёлка ·/ }).click()
+        for (let i = 0; i < 3; i++) await button('Повесить').first().click()
+        console.log('Final', await page.locator('blockquote').innerText())
+        await page.screenshot({ path: require('node:os').tmpdir() + '/itd-winter-tree.png' })
+        await page.clock.runFor(5200)
+        await page.reload()
+        await page.getByRole('button', { name: 'Ёлка · 3/3' }).click()
+        await button('Мастерская').click()
+        await button('Персонажи').click()
+        await page.getByPlaceholder('ID нового объекта').fill('tester')
+        await button('Создать').click()
+        await page.getByLabel('Имя', { exact: true }).fill('Тестовый ведущий')
+        await button('Сохранить').click()
+        const dl = page.waitForEvent('download')
+        await button('Экспорт JSON').click()
+        const file = await (await dl).path()
+        await page.locator('input[type=file]').setInputFiles(file)
+        await page.getByText('Контент загружен', { exact: true }).waitFor()
+        await button('Пробная игра').click()
+        await button('К черновику').click()
+        await button('В игру').click()
+        await page.getByRole('button', { name: 'Ёлка · 3/3' }).waitFor()
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.screenshot({ path: require('node:os').tmpdir() + '/itd-winter-mobile.png' })
+        await button('Мастерская').click()
+        await button('Диалоги').click()
+        await page.getByRole('button', { name: 'opening', exact: true }).click()
+        await page.getByPlaceholder('ID нового объекта').fill('test.answer')
+        await button('Добавить ответ').click()
+        await page.getByLabel('Текст', { exact: true }).fill('Принято, редакция!')
+        await button('Проиграть с узла').click()
+        await page.locator('.timeline').getByText('Принято, редакция!', { exact: true }).waitFor()
+        console.log('UI restore/import/export/preview/branch passed, errors', errors)
+        if (errors.length) throw Error(errors)
+    } finally {
+        await browser.close()
+    }
+})().catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+})
