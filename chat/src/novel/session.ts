@@ -6,6 +6,7 @@ import { proposals } from './social.ts'
 import type { HistoryMessage } from '../engine/types.ts'
 
 type Pair = {
+    suspended?: { next: string[]; theme: string }[]
     trail?: string[]
     from: string
     to: string
@@ -106,6 +107,11 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
             b = s.actors[n.to],
             e = n.effects,
             key = pairKey(n.from, n.to)
+        const previous = s.pairs[key]
+        const suspended = previous?.suspended ?? []
+        const interrupted = previous?.to === player && previous.phase === 'idle' &&
+            previous.next.some((candidate) => !reason(candidate)) && !previous.next.includes(id)
+        if (interrupted) suspended.push({ next: [...previous.next], theme: previous.theme })
         if (!b.contacts.includes(n.from)) b.contacts.push(n.from)
         const r = b.relations[n.from]
         for (const metric of ['respect', 'trust', 'affinity'] as const)
@@ -155,10 +161,12 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
             theme: n.theme,
             next: [...n.next],
             revision: messageId,
+            suspended,
             trail: n.to === player || n.from === player ? [] : [...trail, id],
             phase: n.to === player ? 'idle' : 'read',
             due: s.tick + 1,
         }
+        if (n.to === player && !n.next.length) resume(s.pairs[key])
         for (const who of [a, b]) who.ready = Math.max(who.ready, s.tick + 12)
         return true
     }
@@ -166,8 +174,6 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
     function candidates(peer: string) {
         const p = s.pairs[pairKey(player, peer)]
         if (p && p.phase !== 'idle') return []
-        const nested = p?.next.filter((id) => !reason(id)) ?? []
-        if (nested.length) return nested
         return Object.keys(book.nodes)
             .filter((id) => {
                 const n = node(id)
@@ -227,10 +233,15 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
                 }))
                 ranked.sort((a, b) => b.score - a.score)
                 transmit(ranked[0].id, p.trail)
-            } else p.next = []
+            } else {
+                p.next = []
+                resume(p)
+            }
         }
         if (s.tick % 5) return
-        const pending = new Set(Object.values(s.pairs).flatMap((p) => p.next))
+        const pending = new Set(Object.values(s.pairs).flatMap((p) => [
+            ...p.next, ...(p.suspended ?? []).flatMap((interruption) => interruption.next),
+        ]))
         for (const key of Object.keys(s.generated))
             if (!pending.has(key)) {
                 delete s.generated[key]
@@ -305,21 +316,52 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
             ])
         )
     }
-    function choices(peer: string, mode: 'all' | 'social' = 'all', page = 0) {
+    function resume(pair: Pair) {
+        while (pair.suspended?.length) {
+            const previous = pair.suspended.pop()!
+            const available = previous.next.filter((id) => !reason(id))
+            if (!available.length) continue
+            pair.next = available
+            pair.theme = previous.theme
+            pair.from = node(available[0]).to
+            pair.to = player
+            pair.phase = 'idle'
+            pair.revision = ++s.seq
+            return
+        }
+    }
+    function choices(peer: string, page = 0) {
         if (!s.actors[player].contacts.includes(peer)) return []
         const ids = candidates(peer)
         const p = s.pairs[pairKey(player, peer)]
-        const social =
-            (!p || p.phase === 'idle') && !p?.next.some((id) => !reason(id))
-                ? socialOptions(player, peer).filter(
-                      (o) => mode === 'social' || o.kind === 'ask' || o.kind === 'befriend',
-                  )
-                : []
-        const storyIds = mode === 'social' && !p?.next.length ? [] : ids
-        const list = [
-            ...storyIds.map((id) => ({ id, text: node(id).text })),
-            ...social.map((o) => ({ id: socialId(o), text: o.first.text })),
-        ]
+        if (p && p.phase !== 'idle') return []
+        const nested = p?.to === player ? p.next.filter((id) => !reason(id)) : []
+        const social = socialOptions(player, peer).sort((a, b) => b.score - a.score)
+        const tone = (id: string) => {
+            const effects = node(id).effects
+            const change = (effects.trust ?? 0) + (effects.respect ?? 0) + (effects.affinity ?? 0)
+            return change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral'
+        }
+        const ordered = [...nested]
+        if (ordered.length > 2) {
+            const different = ordered.findIndex((id, index) => index > 1 && tone(id) !== tone(ordered[0]))
+            if (different > 1 && tone(ordered[1]) === tone(ordered[0])) {
+                const [alternative] = ordered.splice(different, 1)
+                ordered.splice(1, 0, alternative)
+            }
+        }
+        const primary = ordered.map((id) => ({ id, text: node(id).text }))
+        const roots = ids.filter((id) => !nested.includes(id))
+        if (roots.length > 2 && node(roots[1]).theme === node(roots[0]).theme) {
+            const different = roots.findIndex((id, index) => index > 1 && node(id).theme !== node(roots[0]).theme)
+            if (different > 1) roots.splice(1, 0, ...roots.splice(different, 1))
+        }
+        const topicAlternatives = roots.map((id) => ({ id, text: node(id).text }))
+        const casualAlternatives = social.map((o) => ({ id: socialId(o), text: o.first.text }))
+        const alternatives = nested.length ? [...casualAlternatives, ...topicAlternatives] : topicAlternatives
+        const list = nested.length
+            ? [...primary.slice(0, 2), ...alternatives.slice(0, 1), ...primary.slice(2), ...alternatives.slice(1)]
+            : [...alternatives.slice(0, 2), ...casualAlternatives.slice(0, 1), ...alternatives.slice(2), ...casualAlternatives.slice(1)]
         const offset = (Math.max(0, Math.floor(page)) % Math.max(1, Math.ceil(list.length / 3))) * 3
         return list.slice(offset, offset + 3)
     }
@@ -327,10 +369,7 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
         const p = s.pairs[pairKey(player, peer)]
         if (
             (p?.revision ?? 0) !== revision ||
-            !(
-                choices(peer, 'all', page).some((c) => c.id === id) ||
-                choices(peer, 'social', page).some((c) => c.id === id)
-            )
+            !choices(peer, page).some((c) => c.id === id)
         )
             return false
         if (!id.startsWith('social/')) return transmit(id)
@@ -351,6 +390,7 @@ export function session(book: Book, seed = 1, saved?: string, start = Date.now()
                 p.next = []
                 p.revision = ++s.seq
                 remember(peer, player, 'пропуск')
+                resume(p)
             }
         },
         place(id: string) {

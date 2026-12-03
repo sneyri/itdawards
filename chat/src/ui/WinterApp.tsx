@@ -43,7 +43,6 @@ export function WinterApp() {
         [searching, toggleSearch] = useState(false),
         [notice, setNotice] = useState(world.warning)
     const [page, setPage] = useState(0)
-    const [socialMode, setSocialMode] = useState(false)
     const [seen, mark] = useState<Record<string, number>>({})
     const redraw = () => refresh((v) => v + 1)
     useEffect(() => {
@@ -72,7 +71,6 @@ export function WinterApp() {
     }, [game, testing, panel === 'editor'])
     function openChat(id: string | null) {
         setPage(0)
-        setSocialMode(false)
         open(id)
         panelTo('game')
         search('')
@@ -101,7 +99,7 @@ export function WinterApp() {
         }
     })
     const pair = peer ? game.chat(peer) : undefined,
-        choices = peer ? game.choices(peer, socialMode ? 'social' : 'all', page) : [],
+        choices = peer ? game.choices(peer, page) : [],
         revision = pair?.revision ?? 0
     const chat = peer
         ? {
@@ -227,16 +225,8 @@ export function WinterApp() {
                                     />
                                     <div className="reply-dock">
                                         <section className="composer" aria-label="Варианты ответа">
-                                            {!chat.waiting && !chat.canIgnore && (
-                                                <button
-                                                    className="topic-switch"
-                                                    onClick={() => setSocialMode(!socialMode)}
-                                                >
-                                                    {socialMode ? 'К сюжетным темам' : 'Обычный разговор'}
-                                                </button>
-                                            )}
                                             {choices[0]?.id !==
-                                                game.choices(peer, socialMode ? 'social' : 'all', page + 1)[0]
+                                                game.choices(peer, page + 1)[0]
                                                     ?.id && (
                                                 <button
                                                     className="topic-switch"

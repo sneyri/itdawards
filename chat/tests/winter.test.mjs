@@ -4,6 +4,31 @@ import { winterBook } from '../src/content/winter.ts'
 import { inspect } from '../src/novel/validate.ts'
 import { session } from '../src/novel/session.ts'
 const book = winterBook()
+test('a change of subject pauses and restores the pending authored conversation across a save', () => {
+    const g = session(book, 42, undefined, 0)
+    const options = g.choices('paplin')
+    assert.ok(options.some((choice) => choice.id === 'yes'))
+    const interruption = options.find((choice) => choice.id.startsWith('social/'))
+    assert.ok(interruption)
+    assert.ok(g.choose('paplin', interruption.id, g.chat('paplin').revision))
+    const restored = session(book, 1, g.save())
+    restored.tick()
+    restored.tick()
+    assert.ok(restored.choices('paplin').some((choice) => choice.id === 'yes'))
+    assert.ok(restored.choose('paplin', 'yes', restored.chat('paplin').revision))
+})
+test('three visible choices include a different topic, and pagination retains all authored answers', () => {
+    const cfg = structuredClone(book)
+    cfg.nodes.opening.next.push('extra1', 'extra2')
+    cfg.nodes.extra1 = { ...cfg.nodes.yes, text: 'Ещё ответ 1' }
+    cfg.nodes.extra2 = { ...cfg.nodes.yes, text: 'Ещё ответ 2' }
+    const g = session(cfg, 1, undefined, 0)
+    const first = g.choices('paplin')
+    assert.equal(first.length, 3)
+    assert.ok(first.some((choice) => !cfg.nodes.opening.next.includes(choice.id)))
+    const all = [...first, ...g.choices('paplin', 1)]
+    for (const id of cfg.nodes.opening.next) assert.ok(all.some((choice) => choice.id === id), id)
+})
 test('winter book validates, dangling links and missing awards fail', () => {
     assert.deepEqual(
         inspect(book).filter((i) => i.level === 'error'),
