@@ -1,4 +1,4 @@
-import { Fragment, memo, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, Fragment, memo, useLayoutEffect, useRef, useState } from 'react'
 import { characters } from '../content/characters.ts'
 import type { CharacterAppearance } from '../content/characters.ts'
 import type { Chat, Engine } from '../engine/index.ts'
@@ -11,6 +11,8 @@ const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' 
 const fullDateFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric' })
 const contains = (text: string, query: string) => text.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))
 const appearances: Readonly<Record<string, CharacterAppearance>> = characters
+
+export const AppearanceContext = createContext(appearances)
 
 function dateLabel(date: Date, key: string, today: Date, yesterday: Date) {
     if (key === dayKey(today)) return 'Сегодня'
@@ -26,12 +28,12 @@ function Avatar({ id, typing = false, online = false }: { id: string; typing?: b
     const activity = typing ? 'typing' : online ? 'online' : undefined
     return <span className="avatar" data-activity={activity} title={online ? 'В сети' : undefined}
         role={online ? 'img' : undefined} aria-label={online ? 'В сети' : undefined} aria-hidden={!online}>
-        {appearances[id]?.avatar ?? '👤'}
+        {useContext(AppearanceContext)[id]?.avatar ?? '👤'}
     </span>
 }
 
 function ContactName({ contact }: { contact: Contact }) {
-    const appearance = appearances[contact.id]
+    const appearance = useContext(AppearanceContext)[contact.id]
     return <span className="character-name">
         <span className="character-name-text">{contact.name}</span>
         {appearance?.verified && <span className="verified-badge" title="Подтверждённый профиль" role="img" aria-label="Подтверждённый профиль">✓</span>}
