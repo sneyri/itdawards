@@ -42,7 +42,6 @@ export function WinterApp() {
     const [query, search] = useState(''),
         [searching, toggleSearch] = useState(false),
         [notice, setNotice] = useState(world.warning)
-    const [page, setPage] = useState(0)
     const [seen, mark] = useState<Record<string, number>>({})
     const redraw = () => refresh((v) => v + 1)
     useEffect(() => {
@@ -70,7 +69,6 @@ export function WinterApp() {
         }
     }, [game, testing, panel === 'editor'])
     function openChat(id: string | null) {
-        setPage(0)
         open(id)
         panelTo('game')
         search('')
@@ -99,7 +97,7 @@ export function WinterApp() {
         }
     })
     const pair = peer ? game.chat(peer) : undefined,
-        choices = peer ? game.choices(peer, page) : [],
+        choices = peer ? game.choices(peer) : [],
         revision = pair?.revision ?? 0
     const chat = peer
         ? {
@@ -225,23 +223,12 @@ export function WinterApp() {
                                     />
                                     <div className="reply-dock">
                                         <section className="composer" aria-label="Варианты ответа">
-                                            {choices[0]?.id !==
-                                                game.choices(peer, page + 1)[0]
-                                                    ?.id && (
-                                                <button
-                                                    className="topic-switch"
-                                                    onClick={() => setPage(page + 1)}
-                                                >
-                                                    Другие варианты
-                                                </button>
-                                            )}
                                             {choices.map((c) => (
                                                 <button
                                                     className="reply-option"
                                                     key={c.id}
                                                     onClick={() => {
-                                                        game.choose(peer, c.id, revision, page)
-                                                        setPage(0)
+                                                        game.choose(peer, c.id, revision)
                                                         redraw()
                                                     }}
                                                 >
