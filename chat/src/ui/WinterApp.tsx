@@ -1,5 +1,5 @@
 import { LightDrawing } from './LightDrawing'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
 import artwork from './artwork.json'
@@ -9,7 +9,7 @@ import { OrnamentReward } from './OrnamentReward'
 import { WorldObservation } from './WorldObservation'
 export function WinterApp() {
     const [world] = useState(load),
-        { game, config, progress, place } = world,
+        { game, config, progress, ornamentMessages, place } = world,
         s = game.state
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug'>('game')
@@ -18,30 +18,7 @@ export function WinterApp() {
         [searching, toggleSearch] = useState(false),
         [notice, setNotice] = useState(world.warning)
     const [seen, mark] = useState<Record<string, number>>({})
-    const knownOrnaments = useRef(new Set(progress.collected))
-    const [freshOrnament, setFreshOrnament] = useState<string | null>(null)
-    const pendingOrnaments = progress.collected.filter(id => !progress.placed.includes(id))
-    const latestOrnament = pendingOrnaments.at(-1)
-
-    function redraw() {
-        const received = progress.collected.filter(id => !knownOrnaments.current.has(id))
-        for (const id of received) {
-            knownOrnaments.current.add(id)
-        }
-        if (received.length > 0) {
-            setFreshOrnament(received[received.length - 1])
-        }
-        refresh(value => value + 1)
-    }
-    useEffect(() => {
-        if (!freshOrnament) return
-        if (panel !== 'game') {
-            setFreshOrnament(null)
-            return
-        }
-        const timer = window.setTimeout(() => setFreshOrnament(null), 1750)
-        return () => window.clearTimeout(timer)
-    }, [freshOrnament, panel])
+    const redraw = () => refresh(value => value + 1)
     useEffect(() => {
         function save() {
             try {
@@ -123,17 +100,6 @@ export function WinterApp() {
                         <span>Ёлка</span>
                     </button>
                 </nav>
-                {panel === 'game' && latestOrnament && (
-                    <OrnamentReward
-                        id={latestOrnament}
-                        name={config.toys[latestOrnament].name}
-                        fresh={latestOrnament === freshOrnament}
-                        onOpen={() => {
-                            setFreshOrnament(null)
-                            panelTo('tree')
-                        }}
-                    />
-                )}
                 {notice && <output role="status">{notice}</output>}
                 {(panel === 'game' || panel === 'tree') && (
                     <main inert={panel !== 'game'} id="messenger" className="messenger" data-open={!!chat}>
@@ -167,6 +133,19 @@ export function WinterApp() {
                                     player={P}
                                     query={searching ? query : ''}
                                     onOpen={openChat}
+                                    renderAttachment={(message, fresh) => {
+                                        const ornamentId = ornamentMessages[message.messageId]
+                                        const ornament = config.toys[ornamentId]
+                                        if (!ornament) return null
+                                        return (
+                                            <OrnamentReward
+                                                id={ornamentId}
+                                                name={ornament.name}
+                                                fresh={fresh}
+                                                onOpen={() => panelTo('tree')}
+                                            />
+                                        )
+                                    }}
                                 />
                                 <div className="reply-dock">
                                     <section className="composer" aria-label="Варианты ответа">
@@ -182,13 +161,6 @@ export function WinterApp() {
                                                 {c.text}
                                             </button>
                                         ))}
-                                        {chat.waiting && (
-                                            <small>
-                                                {chat.typing
-                                                    ? 'Собеседник печатает…'
-                                                    : 'Сообщение доставлено'}
-                                            </small>
-                                        )}
                                         {chat.canIgnore && (
                                             <button
                                                 className="ignore-reply"

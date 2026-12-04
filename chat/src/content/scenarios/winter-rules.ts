@@ -3,7 +3,7 @@ import type { EngineOptions } from '../../engine/index.ts';
 import { isSharedNpcLine } from '../../engine/dialogues/compile.ts';
 import type { GameConfig } from '../../engine/models/game-config.ts';
 import type { ScenarioRules } from '../../engine/models/scenario.ts';
-import { canonicalJson, note } from '../../engine/state/game-state.ts';
+import { canonicalJson, note, pairKey } from '../../engine/state/game-state.ts';
 import type { GameState } from '../../engine/state/game-state.ts';
 import { inspect, getReachableDialogues } from '../../engine/validate.ts';
 import type { Issue } from '../../engine/validate.ts';
@@ -40,11 +40,41 @@ function restoreWinterProgress(state: GameState) {
     delete previousState.placed;
 }
 
+function getOrnamentMessages(state: GameState) {
+    state.scenario.ornamentMessages ??= {};
+    return state.scenario.ornamentMessages as Record<number, string>;
+}
+
+function restoreOrnamentMessages(config: WinterConfig, state: GameState) {
+    const ornamentMessages = getOrnamentMessages(state);
+    const recorded = new Set(Object.values(ornamentMessages));
+    for (const id of getWinterProgress(state).collected) {
+        const owner = config.toys[id]?.owner;
+        if (!owner || recorded.has(id)) {
+            continue;
+        }
+
+        const giftLines = new Set(Object.values(config.nodes)
+            .filter(line => line.effects.toy === id && line.from === owner && line.to === config.player)
+            .map(line => line.text));
+        const history = state.logs[pairKey(owner, config.player)] ?? [];
+        const matches = history.filter(message =>
+            message.sender === owner && message.target === config.player && giftLines.has(message.text));
+        // В старых сохранениях связываем подарок только с однозначно найденной репликой.
+        if (matches.length === 1 && !ornamentMessages[matches[0].messageId]) {
+            ornamentMessages[matches[0].messageId] = id;
+        }
+    }
+}
+
 function winterRules(config: WinterConfig): ScenarioRules {
     return {
         conditionFields: ['missingToy'],
         effectFields: ['toy'],
-        restoreProgress: restoreWinterProgress,
+        restoreProgress(state) {
+            restoreWinterProgress(state);
+            restoreOrnamentMessages(config, state);
+        },
         matchesPreviousConfig(previousConfig) {
             return matchesPreviousWinterConfig(config, previousConfig);
         },
@@ -71,6 +101,8 @@ function winterRules(config: WinterConfig): ScenarioRules {
             const toyId = dialogue.effects.toy;
             if (toyId) {
                 getWinterProgress(state).collected.push(toyId);
+                // Движок присваивает следующий номер сообщению сразу после применения эффекта.
+                getOrnamentMessages(state)[state.seq + 1] = toyId;
                 note(state, 'Получена игрушка ' + config.toys[toyId].name);
             }
         },
@@ -96,6 +128,7 @@ export function createWinterGame(config: WinterConfig, options?: EngineOptions) 
     return {
         game,
         progress: getWinterProgress(game.state),
+        ornamentMessages: getOrnamentMessages(game.state),
         place(toyId: string) {
             const progress = getWinterProgress(game.state);
             if (progress.collected.includes(toyId) && !progress.placed.includes(toyId)) {

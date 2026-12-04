@@ -72,12 +72,20 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
         await openPeer('ИТД STATUS')
         await pick('Вычитаем титры праздничного эфира?')
         await pick('Сразу ставь отмену!')
+        const messengerTop = (await page.locator('#messenger').boundingBox()).y
         await button('Сверил. Эфир пройдёт в чате.').click()
+        assert.equal(await page.getByText('Сообщение доставлено', { exact: true }).count(), 0)
         const reward = page.locator('.reward-art[data-fresh="true"]')
         for (let step = 0; step < 35 && !(await reward.count()); step++) {
             await page.clock.runFor(120)
         }
         await reward.waitFor()
+        const rewardMessage = page.locator('.timeline .message').filter({ has: reward })
+        assert.equal(await rewardMessage.count(), 1)
+        assert.match(await rewardMessage.innerText(), /Звезда с заставки — твоя/)
+        assert.equal((await page.locator('#messenger').boundingBox()).y, messengerTop)
+        const treeAction = rewardMessage.getByRole('button', { name: 'К ёлке' })
+        assert.equal(await treeAction.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)')
         const visual = reward.locator('canvas')
         assert.equal(await visual.evaluate(element => getComputedStyle(element).animationName),
             reducedMotion ? 'none' : 'reward-reveal')
@@ -87,8 +95,27 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
         await page.clock.runFor(5500)
         await page.reload()
         assert.equal(await reward.count(), 0, 'Сохранённая награда не проигрывается повторно')
-        await page.getByText('Получено украшение', { exact: true }).waitFor()
-        await gallery.click()
+        await openPeer('ИТД STATUS')
+        await page.locator('.timeline .ornament-reward').getByText('Звезда эфира', { exact: true }).waitFor()
+        if (!reducedMotion) {
+            const oldSave = await page.evaluate(() => {
+                const key = Object.keys(localStorage).find(key => key.startsWith('itd.winter.progress.'))
+                const saved = JSON.parse(localStorage.getItem(key))
+                delete saved.state.scenario.ornamentMessages
+                return { key, value: JSON.stringify(saved) }
+            })
+            const oldPage = await browser.newPage()
+            try {
+                await oldPage.addInitScript(({ key, value }) => localStorage.setItem(key, value), oldSave)
+                await oldPage.goto(page.url())
+                await oldPage.locator('.contact .character-name-text').filter({ hasText: 'ИТД STATUS' }).click()
+                await oldPage.locator('.timeline .ornament-reward').getByText('Звезда эфира', { exact: true }).waitFor()
+                assert.equal(await oldPage.locator('.reward-art[data-fresh="true"]').count(), 0)
+            } finally {
+                await oldPage.close()
+            }
+        }
+        await page.locator('.timeline .ornament-reward').getByRole('button', { name: 'К ёлке' }).click()
         await page.getByText('Собрано 3 из 3', { exact: true }).waitFor()
         for (let i = 0; i < 3; i++) await button('Повесить').first().click()
         console.log('Final', await page.locator('blockquote').innerText())

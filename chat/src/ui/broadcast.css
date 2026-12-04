@@ -239,14 +239,13 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 0 10px;
-    border: 1px solid #a87b495f;
-    border-radius: 4px;
-    background: #2016198a;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
     color: #ffe5bc;
     text-decoration: none;
 }
-.ornament-action:hover { color: #fff6dd; border-color: #dba66e; }
+.ornament-action:is(:hover, :focus-visible) { color: #fff6dd; text-shadow: 0 0 8px #ffc475b3; }
 .ornament-action i {
     width: 6px;
     height: 6px;
@@ -433,19 +432,14 @@
 }
 
 .ornament-reward {
-    position: relative;
-    z-index: 2;
     display: flex;
     align-items: center;
-    align-self: flex-end;
-    width: min(400px, 100%);
+    gap: 9px;
     min-height: 58px;
-    gap: 10px;
-    padding: 0 8px 2px 4px;
-    margin-bottom: 6px;
-    border-bottom: 1px solid #d5a46c4a;
+    margin-top: 8px;
+    padding-block: 4px 1px;
+    border-top: 1px solid #d5a46c55;
     color: #ffefd5;
-    background: linear-gradient(100deg, transparent, #151018 55%, #151018 90%, transparent);
 }
 .reward-art {
     position: relative;
@@ -495,6 +489,7 @@
 .reward-copy { min-width: 0; flex: 1; }
 .reward-copy span { display: block; color: #d2b68e; font-size: 11px; margin-bottom: 3px; }
 .reward-copy strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.ornament-reward .ornament-action { flex: none; }
 @keyframes reward-reveal {
     0% { opacity: 0; transform: translateY(12px) rotateY(-78deg) scale(.38); }
     36% { opacity: 1; transform: translateY(-6px) rotateY(16deg) scale(1.68); }
@@ -511,7 +506,8 @@
 }
 .ornament-entry[data-state='placed'] .ornament-artwork { filter: drop-shadow(0 0 4px #e4a76088); }
 @media (max-width: 700px) {
-    .ornament-reward { margin-inline: auto; }
+    .ornament-reward { gap: 6px; }
+    .reward-art, .reward-art .ornament-artwork { width: 42px; height: 42px; }
     .ornament-entry .ornament-artwork { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {

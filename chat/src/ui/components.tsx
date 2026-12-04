@@ -1,4 +1,5 @@
 import { createContext, useContext, Fragment, memo, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { Contact } from '../engine/models/message.ts'
 import { dayKey, getMessageLayout, previewLabel } from './chatPresentation.ts'
 import type { ChatContact, ChatMessage } from './chatPresentation.ts'
@@ -140,8 +141,8 @@ export function ContactCard({ contact, onOpen }: { contact: Contact; onOpen(id: 
     </button>
 }
 
-export const MessageBubble = memo(function MessageBubble({ message, outgoing, fresh, onOpen }: {
-    message: ChatMessage; outgoing: boolean; fresh: boolean; onOpen(id: string): void
+export const MessageBubble = memo(function MessageBubble({ message, outgoing, fresh, onOpen, attachment }: {
+    message: ChatMessage; outgoing: boolean; fresh: boolean; onOpen(id: string): void; attachment?: ReactNode
 }) {
     const [entering, setEntering] = useState(fresh)
     return <article className={entering ? 'message appear' : 'message'} data-direction={outgoing ? 'outgoing' : 'incoming'}
@@ -150,6 +151,7 @@ export const MessageBubble = memo(function MessageBubble({ message, outgoing, fr
             width={message.image.width} height={message.image.height} />}
         {message.text && <p>{message.text}</p>}
         {message.contact && <ContactCard contact={message.contact} onOpen={onOpen} />}
+        {attachment}
         {!!message.reactions?.length && <div className="message-reactions" aria-label="Реакции">
             {message.reactions.map(({ emoji, count }) => <span key={emoji}>{emoji} <b>{count}</b></span>)}
         </div>}
@@ -157,8 +159,9 @@ export const MessageBubble = memo(function MessageBubble({ message, outgoing, fr
     </article>
 })
 
-export function MessageList({ chat, player, query, onOpen }: {
+export function MessageList({ chat, player, query, onOpen, renderAttachment }: {
     chat: Chat; player: string; query: string; onOpen(id: string): void
+    renderAttachment?(message: ChatMessage, fresh: boolean): ReactNode
 }) {
     const timeline = useRef<HTMLDivElement>(null)
     const follow = useRef(true)
@@ -196,11 +199,13 @@ export function MessageList({ chat, player, query, onOpen }: {
             const date = new Date(message.time)
             const placement = layout.get(message.messageId)
             const outgoing = message.sender === player
+            const fresh = message.messageId > initial.current
             return <Fragment key={message.messageId}>
                 {placement?.newDay && <time className="day" dateTime={placement.key}>{dateLabel(date, placement.key, today, yesterday)}</time>}
                 {placement?.newEpisode && <time className="day episode" dateTime={date.toISOString()}>{clock.format(date)}</time>}
                 <div className="message-slot" hidden={!placement} data-group={placement?.group} data-direction={outgoing ? 'outgoing' : 'incoming'}>
-                    <MessageBubble message={message} outgoing={outgoing} fresh={message.messageId > initial.current} onOpen={onOpen} />
+                    <MessageBubble message={message} outgoing={outgoing} fresh={fresh} onOpen={onOpen}
+                        attachment={renderAttachment?.(message, fresh)} />
                 </div>
             </Fragment>
         })}
