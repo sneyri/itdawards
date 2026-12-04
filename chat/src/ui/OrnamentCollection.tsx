@@ -1,27 +1,7 @@
-import { useEffect, useRef } from 'react';
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts';
-import { drawOrnament, ornamentArt } from './particles/ornaments';
+import { LightDrawing } from './LightDrawing';
 
-const illustrationInk = new Map([
-    ['bell', '#90601b'],
-    ['snow', '#315b79'],
-    ['star', '#934652'],
-]);
-
-function OrnamentIllustration({ id }: { id: string }) {
-    const canvas = useRef<HTMLCanvasElement>(null);
-    useEffect(() => {
-        const context = canvas.current?.getContext('2d');
-        if (!context) return;
-        context.clearRect(0, 0, 112, 112);
-        const illustration = ornamentArt(id);
-        const ink = illustrationInk.get(id) ?? '#446561';
-        drawOrnament(context, { ...illustration, color: ink }, 56, 58, 2.5, 1, 0, false);
-    }, [id]);
-    return (
-        <canvas ref={canvas} width={112} height={112} className="ornament-illustration" aria-hidden="true" />
-    );
-}
+const illustratedOrnaments = new Set(['bell', 'snow', 'star']);
 
 interface Props {
     config: WinterConfig;
@@ -39,10 +19,7 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
                 ← К перепискам
             </button>
             <header className="collection-header">
-                <h1>Украшения</h1>
-                <span>
-                    {collected.length} из {ornaments.length} собрано
-                </span>
+                <h1><LightDrawing kind="title" label="Украшения" /></h1>
             </header>
             <ul className="ornament-list">
                 {ornaments.map(([id, toy]) => {
@@ -55,8 +32,8 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
                             data-id={id}
                             data-state={hung ? 'placed' : owned ? 'collected' : 'locked'}
                         >
-                            {illustrationInk.has(id) ? (
-                                <OrnamentIllustration id={id} />
+                            {illustratedOrnaments.has(id) ? (
+                                <LightDrawing kind="ornament" id={id} lit={owned || hung} />
                             ) : (
                                 <span className="ornament-illustration ornament-custom-icon" aria-hidden="true">
                                     {toy.icon}

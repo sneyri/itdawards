@@ -1,3 +1,4 @@
+import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
 import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
@@ -93,12 +94,16 @@ export function WinterApp() {
                     <button
                         className="tree-button"
                         aria-current={panel === 'tree' ? 'page' : undefined}
-                        aria-label={`Ёлка · ${progress.placed.length}/${full}`}
+                        aria-label={`Ёлка, собрано ${progress.collected.length} из ${full}`}
                         onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}
                     >
-                        <span className="tree-button-mark" aria-hidden="true"><i /></span>
+                        <LightDrawing kind="tree" />
                         <span>Ёлка</span>
-                        <span className="tree-button-count" aria-hidden="true">{progress.placed.length}/{full}</span>
+                        <span className="tree-button-lights" aria-hidden="true">
+                            {Object.keys(config.toys).map((id, index) => (
+                                <i key={id} data-lit={index < progress.collected.length} />
+                            ))}
+                        </span>
                     </button>
                 </nav>
                 {panel === 'game' && progress.collected.length > progress.placed.length && (
