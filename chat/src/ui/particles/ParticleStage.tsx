@@ -73,18 +73,19 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
                     ornament = { art: ornamentArt(id), since: time };
                     ornaments.set(id, ornament);
                 }
-                const yFraction = 0.26 + (index % 3) * 0.22 + (Math.floor(index / 3) % 4) * 0.04;
-                const side = (index % 2 ? 1 : -1) * (0.46 + (index % 3) * 0.12);
-                const orbit = side + Math.sin(animationTime * 0.47 + index * 2.4) * 0.14;
+                const yFraction = 0.24 + (index % 3) * 0.24 + (Math.floor(index / 3) % 4) * 0.04;
+                const side = (index % 2 ? 1 : -1) * (0.78 - (index % 3) * 0.035);
+                const orbit = side + Math.sin(animationTime * 0.47 + index * 2.4) * 0.11;
                 const arrival = motion.matches ? 1 : 1 - (1 - Math.min(1, (time - ornament.since) / 0.95)) ** 3;
                 drawOrnament(
                     ctx!,
                     ornament.art,
                     x + orbit * size * 0.32 * spread(yFraction),
                     y - size * yFraction,
-                    Math.max(0.82, size / 455),
+                    Math.min(1.9, Math.max(1.26, size / 320)),
                     arrival * revealed,
-                    Math.sin(animationTime + index) * 0.09,
+                    Math.sin(animationTime + index) * 0.08,
+                    true,
                 );
             });
         }

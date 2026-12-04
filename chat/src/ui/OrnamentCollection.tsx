@@ -1,6 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts';
 import { OrnamentArtwork } from './OrnamentArtwork';
-import { EventBack } from './EventBack';
 import { LightDrawing } from './LightDrawing';
 
 const illustratedOrnaments = new Set(['bell', 'snow', 'star']);
@@ -10,21 +10,30 @@ interface Props {
     collected: readonly string[];
     placed: readonly string[];
     onPlace(id: string): void;
-    onBack(): void;
 }
 
-export function OrnamentCollection({ config, collected, placed, onPlace, onBack }: Props) {
+export function OrnamentCollection({ config, collected, placed, onPlace }: Props) {
     const ornaments = Object.entries(config.toys);
+    const list = useRef<HTMLUListElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const moveFocus = useRef(false);
+
+    useLayoutEffect(() => {
+        if (moveFocus.current) {
+            moveFocus.current = false;
+            const next = list.current?.querySelector<HTMLButtonElement>('.ornament-action') ?? heading.current;
+            next?.focus();
+        }
+    }, [placed.length]);
     return (
         <main className="collection">
-            <EventBack onBack={onBack} />
             <header className="collection-header">
-                <h1><LightDrawing kind="title" label="Украшения" /></h1>
+                <h1 ref={heading} tabIndex={-1}><LightDrawing kind="title" label="Украшения" /></h1>
                 {ornaments.length > 0 && (
                     <p className="collection-progress">Собрано {collected.length} из {ornaments.length}</p>
                 )}
             </header>
-            <ul className="ornament-list">
+            <ul ref={list} className="ornament-list">
                 {ornaments.map(([id, toy]) => {
                     const hung = placed.includes(id);
                     const owned = collected.includes(id);
@@ -54,7 +63,13 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
                                 <span className="ornament-status">На ёлке</span>
                             ) : (
                                 owned && (
-                                    <button className="ornament-action light-control" onClick={() => onPlace(id)}>
+                                    <button
+                                        className="ornament-action light-control"
+                                        onClick={event => {
+                                            moveFocus.current = event.currentTarget.matches(':focus-visible');
+                                            onPlace(id);
+                                        }}
+                                    >
                                         Повесить <i aria-hidden="true" />
                                     </button>
                                 )

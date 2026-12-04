@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { snowfall } from './particles/snowfall';
 
-const bulbColors = ['#ffd389', '#eaca99', '#df9c8e', '#f6d9aa', '#a7c7ae'];
+const bulbColors = ['#efc887', '#a6c6d7', '#ebd7b6'];
 
 function lampGlow(color: string) {
     const sprite = document.createElement('canvas');
     sprite.width = sprite.height = 64;
     const context = sprite.getContext('2d')!;
     const light = context.createRadialGradient(32, 32, 1, 32, 32, 32);
-    light.addColorStop(0, color + 'a8');
-    light.addColorStop(0.24, color + '42');
+    light.addColorStop(0, color + '7a');
+    light.addColorStop(0.24, color + '2b');
     light.addColorStop(1, color + '00');
     context.fillStyle = light;
     context.fillRect(0, 0, 64, 64);
@@ -46,33 +46,36 @@ export function MessengerWinterBackdrop() {
 
         function paintGarland() {
             const brush = context!;
-            const end = width * (width <= 660 ? 0.72 : 0.87);
-            const start = -22;
-            const depth = width <= 660 ? 22 : 37;
-            const cableY = (position: number) => 4 + Math.sin(position * Math.PI) * depth + Math.sin(position * 6) * 5;
+            const compact = width <= 660;
+            const reach = compact ? width * 0.61 : Math.min(width * 0.39, 525);
+            const drop = compact ? 28 : 64;
+            const cableX = (position: number) => -18 + reach * position;
+            const cableY = (position: number) =>
+                -9 + drop * (1 - position) ** 2 + (compact ? 16 : 31) * Math.sin(position * Math.PI);
             brush.beginPath();
-            for (let segment = 0; segment <= 42; segment++) {
-                const position = segment / 42;
-                brush.lineTo(start + (end - start) * position, cableY(position));
+            brush.moveTo(cableX(0), cableY(0));
+            for (let segment = 1; segment <= 40; segment++) {
+                const position = segment / 40;
+                brush.lineTo(cableX(position), cableY(position));
             }
-            brush.strokeStyle = '#76716688';
-            brush.lineWidth = 1;
+            brush.strokeStyle = '#94837756';
+            brush.lineWidth = 0.8;
             brush.stroke();
 
-            const count = Math.max(8, Math.floor(end / 37));
+            const count = Math.max(5, Math.floor(reach / 37));
             for (let index = 0; index < count; index++) {
-                const position = (index + 0.5) / count;
-                const x = start + (end - start) * position;
-                const y = cableY(position);
-                const tone = index % bulbColors.length;
-                const twinkle = 0.85 + 0.15 * Math.sin(time * 1.1 + index * 1.93);
+                const offset = Math.sin(index * 3.3) * 0.23;
+                const position = (index + 0.66 + offset) / count;
+                const x = cableX(position);
+                const y = cableY(position) + (index % 3) * 1.5;
+                const tone = index % 5 === 2 ? 1 : index % 3 === 0 ? 2 : 0;
+                const size = 24 + index % 4 * 5;
+                const twinkle = 0.76 + 0.20 * Math.sin(time * 0.87 + index * 1.93);
                 brush.globalAlpha = twinkle;
-                brush.drawImage(glows[tone], x - 28, y - 22, 56, 56);
-                brush.fillStyle = '#8b8170';
-                brush.fillRect(x - 1.5, y, 3, 4);
+                brush.drawImage(glows[tone], x - size / 2, y + 4 - size / 2, size, size);
                 brush.fillStyle = bulbColors[tone];
                 brush.beginPath();
-                brush.ellipse(x, y + 6, 2.65, 3.95, 0.12, 0, Math.PI * 2);
+                brush.ellipse(x, y + 4, 1.45, index % 3 === 0 ? 3 : 2.2, 0.2, 0, Math.PI * 2);
                 brush.fill();
             }
             brush.globalAlpha = 1;

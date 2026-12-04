@@ -8,7 +8,7 @@ const known = {
 } as const;
 
 type Speck = { x: number; y: number; radius: number; highlight: boolean };
-type OrnamentArt = { color: string; path: Path2D; specks: Speck[] };
+type OrnamentArt = { color: string; path: Path2D; specks: Speck[]; filled: boolean };
 const ornamentCache = new Map<string, OrnamentArt>();
 
 export function ornamentArt(id: string): OrnamentArt {
@@ -49,7 +49,7 @@ export function ornamentArt(id: string): OrnamentArt {
             }
         }
     }
-    const art = { color, path, specks };
+    const art = { color, path, specks, filled: id !== 'snow' };
     ornamentCache.set(id, art);
     return art;
 }
@@ -62,12 +62,42 @@ export function drawOrnament(
     size: number,
     appearance: number,
     sway: number,
+    hanging = false,
 ) {
     ctx.save();
     const scatter = 1 - appearance;
     ctx.translate(x, y - scatter * 30);
     ctx.rotate(sway);
     ctx.scale(size, size);
+
+    if (hanging) {
+        const solid = Math.max(0, (appearance - 0.4) / 0.6);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Тёмная кромка отделяет подвеску от ярких частиц позади неё.
+        ctx.globalAlpha = solid * 0.85;
+        ctx.strokeStyle = '#090d18';
+        ctx.lineWidth = 4.5;
+        ctx.stroke(art.path);
+
+        ctx.globalAlpha = solid;
+        ctx.fillStyle = art.color + '48';
+        if (art.filled) {
+            ctx.fill(art.path);
+        }
+        ctx.strokeStyle = art.color;
+        ctx.lineWidth = 1.25;
+        ctx.stroke(art.path);
+
+        ctx.strokeStyle = '#e2c897';
+        ctx.globalAlpha = solid * 0.66;
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(0, -27);
+        ctx.lineTo(0, -12);
+        ctx.stroke();
+    }
 
     // Пока игрушка появляется, контур собирается из отдельных искр.
     for (const speck of art.specks) {

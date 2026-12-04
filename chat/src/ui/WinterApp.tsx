@@ -1,3 +1,4 @@
+import { EventBack } from './EventBack'
 import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
 import { load, progressKey } from './progress.ts'
@@ -92,14 +93,14 @@ export function WinterApp() {
             {panel === 'tree' && <ParticleStage placed={progress.placed} />}
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
-                    <button
-                        className="tree-button light-control"
-                        aria-current={panel === 'tree' ? 'page' : undefined}
-                        onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}
-                    >
-                        <LightDrawing kind="tree" />
-                        <span>Ёлка</span>
-                    </button>
+                    {panel === 'tree' ? (
+                        <EventBack onBack={() => panelTo('game')} />
+                    ) : (
+                        <button className="tree-button light-control" onClick={() => panelTo('tree')}>
+                            <LightDrawing kind="tree" />
+                            <span>Ёлка</span>
+                        </button>
+                    )}
                 </nav>
                 {notice && <output role="status">{notice}</output>}
                 {(panel === 'game' || panel === 'tree') && (
@@ -187,7 +188,6 @@ export function WinterApp() {
                         config={config}
                         collected={progress.collected}
                         placed={progress.placed}
-                        onBack={() => panelTo('game')}
                         onPlace={id => {
                             place(id)
                             redraw()

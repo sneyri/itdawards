@@ -20,9 +20,12 @@
     transition: color .2s, text-shadow .2s;
 }
 .event-bar .tree-button:hover,
-.event-bar .tree-button[aria-current='page'] {
+.event-bar .tree-button:focus-visible {
     color: #fff2d5;
     text-shadow: 0 0 10px #ffbb648e;
+}
+.winter-shell[data-panel='tree'] .event-bar {
+    justify-content: flex-start;
 }
 .light-title-label {
     position: absolute;
@@ -35,7 +38,7 @@
 .light-drawing-title {
     width: min(100%, 250px);
     height: auto;
-    filter: drop-shadow(0 0 5px #d8984770);
+    filter: drop-shadow(0 0 3px #d8984755);
 }
 .winter-shell #messenger {
     transition:
@@ -75,8 +78,11 @@
     max-height: calc(100dvh - 130px);
     padding: 12px 24px 22px;
     overflow: auto;
-    color: var(--event-ink);
-    text-shadow: 0 1px 7px #050405, 0 0 18px #08070a;
+    --collection-ink: #e6dfcf;
+    --collection-muted: #c3c2bc;
+    color: var(--collection-ink);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    text-shadow: 0 1px 3px #080a10;
     transform: translateY(-46%);
     animation: collection-reveal .58s .34s both;
 }
@@ -91,7 +97,7 @@
 }
 .collection-header h1 { flex: 1 1 155px; min-width: 0; }
 .collection-progress {
-    color: var(--event-muted);
+    color: var(--collection-muted);
     font-size: 12px;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -117,32 +123,30 @@
     font-size: 21px;
 }
 .ornament-entry[data-state='locked'] .ornament-custom-icon { opacity: .58; }
-.ornament-copy, .collection-progress, .collection blockquote, .reward-copy, .ornament-action {
-    font-family: var(--event-font);
-}
+.reward-copy { font-family: var(--event-font); }
 .ornament-copy { overflow-wrap: anywhere; }
-.ornament-copy strong { font-size: 14px; font-weight: 650; }
+.ornament-copy strong { font-size: 15px; font-weight: 550; }
 .ornament-copy p {
-    color: #e1d9cf;
+    color: var(--collection-muted);
     font-size: 13px;
     line-height: 1.45;
     margin-top: 3px;
-
 }
 .ornament-status { color: #eac999; font-size: 12px; white-space: nowrap; }
 .ornament-action {
     display: inline-flex;
     min-height: 44px;
-    font-size: 12px;
-    font-weight: 650;
+    font: 600 13px/1.2 'Segoe UI', system-ui, sans-serif;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 0 4px;
+    padding: 0 6px;
     border: 0;
     background: transparent;
     color: var(--event-accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: #c2a46d80;
 }
 .ornament-action:is(:hover, :focus-visible) { color: #fff6dd; text-shadow: 0 0 8px #ffc475b3; }
 .ornament-action i {

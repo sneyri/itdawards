@@ -5,9 +5,7 @@
     height: 100%;
     z-index: -1;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse 88% 17% at 39% 1%, #33231b, transparent 77%),
-        linear-gradient(160deg, #111727, #090c14 77%);
+    background: linear-gradient(158deg, #101625, #080a10 68%);
 }
 
 /* Замена обоев: положите своё изображение в public/chat-wallpaper.png. */
