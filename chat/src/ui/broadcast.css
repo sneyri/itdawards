@@ -25,12 +25,12 @@
     background: transparent;
     color: #f3e7d0;
     font: 550 14px/1 Inter, Arial, sans-serif;
-    transition: background-color .2s, border-color .2s;
+    transition: color .2s, text-shadow .2s;
 }
 .event-bar .tree-button:hover,
 .event-bar .tree-button[aria-current='page'] {
-    background: #191610;
-    border-color: #f4c47742;
+    color: #fff2d5;
+    text-shadow: 0 0 10px #ffbb648e;
 }
 .event-bar .tree-button:focus-visible { outline-color: #ffdda4; }
 .tree-button-lights {
@@ -87,7 +87,7 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    background: radial-gradient(ellipse at 34% 63%, #0b131b, #06090e 44%, #040507 74%);
+    background: #050609;
     animation: stage-reveal 0.62s ease-out both;
 }
 @keyframes stage-reveal {
@@ -115,11 +115,8 @@
     max-height: calc(100dvh - 130px);
     padding: 12px 24px 22px;
     overflow: auto;
-    border: 1px solid #c7a67642;
-    border-top-color: #f1c28288;
-    border-radius: 7px;
-    color: #f2eadb;
-    background: #0c0e12eb;
+    color: #fff7eb;
+    text-shadow: 0 1px 7px #050405, 0 0 18px #08070a;
     transform: translateY(-46%);
     animation: collection-reveal .58s .34s both;
 }
@@ -156,7 +153,7 @@
     align-items: center;
     gap: 10px;
     padding: 11px 0;
-    border-top: 1px solid #d8b8782c;
+    background: linear-gradient(90deg, #f1c78e57, #d8b87815 78%, transparent) top / 100% 1px no-repeat;
 }
 .light-drawing-ornament, .ornament-illustration { width: 42px; height: 42px; }
 .ornament-entry[data-state='collected'] .light-drawing-ornament,
@@ -178,24 +175,26 @@
 .ornament-copy { overflow-wrap: anywhere; }
 .ornament-copy strong { font-size: 14px; font-weight: 650; }
 .ornament-copy p {
-    color: #c0b9ae;
+    color: #e1d9cf;
     font-size: 12px;
     line-height: 1.45;
     margin-top: 3px;
-    text-shadow: 0 0 7px #ffe5b31b;
+
 }
 .ornament-status { color: #eac999; font-size: 12px; white-space: nowrap; }
 .ornament-action {
     min-height: 44px;
     padding: 0 9px;
-    border: 1px solid #d8b87865;
-    border-radius: 5px;
-    color: #f8dfb8;
-    background: #d8b87812;
+    border: 0;
+    color: #ffe0ac;
+    background: transparent;
+    text-decoration: underline;
+    text-decoration-color: #ffc77f91;
+    text-underline-offset: 4px;
     font-size: 12px;
     font-weight: 650;
 }
-.ornament-action:hover { background: #d8b87830; border-color: #d8b878aa; }
+.ornament-action:hover { color: #fff6dd; text-decoration-color: currentColor; }
 .collection blockquote {
     margin: 11px 0 0;
     padding: 5px 0 5px 11px;

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { drawOrnament, ornamentArt } from './ornaments';
 import { spread, treePainter } from './tree';
 import { snowfall } from './snowfall';
+import { auroraPainter } from './aurora';
 
 export function ParticleStage({ placed }: { placed: readonly string[] }) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -13,6 +14,7 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
         if (!ctx) return;
         const paint = treePainter();
         const snow = snowfall();
+        const aura = auroraPainter();
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
         const ornaments = new Map<string, { art: ReturnType<typeof ornamentArt>; since: number }>();
         for (const id of current.current) ornaments.set(id, { art: ornamentArt(id), since: -10 });
@@ -60,6 +62,7 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
             const size = targetSize * (0.92 + 0.08 * revealed);
             ctx!.clearRect(0, 0, width, height);
             const animationTime = motion.matches ? 0 : time;
+            aura?.(ctx!, width, height, animationTime, revealed);
             snow(ctx!, width, height, animationTime);
             paint(ctx!, x, y, size, animationTime, revealed, compact ? 2760 : 4600);
 
