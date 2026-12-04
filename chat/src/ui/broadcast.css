@@ -85,9 +85,7 @@
     width: min(100%, 250px);
     height: auto;
     filter: drop-shadow(0 0 5px #d8984770);
-    animation: title-shimmer 6s 1s ease-in-out infinite alternate;
 }
-@keyframes title-shimmer { to { opacity: .89; } }
 .winter-shell #messenger {
     transition:
         opacity 0.36s ease,
@@ -220,11 +218,14 @@
     font-size: 21px;
 }
 .ornament-entry[data-state='locked'] .ornament-custom-icon { opacity: .58; }
+.ornament-copy, .collection-progress, .collection blockquote, .reward-copy, .ornament-action, .tree-back {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+}
 .ornament-copy { overflow-wrap: anywhere; }
 .ornament-copy strong { font-size: 14px; font-weight: 650; }
 .ornament-copy p {
     color: #e1d9cf;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.45;
     margin-top: 3px;
 
@@ -509,15 +510,6 @@
     to { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.3); }
 }
 .ornament-entry[data-state='placed'] .ornament-artwork { filter: drop-shadow(0 0 4px #e4a76088); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .collection-header h1:hover .light-drawing-title { animation: title-signal .36s steps(1) both; }
-}
-@keyframes title-signal {
-    18% { transform: translateX(1px); }
-    40% { transform: translateX(-1px); opacity: .77; }
-    67% { transform: translateX(1px); }
-    100% { transform: none; opacity: 1; }
-}
 @media (max-width: 700px) {
     .ornament-reward { margin-inline: auto; }
     .ornament-entry .ornament-artwork { width: 40px; height: 40px; }

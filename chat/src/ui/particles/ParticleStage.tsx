@@ -82,7 +82,7 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
                     ornament.art,
                     x + orbit * size * 0.32 * spread(yFraction),
                     y - size * yFraction,
-                    Math.max(0.68, size / 490),
+                    Math.max(0.82, size / 455),
                     arrival * revealed,
                     Math.sin(animationTime + index) * 0.09,
                 );
