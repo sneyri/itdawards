@@ -2,7 +2,7 @@ import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
 import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
-import artwork from './artwork.json'
+import { MessengerWinterBackdrop } from './MessengerWinterBackdrop'
 import { ParticleStage } from './particles/ParticleStage'
 import { OrnamentCollection } from './OrnamentCollection'
 import { OrnamentReward } from './OrnamentReward'
@@ -88,6 +88,7 @@ export function WinterApp() {
     }, [peer, last, panel])
     return (
         <AppearanceContext.Provider value={config.people}>
+            {panel === 'game' && <MessengerWinterBackdrop />}
             {panel === 'tree' && <ParticleStage placed={progress.placed} />}
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
@@ -103,7 +104,6 @@ export function WinterApp() {
                 {notice && <output role="status">{notice}</output>}
                 {(panel === 'game' || panel === 'tree') && (
                     <main inert={panel !== 'game'} id="messenger" className="messenger" data-open={!!chat}>
-                        <span className="wallpaper-definition" aria-hidden="true" dangerouslySetInnerHTML={{ __html: artwork.wallpaper }} />
                         <Sidebar
                             contacts={contacts}
                             selected={peer}
