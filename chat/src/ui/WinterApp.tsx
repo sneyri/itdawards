@@ -21,6 +21,14 @@ export function WinterApp() {
     const [editing, setEditing] = useState(false)
     const [selectedToy, setSelectedToy] = useState<string | null>(null)
 
+    const [drawing, setDrawing] = useState(true)
+    const [previousShape, setPreviousShape] = useState<TreeDesign | null>(null)
+
+    function drawShape(profile: number[]) {
+        setPreviousShape(design)
+        updateDesign({ ...design, profile })
+    }
+
     function updateDesign(next: TreeDesign) {
         setDesign(next)
         try {
@@ -117,7 +125,7 @@ export function WinterApp() {
     return (
         <AppearanceContext.Provider value={config.people}>
             {panel === 'game' && <MessengerWinterBackdrop />}
-            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={editing} onPosition={editing && selectedToy ? positionToy : undefined} />}
+            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={editing} onDraw={editing && drawing ? drawShape : undefined} onPosition={editing && !drawing && selectedToy ? positionToy : undefined} />}
             <div className="winter-shell" data-panel={panel} data-tree-editor={panel === 'tree' && editing}>
                 <nav className="event-bar" aria-label="Разделы">
                     {panel === 'tree' ? (
@@ -215,12 +223,16 @@ export function WinterApp() {
                 )}
                 {panel === 'tree' && editing && <TreeEditor
                     config={config} design={design} collected={progress.collected} selected={selectedToy}
-                    onDesign={updateDesign} onSelect={setSelectedToy} onPosition={positionToy}
+                    onDesign={updateDesign} onSelect={id => { setSelectedToy(id); setDrawing(false) }}
+                    drawing={drawing} onDraw={() => setDrawing(true)} onUndo={previousShape ? () => {
+                        updateDesign({ ...design, profile: previousShape.profile })
+                        setPreviousShape(null)
+                    } : undefined}
                     onClose={() => setEditing(false)}
                 />}
                 {panel === 'tree' && !editing && (
                     <OrnamentCollection
-                        onEdit={() => setEditing(true)}
+                        onEdit={() => { setDrawing(true); setEditing(true) }}
                         config={config}
                         collected={progress.collected}
                         placed={progress.placed}

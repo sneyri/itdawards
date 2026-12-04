@@ -287,37 +287,50 @@
     pointer-events: auto;
     cursor: crosshair;
 }
-.tree-editor header, .tree-editor label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+.particle-stage[data-editing='true'] { touch-action: none; }
+.tree-editor {
+    position: fixed;
+    z-index: 2;
+    right: max(5vw, calc((100vw - 1180px) / 2));
+    bottom: 12vh;
+    width: min(366px, 38vw);
+    color: #e7d9bf;
+    font: 14px/1.4 "Segoe UI", sans-serif;
+    text-shadow: 0 2px 4px #050609;
 }
-.tree-editor h1 { font-size: 24px; font-weight: 550; }
-.tree-editor label { min-height: 44px; }
-.tree-editor input { width: min(65%, 210px); accent-color: #eecb94; }
-.tree-editor input[type='text'] {
-    background: #10131c;
-    color: inherit;
-    border: 1px solid var(--event-rule);
-    padding: 8px;
-}
-.tree-editor button, .tree-export {
-    color: var(--event-accent);
+.tree-tool-hint { margin-bottom: 10px; color: #ccc4b5; }
+.tree-tools, .tree-editor-actions { display: flex; align-items: center; gap: 4px; }
+.tree-tools { border-block: 1px solid #d8b87840; padding-block: 5px; }
+.tree-editor button {
+    min-height: 44px;
+    padding-inline: 5px;
     border: 0;
     background: transparent;
-    min-height: 44px;
-    padding: 0 6px;
+    color: inherit;
     font: inherit;
-    text-decoration: underline;
-    text-underline-offset: 4px;
 }
-.tree-editor fieldset { border: 0; border-top: 1px solid var(--event-rule); margin: 10px 0; padding: 0; }
-.tree-editor-toys { display: flex; flex-wrap: wrap; }
-.tree-editor-toys button[aria-pressed='true'] { background: #2c251d; }
-.tree-editor p { font-size: 13px; color: var(--collection-muted); }
-.tree-editor summary { cursor: pointer; min-height: 32px; padding-block: 6px; }
-
+.tree-tools button[aria-pressed="true"] { box-shadow: inset 0 -2px #e3bb7c; color: #ffe3ad; }
+.tree-etch { display: inline-flex; align-items: center; gap: 4px; }
+.tree-tool-ornament { min-width: 46px; }
+.tree-tool-ornament .ornament-artwork { width: 35px; height: 35px; }
+.tree-editor-actions { justify-content: space-between; margin-top: 4px; }
+.tree-editor button:disabled { opacity: .4; cursor: default; }
+.tree-editor .tree-editor-done { color: #ffe3ad; }
+.tree-editor [role='status'] { display: block; position: absolute; font-size: 12px; }
+.tree-title-input {
+    width: 100%;
+    min-height: 38px;
+    background: #10131c;
+    color: inherit;
+    border: 0;
+    border-bottom: 1px solid #d8b87870;
+    padding-inline: 6px;
+    margin-top: 6px;
+}
 .winter-shell[data-tree-editor='true'] { pointer-events: none; }
 .winter-shell[data-tree-editor='true'] .event-bar,
 .winter-shell[data-tree-editor='true'] .tree-editor { pointer-events: auto; }
+@media (max-width: 700px) {
+    .tree-editor { inset: auto 18px max(25px, env(safe-area-inset-bottom)); width: auto; }
+    .tree-tools { justify-content: space-between; }
+}

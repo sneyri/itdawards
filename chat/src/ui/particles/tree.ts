@@ -1,3 +1,4 @@
+import { radiusAt } from '../treeDesign';
 const turn = Math.PI * 2;
 const palette = ['#8db5a8', '#a5cced', '#e9f0eb', '#e6b678', '#fff0cd'];
 
@@ -24,6 +25,7 @@ export function makeParticles() {
         return {
             y,
             radius,
+            branch: radius / Math.max(spread(y), 0.0001),
             sin: Math.sin(theta),
             cos: Math.cos(theta),
             phase: random() * turn,
@@ -62,6 +64,7 @@ export function treePainter() {
         time: number,
         reveal: number,
         count: number,
+        profile?: number[],
     ) => {
         const scale = height / 580;
         const angle = time * 0.2 + 0.35;
@@ -83,7 +86,7 @@ export function treePainter() {
             if (count < particles.length && index % 5 >= 3) continue;
             const opacity = Math.max(0, Math.min(1, (reveal - p.y * 0.76) * 4.3));
             if (opacity === 0) continue;
-            const radius = (0.72 + 0.28 * reveal) * p.radius;
+            const radius = (0.72 + 0.28 * reveal) * (profile ? radiusAt(p.y, profile) * p.branch : p.radius);
             const side = p.cos * cosine - p.sin * sine;
             const depth = p.sin * cosine + p.cos * sine;
             const perspective = 1 + depth * radius * 0.15;

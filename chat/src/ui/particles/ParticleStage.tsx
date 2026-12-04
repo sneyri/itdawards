@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { drawOrnament, ornamentArt } from './ornaments';
-import { spread, treePainter } from './tree';
+import { treePainter } from './tree';
 import { snowfall } from './snowfall';
 import { auroraPainter } from './aurora';
-import type { BranchPosition, TreeDesign } from '../treeDesign';
+import { radiusAt, type BranchPosition, type TreeDesign } from '../treeDesign';
 
 function stageGeometry(width: number, height: number) {
     const compact = width <= 700;
@@ -15,10 +15,11 @@ function stageGeometry(width: number, height: number) {
     };
 }
 
-export function ParticleStage({ placed, design, editing, onPosition }: {
+export function ParticleStage({ placed, design, editing, onPosition, onDraw }: {
     placed: readonly string[];
     design: TreeDesign;
     editing: boolean;
+    onDraw?: (profile: number[]) => void;
     onPosition?: (position: BranchPosition) => void;
 }) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -26,6 +27,28 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
     current.current = placed;
     const appearance = useRef({ design, editing });
     appearance.current = { design, editing };
+
+    const stroke = useRef<{ pointer: number; profile: number[]; level?: number; radius?: number } | null>(null);
+
+    function drawAt(clientX: number, clientY: number) {
+        const drawing = stroke.current;
+        if (!drawing) return;
+        const bounds = canvas.current!.getBoundingClientRect();
+        const { x, y, size: baseSize } = stageGeometry(bounds.width, bounds.height);
+        const size = baseSize * design.height;
+        const height = (y - (clientY - bounds.top)) / size;
+        if (height < -0.1 || height > 1.1) return;
+        const level = Math.round(Math.min(1, Math.max(0, height)) * 24);
+        const radius = Math.min(1.65, Math.max(0.05, Math.abs(clientX - bounds.left - x) / (size * 0.32 * design.width)));
+        const from = drawing.level ?? level;
+        const previousRadius = drawing.radius ?? radius;
+        for (let row = Math.min(from, level); row <= Math.max(from, level); row++) {
+            const mix = from === level ? 1 : (row - from) / (level - from);
+            drawing.profile[row] = previousRadius + (radius - previousRadius) * mix;
+        }
+        drawing.level = level;
+        drawing.radius = radius;
+    }
 
     function positionAt(clientX: number, clientY: number) {
         if (!onPosition) return;
@@ -35,7 +58,7 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
         const height = (y - (clientY - bounds.top)) / size;
         if (height < 0.08 || height > 0.9) return;
         const branchHeight = Math.max(0.12, Math.min(0.84, height));
-        const radius = size * 0.32 * spread(branchHeight) * design.width;
+        const radius = size * 0.32 * radiusAt(branchHeight, design.profile) * design.width;
         const side = (clientX - bounds.left - x) / radius;
         if (Math.abs(side) > 1.2) return;
         onPosition?.({ height: branchHeight, angle: Math.asin(Math.max(-1, Math.min(1, side))) });
@@ -76,9 +99,10 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
                 return;
             }
             const { design, editing } = appearance.current;
+            const profile = stroke.current?.profile ?? design.profile;
             const still = motion.matches || editing;
             if (still) {
-                const signature = JSON.stringify([placed, design, editing]);
+                const signature = JSON.stringify([placed, design, editing, profile]);
                 if (signature === staticFrame) return;
                 staticFrame = signature;
             } else {
@@ -98,7 +122,7 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
             ctx!.save();
             ctx!.translate(x, 0);
             ctx!.scale(design.width, 1);
-            paint(ctx!, 0, y, size, animationTime, revealed, compact ? 2760 : 4600);
+            paint(ctx!, 0, y, size, animationTime, revealed, compact ? 2760 : 4600, profile);
             ctx!.restore();
 
             for (const id of ornaments.keys()) if (!placed.includes(id)) ornaments.delete(id);
@@ -120,7 +144,7 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
                 drawOrnament(
                     ctx!,
                     ornament.art,
-                    x + orbit * size * 0.32 * spread(yFraction) * design.width,
+                    x + orbit * size * 0.32 * radiusAt(yFraction, profile) * design.width,
                     y - size * yFraction,
                     Math.min(1.9, Math.max(1.26, size / 320)),
                     arrival * revealed,
@@ -129,6 +153,16 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
                     visibility,
                 );
             });
+            if (stroke.current?.level !== undefined) {
+                const height = stroke.current.level / 24;
+                const radius = radiusAt(height, profile) * size * 0.32 * design.width;
+                ctx!.fillStyle = '#ffe7b4';
+                for (const side of [-1, 1]) {
+                    ctx!.beginPath();
+                    ctx!.arc(x + radius * side, y - height * size, 3.5, 0, Math.PI * 2);
+                    ctx!.fill();
+                }
+            }
             if (design.title) {
                 ctx!.save();
                 ctx!.font = '500 ' + Math.round(size * 0.062) + 'px Segoe UI, sans-serif';
@@ -146,6 +180,31 @@ export function ParticleStage({ placed, design, editing, onPosition }: {
             observer.disconnect();
         };
     }, []);
-    return <canvas ref={canvas} className="particle-stage" aria-hidden="true" data-editing={!!onPosition}
-        onPointerUp={event => positionAt(event.clientX, event.clientY)} />;
+    return <canvas ref={canvas} className="particle-stage" aria-hidden="true"
+        data-editing={!!onPosition || !!onDraw}
+        onPointerDown={event => {
+            if (!onDraw || !event.isPrimary || event.button !== 0) return;
+            stroke.current = {
+                pointer: event.pointerId,
+                profile: design.profile?.slice() ?? Array.from({ length: 25 }, (_, row) => Math.max(.05, radiusAt(row / 24))),
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drawAt(event.clientX, event.clientY);
+        }}
+        onPointerMove={event => {
+            if (stroke.current?.pointer === event.pointerId) drawAt(event.clientX, event.clientY);
+        }}
+        onPointerUp={event => {
+            const drawing = stroke.current;
+            if (drawing?.pointer === event.pointerId) {
+                drawAt(event.clientX, event.clientY);
+                stroke.current = null;
+                if (drawing.level !== undefined) onDraw?.(drawing.profile);
+            } else if (event.isPrimary && event.button === 0) {
+                positionAt(event.clientX, event.clientY);
+            }
+        }}
+        onLostPointerCapture={event => {
+            if (stroke.current?.pointer === event.pointerId) stroke.current = null;
+        }} />;
 }
