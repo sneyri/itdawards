@@ -282,3 +282,42 @@
     .reward-sparks i { animation: none; }
     .reward-sparks { display: none; }
 }
+
+.particle-stage[data-editing='true'] {
+    pointer-events: auto;
+    cursor: crosshair;
+}
+.tree-editor header, .tree-editor label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.tree-editor h1 { font-size: 24px; font-weight: 550; }
+.tree-editor label { min-height: 44px; }
+.tree-editor input { width: min(65%, 210px); accent-color: #eecb94; }
+.tree-editor input[type='text'] {
+    background: #10131c;
+    color: inherit;
+    border: 1px solid var(--event-rule);
+    padding: 8px;
+}
+.tree-editor button, .tree-export {
+    color: var(--event-accent);
+    border: 0;
+    background: transparent;
+    min-height: 44px;
+    padding: 0 6px;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.tree-editor fieldset { border: 0; border-top: 1px solid var(--event-rule); margin: 10px 0; padding: 0; }
+.tree-editor-toys { display: flex; flex-wrap: wrap; }
+.tree-editor-toys button[aria-pressed='true'] { background: #2c251d; }
+.tree-editor p { font-size: 13px; color: var(--collection-muted); }
+.tree-editor summary { cursor: pointer; min-height: 32px; padding-block: 6px; }
+
+.winter-shell[data-tree-editor='true'] { pointer-events: none; }
+.winter-shell[data-tree-editor='true'] .event-bar,
+.winter-shell[data-tree-editor='true'] .tree-editor { pointer-events: auto; }

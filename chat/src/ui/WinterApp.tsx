@@ -1,3 +1,5 @@
+import { TreeEditor } from './TreeEditor'
+import { readTreeDesign, type BranchPosition, type TreeDesign } from './treeDesign'
 import { EventBack } from './EventBack'
 import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
@@ -14,6 +16,31 @@ export function WinterApp() {
         s = game.state
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug'>('game')
+    const treeKey = 'itd.tree.design.' + progressKey(config).split('.').at(-1)
+    const [design, setDesign] = useState(() => readTreeDesign(treeKey))
+    const [editing, setEditing] = useState(false)
+    const [selectedToy, setSelectedToy] = useState<string | null>(null)
+
+    function updateDesign(next: TreeDesign) {
+        setDesign(next)
+        try {
+            localStorage.setItem(treeKey, JSON.stringify(next))
+        } catch {
+            setNotice('Не удалось сохранить оформление ёлки.')
+        }
+    }
+
+    function positionToy(position: BranchPosition) {
+        if (!selectedToy) return
+        place(selectedToy)
+        updateDesign({ ...design, branches: { ...design.branches, [selectedToy]: position } })
+        try {
+            localStorage.setItem(progressKey(config), game.save())
+        } catch {
+            setNotice('Не удалось сохранить оформление ёлки.')
+        }
+    }
+
     const [, refresh] = useState(0)
     const [query, search] = useState(''),
         [searching, toggleSearch] = useState(false),
@@ -90,11 +117,14 @@ export function WinterApp() {
     return (
         <AppearanceContext.Provider value={config.people}>
             {panel === 'game' && <MessengerWinterBackdrop />}
-            {panel === 'tree' && <ParticleStage placed={progress.placed} />}
-            <div className="winter-shell" data-panel={panel}>
+            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={editing} onPosition={editing && selectedToy ? positionToy : undefined} />}
+            <div className="winter-shell" data-panel={panel} data-tree-editor={panel === 'tree' && editing}>
                 <nav className="event-bar" aria-label="Разделы">
                     {panel === 'tree' ? (
-                        <EventBack onBack={() => panelTo('game')} />
+                        <EventBack onBack={() => {
+                            setEditing(false)
+                            panelTo('game')
+                        }} />
                     ) : (
                         <button className="tree-button light-control" onClick={() => panelTo('tree')}>
                             <LightDrawing kind="tree" />
@@ -183,8 +213,14 @@ export function WinterApp() {
                         )}
                     </main>
                 )}
-                {panel === 'tree' && (
+                {panel === 'tree' && editing && <TreeEditor
+                    config={config} design={design} collected={progress.collected} selected={selectedToy}
+                    onDesign={updateDesign} onSelect={setSelectedToy} onPosition={positionToy}
+                    onClose={() => setEditing(false)}
+                />}
+                {panel === 'tree' && !editing && (
                     <OrnamentCollection
+                        onEdit={() => setEditing(true)}
                         config={config}
                         collected={progress.collected}
                         placed={progress.placed}

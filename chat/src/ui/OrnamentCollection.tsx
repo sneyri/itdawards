@@ -10,9 +10,10 @@ interface Props {
     collected: readonly string[];
     placed: readonly string[];
     onPlace(id: string): void;
+    onEdit(): void;
 }
 
-export function OrnamentCollection({ config, collected, placed, onPlace }: Props) {
+export function OrnamentCollection({ config, collected, placed, onPlace, onEdit }: Props) {
     const ornaments = Object.entries(config.toys);
     const list = useRef<HTMLUListElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -78,6 +79,7 @@ export function OrnamentCollection({ config, collected, placed, onPlace }: Props
                     );
                 })}
             </ul>
+            <button className="tree-export light-control" onClick={onEdit}>Настроить ёлку</button>
             {ornaments.length > 0 && placed.length === ornaments.length && (
                 <blockquote>{config.finale}</blockquote>
             )}
