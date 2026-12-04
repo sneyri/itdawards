@@ -3,12 +3,14 @@ import { editionKey, load, progressKey } from './progress.ts'
 import { createWinterGame } from '../content/scenarios/winter-rules.ts'
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
-import artwork from './artwork.json'
+import { Courtyard } from './courtyard/Courtyard'
+import { useIntroduction } from './introduction'
 import { Workshop } from './Workshop.tsx'
 export function WinterApp() {
     const [world, changeWorld] = useState(load),
         { game, config, progress, place } = world,
         s = game.state
+    const [intro, finishIntro] = useIntroduction()
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug' | 'editor'>('game')
     const [testing, test] = useState(false),
@@ -108,6 +110,12 @@ export function WinterApp() {
     }
     return (
         <AppearanceContext.Provider value={config.people}>
+            <Courtyard view={intro ? 'intro' : panel === 'editor' || panel === 'debug' ? 'paused' : panel} placed={progress.placed} />
+            {intro && <section className="opening" aria-label="Вступление">
+                <button autoFocus onClick={finishIntro}>Пропустить вступление ↗</button>
+                <div><span className="dateline">Декабрь 2021</span><h1>{config.title}</h1>
+                <p>Прогресс сохраняется в этом браузере.</p></div>
+            </section>}
             <div hidden={panel !== 'editor'}>
                 {(panel === 'editor' || testing) && (
                     <Workshop
@@ -138,10 +146,11 @@ export function WinterApp() {
                 )}
             </div>
             {panel !== 'editor' && (
-                <div className="winter-shell">
+                <div className="winter-shell" data-panel={panel} data-intro={intro} inert={intro}>
                     <nav className="event-bar">
-                        <strong>✦ {config.title}</strong>
-                        <button onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
+                        <strong className="station"><i className="signal" aria-hidden="true">∿</i> ИТД <em>Awards</em></strong>
+                        <button className="nav-chat" aria-current={panel === 'game' ? 'page' : undefined} onClick={() => panelTo('game')}>Переписки</button>
+                        <button aria-current={panel === 'tree' ? 'page' : undefined} onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
                             Ёлка · {progress.placed.length}/{full}
                         </button>
                         <button onClick={() => panelTo('editor')}>
@@ -151,7 +160,7 @@ export function WinterApp() {
                     </nav>
                     {panel === 'game' && progress.collected.length > progress.placed.length && (
                         <button className="reward-notice" onClick={() => panelTo('tree')}>
-                            🎄 В коллекции ·{' '}
+                            В коллекции ·{' '}
                             {progress.collected
                                 .filter((id) => !progress.placed.includes(id))
                                 .map((id) => config.toys[id].name)
@@ -160,8 +169,8 @@ export function WinterApp() {
                         </button>
                     )}
                     {notice && <output role="status">{notice}</output>}
-                    {panel === 'game' && (
-                        <main id="messenger" className="messenger" data-open={!!chat}>
+                    {(panel === 'game' || panel === 'tree') && (
+                        <main inert={panel !== 'game'} id="messenger" className="messenger" data-open={!!chat}>
                             <Sidebar
                                 contacts={contacts}
                                 selected={peer}
@@ -171,10 +180,6 @@ export function WinterApp() {
                             />
                             {chat && peer ? (
                                 <section className="thread" key={peer}>
-                                    <span
-                                        aria-hidden="true"
-                                        dangerouslySetInnerHTML={{ __html: artwork.wallpaper }}
-                                    />
                                     <ChatHeader
                                         chat={chat}
                                         onBack={() => openChat(null)}
@@ -185,7 +190,7 @@ export function WinterApp() {
                                     />
                                     {searching && (
                                         <input
-                                            aria-label="Поиск в переписке"
+                                            className="thread-search" aria-label="Поиск в переписке"
                                             value={query}
                                             onChange={(e) => search(e.target.value)}
                                         />
@@ -233,39 +238,24 @@ export function WinterApp() {
                                 </section>
                             ) : (
                                 <section className="empty">
-                                    <div className="winter-symbol">✳</div>
-                                    <h2>Полночная почта</h2>
-                                    <p>
-                                        Откройте сообщение от{' '}
-                                        {config.people[config.nodes[config.opening].from].name}.
-                                    </p>
-                                    <small>Персонажи и их истории вымышлены.</small>
+                                    <div className="hero-caption"><span className="dateline">Декабрь 2021</span>
+                                    <h2>{config.title}</h2>
+                                    <button className="courtyard-link" onClick={() => panelTo('tree')}>Выйти во двор <span>↗</span></button></div>
                                 </section>
                             )}
                         </main>
                     )}
-                    {panel === 'tree' && (
-                        <main className="winter-page">
+                    {(panel === 'tree' || panel === 'game') && (
+                        <main className="collection" inert={panel !== 'tree'} aria-hidden={panel !== 'tree'}>
                             <button onClick={() => panelTo('game')}>← К перепискам</button>
                             <h1>Ёлка эфира</h1>
-                            <div className="festive-tree" aria-label="Украшенная ёлка">
-                                <span>★</span>
-                                <div className="branches" />
-                                <div className="decorations">
-                                    {progress.placed.map((k) => (
-                                        <i key={k} title={config.toys[k].name}>
-                                            {config.toys[k].icon}
-                                        </i>
-                                    ))}
-                                </div>
-                            </div>
                             {full > 0 && progress.placed.length === full && <blockquote>{config.finale}</blockquote>}
                             <h2>
                                 Коллекция · {progress.collected.length}/{full}
                             </h2>
                             {Object.entries(config.toys).map(([id, t]) => (
                                 <section className="ornament" key={id}>
-                                    <b>{t.icon}</b>
+                                    <b className="toy-mark" aria-hidden="true">{({ bell: '♢', snow: '❄', star: '✧' } as Record<string,string>)[id] ?? t.icon}</b>
                                     <div>
                                         <strong>{t.name}</strong>
                                         <p>

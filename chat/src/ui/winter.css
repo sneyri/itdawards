@@ -102,48 +102,6 @@
 .ornament p {
     margin: 0;
 }
-.festive-tree {
-    position: relative;
-    width: 230px;
-    height: 240px;
-    text-align: center;
-    background: linear-gradient(#846448, #846448) center bottom/20px 40px no-repeat;
-}
-.branches {
-    height: 200px;
-    background: #225c50;
-    clip-path: polygon(
-        50% 0,
-        75% 35%,
-        65% 35%,
-        88% 65%,
-        74% 65%,
-        100% 100%,
-        0 100%,
-        26% 65%,
-        12% 65%,
-        35% 35%,
-        25% 35%
-    );
-}
-.festive-tree > span {
-    color: #ad761e;
-    font-size: 2rem;
-    line-height: 1;
-}
-.decorations {
-    position: absolute;
-    inset: 42% 20% 12%;
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-.decorations i {
-    font-style: normal;
-    font-size: 1.6rem;
-}
 .workshop {
     height: 100dvh;
 }
@@ -239,12 +197,6 @@
 }
 .node-tree li {
     margin: 0.3rem 0;
-}
-.decorations i:nth-child(3n + 1) {
-    align-self: flex-start;
-}
-.decorations i:nth-child(3n) {
-    align-self: flex-end;
 }
 .workshop {
     width: min(1280px, 100%);
