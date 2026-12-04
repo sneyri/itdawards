@@ -1,0 +1,82 @@
+.winter-shell {
+    --event-surface: #0a0c12;
+    --event-ink: #fff7eb;
+    --event-muted: #d8cbb7;
+    --event-accent: #ffe5bc;
+    --event-focus: #ffdda4;
+    --event-rule: #d8b87834;
+    --event-font: 'Trebuchet MS', 'Segoe UI', sans-serif;
+}
+
+.light-control {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+.light-control::before,
+.light-control::after {
+    position: absolute;
+    z-index: -1;
+    content: '';
+    pointer-events: none;
+    opacity: 0;
+}
+.light-control::before {
+    inset: 0 3px;
+    background: radial-gradient(circle, #ffd99c87 0.65px, transparent 1.25px) 0 0 / 5px 5px;
+    mask-image: linear-gradient(transparent 48%, #0008 79%, #000 98%, transparent);
+    transition: opacity .2s ease-out;
+}
+.light-control::after {
+    inset: 0 auto 0 0;
+    width: 46%;
+    background: linear-gradient(106deg, transparent 16%, #ffbb6233 48%, #ffe2ad66 52%, transparent 75%);
+    transform: translateX(-105%);
+}
+.light-control:is(:hover, :focus-visible, :active)::before { opacity: .62; }
+.light-control:is(:hover, :focus-visible, :active)::after {
+    animation: control-sweep .64s cubic-bezier(.22,.69,.35,1);
+}
+.light-control:is(:hover, :focus-visible, :active) .light-drawing {
+    filter: brightness(1.55) drop-shadow(0 0 4px #ffb860cc);
+}
+@keyframes control-sweep {
+    0% { opacity: 0; transform: translateX(-105%); }
+    21% { opacity: 1; }
+    74% { opacity: .7; }
+    100% { opacity: 0; transform: translateX(228%); }
+}
+.light-drawing { display: block; flex: none; }
+.light-drawing[hidden] { display: none; }
+.light-drawing-tree { width: 31px; height: 31px; filter: drop-shadow(0 0 3px #f8bf6470); }
+.event-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 9px 0 2px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--event-accent);
+    font-family: var(--event-font);
+    font-size: 13px;
+    font-weight: 550;
+    transition: color .18s, text-shadow .18s;
+}
+.light-drawing-back { width: 29px; height: 29px; }
+.event-back:is(:hover, :focus-visible, :active) {
+    color: #fff0ca;
+    text-shadow: 0 0 9px #edb977a8;
+}
+.light-control:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: inset 0 -2px var(--event-focus);
+}
+@media (forced-colors: active) {
+    .light-control:focus-visible { outline-color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .light-control:is(:hover, :focus-visible, :active)::after { animation: none; }
+    .light-control::before { transition: none; }
+}
