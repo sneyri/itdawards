@@ -1,5 +1,4 @@
-import { TreeEditor } from './TreeEditor'
-import { readTreeDesign, type BranchPosition, type TreeDesign } from './treeDesign'
+import { readTreeDesign } from './treeDesign'
 import { EventBack } from './EventBack'
 import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
@@ -17,38 +16,7 @@ export function WinterApp() {
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug'>('game')
     const treeKey = 'itd.tree.design.' + progressKey(config).split('.').at(-1)
-    const [design, setDesign] = useState(() => readTreeDesign(treeKey))
-    const [editing, setEditing] = useState(false)
-    const [selectedToy, setSelectedToy] = useState<string | null>(null)
-
-    const [drawing, setDrawing] = useState(true)
-    const [previousShape, setPreviousShape] = useState<TreeDesign | null>(null)
-
-    function drawShape(profile: number[]) {
-        setPreviousShape(design)
-        updateDesign({ ...design, profile })
-    }
-
-    function updateDesign(next: TreeDesign) {
-        setDesign(next)
-        try {
-            localStorage.setItem(treeKey, JSON.stringify(next))
-        } catch {
-            setNotice('Не удалось сохранить оформление ёлки.')
-        }
-    }
-
-    function positionToy(position: BranchPosition) {
-        if (!selectedToy) return
-        place(selectedToy)
-        updateDesign({ ...design, branches: { ...design.branches, [selectedToy]: position } })
-        try {
-            localStorage.setItem(progressKey(config), game.save())
-        } catch {
-            setNotice('Не удалось сохранить оформление ёлки.')
-        }
-    }
-
+    const [design] = useState(() => readTreeDesign(treeKey))
     const [, refresh] = useState(0)
     const [query, search] = useState(''),
         [searching, toggleSearch] = useState(false),
@@ -125,14 +93,11 @@ export function WinterApp() {
     return (
         <AppearanceContext.Provider value={config.people}>
             {panel === 'game' && <MessengerWinterBackdrop />}
-            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={editing} onDraw={editing && drawing ? drawShape : undefined} onPosition={editing && !drawing && selectedToy ? positionToy : undefined} />}
-            <div className="winter-shell" data-panel={panel} data-tree-editor={panel === 'tree' && editing}>
+            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={false} />}
+            <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
                     {panel === 'tree' ? (
-                        <EventBack onBack={() => {
-                            setEditing(false)
-                            panelTo('game')
-                        }} />
+                        <EventBack onBack={() => panelTo('game')} />
                     ) : (
                         <button className="tree-button light-control" onClick={() => panelTo('tree')}>
                             <LightDrawing kind="tree" />
@@ -221,18 +186,8 @@ export function WinterApp() {
                         )}
                     </main>
                 )}
-                {panel === 'tree' && editing && <TreeEditor
-                    config={config} design={design} collected={progress.collected} selected={selectedToy}
-                    onDesign={updateDesign} onSelect={id => { setSelectedToy(id); setDrawing(false) }}
-                    drawing={drawing} onDraw={() => setDrawing(true)} onUndo={previousShape ? () => {
-                        updateDesign({ ...design, profile: previousShape.profile })
-                        setPreviousShape(null)
-                    } : undefined}
-                    onClose={() => setEditing(false)}
-                />}
-                {panel === 'tree' && !editing && (
+                {panel === 'tree' && (
                     <OrnamentCollection
-                        onEdit={() => { setDrawing(true); setEditing(true) }}
                         config={config}
                         collected={progress.collected}
                         placed={progress.placed}

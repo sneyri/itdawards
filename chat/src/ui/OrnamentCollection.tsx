@@ -10,10 +10,9 @@ interface Props {
     collected: readonly string[];
     placed: readonly string[];
     onPlace(id: string): void;
-    onEdit(): void;
 }
 
-export function OrnamentCollection({ config, collected, placed, onPlace, onEdit }: Props) {
+export function OrnamentCollection({ config, collected, placed, onPlace }: Props) {
     const ornaments = Object.entries(config.toys);
     const list = useRef<HTMLUListElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -31,7 +30,12 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onEdit 
             <header className="collection-header">
                 <h1 ref={heading} tabIndex={-1}><LightDrawing kind="title" label="Украшения" /></h1>
                 {ornaments.length > 0 && (
-                    <p className="collection-progress">Собрано {collected.length} из {ornaments.length}</p>
+                    <div className="collection-count">
+                        <span className="collection-lights" aria-hidden="true">
+                            {ornaments.length <= 8 && ornaments.map(([id]) => <i key={id} data-lit={collected.includes(id)} />)}
+                        </span>
+                        <p className="collection-progress">Собрано {collected.length} из {ornaments.length}</p>
+                    </div>
                 )}
             </header>
             <ul ref={list} className="ornament-list">
@@ -48,7 +52,7 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onEdit 
                             {owned ? (
                                 <OrnamentArtwork id={id} />
                             ) : illustratedOrnaments.has(id) ? (
-                                <LightDrawing kind="ornament" id={id} lit={owned || hung} />
+                                <LightDrawing kind="ornament" id={id} lit={false} />
                             ) : (
                                 <span className="ornament-illustration ornament-custom-icon" aria-hidden="true">
                                     {toy.icon}
@@ -57,11 +61,11 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onEdit 
                             <div className="ornament-copy">
                                 <strong>{toy.name}</strong>
                                 <p>
-                                    {owned ? toy.description : 'У персонажа ' + config.people[toy.owner].name}
+                                    {owned ? toy.description : 'У кого искать: ' + config.people[toy.owner].name}
                                 </p>
                             </div>
                             {hung ? (
-                                <span className="ornament-status">На ёлке</span>
+                                <span className="ornament-status"><i aria-hidden="true" />На ёлке</span>
                             ) : (
                                 owned && (
                                     <button
@@ -79,7 +83,6 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onEdit 
                     );
                 })}
             </ul>
-            <button className="tree-export light-control" onClick={onEdit}>Настроить ёлку</button>
             {ornaments.length > 0 && placed.length === ornaments.length && (
                 <blockquote>{config.finale}</blockquote>
             )}
