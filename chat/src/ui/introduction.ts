@@ -24,7 +24,7 @@ export function useIntroduction() {
         if (!active) return;
         const timer = window.setTimeout(
             finish,
-            matchMedia('(prefers-reduced-motion: reduce)').matches ? 2200 : 7400,
+            matchMedia('(prefers-reduced-motion: reduce)').matches ? 2200 : 4800,
         );
         return () => clearTimeout(timer);
     }, [active, finish]);
