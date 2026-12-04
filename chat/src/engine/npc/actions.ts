@@ -1,24 +1,29 @@
+import { phrases } from '../../content/phrases/social.ts'
+import type { GameState } from '../state/game-state.ts'
 import { question, report } from './speech.ts'
-import { acts, line } from './model.ts'
-import type { Actor, Book, Intent, Line } from './model.ts'
+import { line } from '../models/dialogue.ts'
+import { acts } from '../models/game-config.ts'
+import type { CharacterState } from '../models/character.ts'
+import type { DialogueLine } from '../models/dialogue.ts'
+import type { GameConfig, Intent } from '../models/game-config.ts'
 
 export interface Exchange {
     kind: Intent
     score: number
     reason: string
-    first: Line
-    replies: Line[]
+    first: DialogueLine
+    replies: DialogueLine[]
 }
 export function proposals(
-    book: Book,
-    actors: Record<string, Actor>,
+    config: GameConfig,
+    actors: Record<string, CharacterState>,
     from: string,
     to: string,
     tick: number,
 ): Exchange[] {
     const me = actors[from],
         other = actors[to],
-        profile = book.people[from],
+        profile = config.people[from],
         traits = profile.traits
     const rel = me.relations[to],
         last = me.memory.filter((m) => m.peer === to)
@@ -30,50 +35,56 @@ export function proposals(
         reason: string,
         text: string,
         response: string,
-        effects: Line['effects'] = {},
-        replyEffects: Line['effects'] = {},
+        effects: DialogueLine['effects'] = {},
+        replyEffects: DialogueLine['effects'] = {},
     ) {
-        if (book.social[kind] === undefined || recent(kind)) return
+        if (config.social[kind] === undefined || recent(kind)) return
         offers.push({
             kind,
             reason,
-            score: book.social[kind]! + weight,
-            first: line(from, to, text, { effects, theme: 'Разговор', when: book.socialWhen?.[kind] ?? {} }),
+            score: config.social[kind]! + weight,
+            first: line(from, to, text, {
+                effects,
+                theme: phrases.theme,
+                when: config.socialWhen?.[kind] ?? {},
+            }),
             replies: [line(to, from, response, { effects: replyEffects })],
         })
     }
-    const newFor = (who: Actor, fact: string, peer: string) =>
+    const newFor = (who: CharacterState, fact: string, peer: string) =>
         !who.memory.some((m) => m.kind === 'рассказал ' + fact && m.peer === peer)
     const relevant = Object.values(me.beliefs).at(-1)
-    const topic = relevant ? book.facts[relevant.fact].topic : undefined
+    const topic = relevant ? config.facts[relevant.fact].topic : undefined
     for (const belief of Object.values(me.beliefs)) {
-        const fact = book.facts[belief.fact]
+        const fact = config.facts[belief.fact]
         if (last.some((m) => m.kind === 'рассказал ' + belief.fact)) continue
         const shared =
-            belief.source !== from && fact.rumorVariant && rel.trust < 45 ? fact.rumorVariant : belief.fact
+            belief.source !== from && fact.rumorVariant && rel.trust < 45
+                ? fact.rumorVariant
+                : belief.fact
         if (!newFor(me, shared, to)) continue
         offer(
             'news',
             traits.sociability / 4,
             'новость по теме «' + fact.topic + '»',
-            report(book, profile.voice, shared, belief.source === from, last.length),
-            'Спасибо за весточку!',
+            report(config, profile.voice, shared, belief.source === from, last.length),
+            phrases.newsThanks,
             { fact: shared },
             { affinity: 2 },
         )
     }
     const known = Object.values(other.beliefs).find(
-        (b) => (!topic || book.facts[b.fact].topic === topic) && newFor(other, b.fact, from),
+        (b) => (!topic || config.facts[b.fact].topic === topic) && newFor(other, b.fact, from),
     )
-    // The question is always generic. Only the respondent consults their own beliefs.
+    // Choose the question topic from the speaker’s knowledge and the answer from the recipient’s.
     offer(
         'ask',
         traits.curiosity / 4,
         'интерес к новостям',
-        question(profile.voice, topic, last.length),
+        question(config, profile.voice, topic, last.length),
         known
-            ? report(book, book.people[to].voice, known.fact, known.source === to, last.length)
-            : 'Пока ничего нового.',
+            ? report(config, config.people[to].voice, known.fact, known.source === to, last.length)
+            : phrases.noNews,
         {},
         known ? { fact: known.fact } : {},
     )
@@ -83,8 +94,8 @@ export function proposals(
             'repair',
             traits.patience / 3,
             'помнит спор',
-            'Я погорячился. Начнём сначала?',
-            'Давай. Закроем тему.',
+            phrases.repair.message,
+            phrases.repair.answer,
             { trust: 2 },
             { affinity: 8, memory: 'помирились' },
         )
@@ -93,8 +104,8 @@ export function proposals(
             'dispute',
             (100 - traits.patience) / 3,
             'сомневается в источнике',
-            'Опять новость без проверки?',
-            'Я уточню. Только без наездов.',
+            phrases.dispute.message,
+            phrases.dispute.answer,
             { trust: -4, memory: 'спор' },
             { affinity: -4, memory: 'спор' },
         )
@@ -106,8 +117,8 @@ export function proposals(
             'introduce',
             rel.trust / 5,
             'может познакомить',
-            'Вот кто может помочь — ' + book.people[id].name + '.',
-            'Записал, спасибо.',
+            phrases.introduce(config.people[id].name),
+            phrases.introduceThanks,
             { contact: id },
             { trust: 2 },
         )
@@ -116,8 +127,8 @@ export function proposals(
         'help',
         (100 - me.energy) / 3,
         'нужна помощь с подготовкой',
-        'Подстрахуешь на репетиции?',
-        'Возьму звук на себя.',
+        (config.phrases?.help ?? phrases.help).message,
+        (config.phrases?.help ?? phrases.help).answer,
         {},
         { memory: 'поддержка', trust: 5 },
     )
@@ -127,10 +138,20 @@ export function proposals(
             (last.some((m) => m.kind === 'поддержка') ? 8 : 0) -
             (recent('пропуск') ? 25 : 0),
         'хочет сблизиться',
-        'Как ты там перед праздником?',
-        other.mood < 45 ? 'Подустал. Спасибо, что спросил.' : 'Уже вешаю гирлянду. А ты?',
+        (config.phrases?.befriend ?? phrases.befriend).message,
+        other.mood < 45 ? phrases.tired : (config.phrases?.befriend ?? phrases.befriend).answer,
         { affinity: 4 },
         { affinity: 3 },
     )
     return offers.filter((o) => acts.includes(o.kind))
+}
+
+export function availableProposals(
+    config: GameConfig,
+    state: GameState,
+    from: string,
+    to: string,
+    blocked: (line: DialogueLine) => string,
+) {
+    return proposals(config, state.actors, from, to, state.tick).filter((offer) => !blocked(offer.first))
 }

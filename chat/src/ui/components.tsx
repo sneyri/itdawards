@@ -1,8 +1,5 @@
 import { createContext, useContext, Fragment, memo, useLayoutEffect, useRef, useState } from 'react'
-import { characters } from '../content/characters.ts'
-import type { CharacterAppearance } from '../content/characters.ts'
-import type { Chat, Engine } from '../engine/index.ts'
-import type { Contact } from '../engine/types.ts'
+import type { Contact } from '../engine/models/message.ts'
 import { dayKey, getMessageLayout, previewLabel } from './chatPresentation.ts'
 import type { ChatContact, ChatMessage } from './chatPresentation.ts'
 
@@ -10,9 +7,22 @@ const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit'
 const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' })
 const fullDateFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric' })
 const contains = (text: string, query: string) => text.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))
-const appearances: Readonly<Record<string, CharacterAppearance>> = characters
+interface Appearance {
+    avatar?: string
+    badges?: readonly { icon: string; label: string }[]
+    verified?: boolean
+}
 
-export const AppearanceContext = createContext(appearances)
+interface Chat {
+    contact: ChatContact
+    waiting: boolean
+    typing: boolean
+    choices: { text: string }[]
+    canIgnore: boolean
+    messages: ChatMessage[]
+}
+
+export const AppearanceContext = createContext<Readonly<Record<string, Appearance>>>({})
 
 function dateLabel(date: Date, key: string, today: Date, yesterday: Date) {
     if (key === dayKey(today)) return 'Сегодня'
@@ -194,33 +204,5 @@ export function MessageList({ chat, player, query, onOpen }: {
                 </div>
             </Fragment>
         })}
-    </div>
-}
-
-export function ReplyOptions({ chat, engine }: { chat: Chat; engine: Engine }) {
-    const available = chat.choices.length > 0 || chat.canIgnore
-    const previous = useRef<Pick<Chat, 'choices' | 'canIgnore'> | null>(null)
-    const [exitComplete, setExitComplete] = useState(false)
-    useLayoutEffect(() => {
-        if (!chat.waiting) {
-            previous.current = available ? { choices: chat.choices, canIgnore: chat.canIgnore } : null
-            setExitComplete(false)
-        }
-    }, [available, chat.waiting, chat.choices, chat.canIgnore])
-    const exiting = chat.waiting && !exitComplete && !!previous.current
-    const options = exiting ? previous.current : !chat.waiting && available ? chat : null
-    if (!options && !chat.waiting) return null
-    return <div className="reply-dock" data-waiting={chat.waiting || undefined}>
-        {options && <section className="composer" aria-label="Варианты ответа" inert={exiting}
-            data-exiting={exiting || undefined} onAnimationEnd={event => {
-                if (exiting && event.target === event.currentTarget) setExitComplete(true)
-            }}>
-        {options.choices.map(({ index, text }) =>
-            <button key={`${index}:${text}`} className="reply-option" type="button" title="Отправить реплику"
-                onClick={() => engine.chooseReply(chat.contact.id, index)}>
-                <span>{text}</span>
-            </button>)}
-        {options.canIgnore && <button type="button" className="ignore-reply" onClick={() => engine.ignore(chat.contact.id)}>Не отвечать</button>}
-        </section>}
     </div>
 }

@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { acts, line, person } from '../novel/model.ts'
-import type { Book, Line } from '../novel/model.ts'
-import { inspect } from '../novel/validate.ts'
-import { winterBook } from '../content/winter.ts'
+import { createCharacterProfile } from '../engine/models/character.ts'
+import { line } from '../engine/models/dialogue.ts'
+import { acts } from '../engine/models/game-config.ts'
+import type { DialogueLine } from '../engine/models/dialogue.ts'
+import type { GameConfig } from '../engine/models/game-config.ts'
+import { inspect } from '../engine/validate.ts'
+import { winterConfig } from '../content/winter.ts'
 type Group = 'nodes' | 'people' | 'toys' | 'facts'
 const terms: Record<string, string> = {
     trust: 'Доверие',
@@ -31,42 +34,42 @@ export function Workshop({
     onActivate,
     onClose,
 }: {
-    onActivate: (b: Book) => void
-    onTest: (b: Book, opening?: string) => void
+    onActivate: (b: GameConfig) => void
+    onTest: (b: GameConfig, opening?: string) => void
     onClose: () => void
 }) {
-    const [book, update] = useState<Book>(() => {
+    const [config, update] = useState<GameConfig>(() => {
         try {
-            return JSON.parse(localStorage.getItem(draftKey) ?? 'null') ?? winterBook()
+            return JSON.parse(localStorage.getItem(draftKey) ?? 'null') ?? winterConfig()
         } catch {
-            return winterBook()
+            return winterConfig()
         }
     })
     const [group, groupTo] = useState<Group>('nodes'),
-        [selected, select] = useState(book.opening)
+        [selected, select] = useState(config.opening)
     const [newId, idTo] = useState(''),
         [query, search] = useState(''),
         [message, notify] = useState('')
     const [treeOpen, showTree] = useState(false)
     const [wire, setWire] = useState(''),
         [peer, setPeer] = useState('')
-    const errors = inspect(book),
+    const errors = inspect(config),
         invalid = errors.some((i) => i.level === 'error')
-    const ids = Object.keys(book[group]),
+    const ids = Object.keys(config[group]),
         id = ids.includes(selected) ? selected : ids[0]
-    const n = book.nodes[id],
-        p = book.people[id],
-        toy = book.toys[id],
-        fact = book.facts[id]
-    function edit(fn: (b: Book) => void) {
-        const b = structuredClone(book)
+    const n = config.nodes[id],
+        p = config.people[id],
+        toy = config.toys[id],
+        fact = config.facts[id]
+    function edit(fn: (b: GameConfig) => void) {
+        const b = structuredClone(config)
         fn(b)
         update(b)
         notify('Есть несохранённые изменения')
     }
     function create(child = false) {
         const k = newId.trim()
-        if (!/^[\p{L}\w.-]+$/u.test(k) || k in book[group]) {
+        if (!/^[\p{L}\w.-]+$/u.test(k) || k in config[group]) {
             notify('Введите свободный ID из букв, цифр, точки или дефиса')
             return
         }
@@ -80,7 +83,7 @@ export function Workshop({
                 )
                 if (child) b.nodes[id].next.push(k)
             }
-            if (group === 'people') b.people[k] = person('Новый персонаж')
+            if (group === 'people') b.people[k] = createCharacterProfile('Новый персонаж')
             if (group === 'toys') b.toys[k] = { name: 'Игрушка', description: '', owner: '', icon: '🎄' }
             if (group === 'facts') b.facts[k] = { text: 'Новость', topic: 'праздник', version: 1 }
         })
@@ -102,10 +105,10 @@ export function Workshop({
             )}
         </label>
     )
-    const patch = (data: Partial<Line>) => edit((b) => Object.assign(b.nodes[id], data))
-    const names = Object.keys(book.people)
+    const patch = (data: Partial<DialogueLine>) => edit((b) => Object.assign(b.nodes[id], data))
+    const names = Object.keys(config.people)
     function renderBranch(key: string, parents: string[], depth: number): React.ReactNode {
-        const node = book.nodes[key]
+        const node = config.nodes[key]
         if (!node || parents.includes(key) || depth > 12) return <li key={key}>↪ {key}</li>
         return (
             <li key={key}>
@@ -120,11 +123,11 @@ export function Workshop({
     }
     function exportBook() {
         const url = URL.createObjectURL(
-            new Blob([JSON.stringify(book, null, 2)], { type: 'application/json' }),
+            new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }),
         )
         const a = document.createElement('a')
         a.href = url
-        a.download = 'winter-book.json'
+        a.download = 'winter-config.json'
         a.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
@@ -138,7 +141,7 @@ export function Workshop({
                 <button
                     onClick={() => {
                         try {
-                            localStorage.setItem(draftKey, JSON.stringify(book))
+                            localStorage.setItem(draftKey, JSON.stringify(config))
                             notify('Черновик сохранён')
                         } catch {
                             notify('Не удалось сохранить черновик')
@@ -169,10 +172,10 @@ export function Workshop({
                         }}
                     />
                 </label>
-                <button disabled={invalid} onClick={() => onTest(book)}>
+                <button disabled={invalid} onClick={() => onTest(config)}>
                     Пробная игра
                 </button>
-                <button disabled={invalid} onClick={() => onActivate(book)}>
+                <button disabled={invalid} onClick={() => onActivate(config)}>
                     Открыть как игру
                 </button>
                 <output>{message}</output>
@@ -199,7 +202,7 @@ export function Workshop({
                     <div className="catalog">
                         {ids
                             .filter((k) =>
-                                (k + JSON.stringify(book[group][k]))
+                                (k + JSON.stringify(config[group][k]))
                                     .toLowerCase()
                                     .includes(query.toLowerCase()),
                             )
@@ -291,7 +294,7 @@ export function Workshop({
                                     const numeric = ['trust', 'respect', 'affinity', 'maxTrust'].includes(k)
                                     return field(
                                         k,
-                                        n.when[k as keyof Line['when']] ?? '',
+                                        n.when[k as keyof DialogueLine['when']] ?? '',
                                         (v) => {
                                             const w = {
                                                 ...n.when,
@@ -300,9 +303,9 @@ export function Workshop({
                                             patch({ when: w })
                                         },
                                         k === 'knows'
-                                            ? Object.keys(book.facts)
+                                            ? Object.keys(config.facts)
                                             : k === 'missingToy'
-                                              ? Object.keys(book.toys)
+                                              ? Object.keys(config.toys)
                                               : undefined,
                                     )
                                 })}
@@ -313,7 +316,7 @@ export function Workshop({
                                     (k) =>
                                         field(
                                             k,
-                                            n.effects[k as keyof Line['effects']] ?? '',
+                                            n.effects[k as keyof DialogueLine['effects']] ?? '',
                                             (v) =>
                                                 patch({
                                                     effects: {
@@ -328,9 +331,9 @@ export function Workshop({
                                             k === 'contact'
                                                 ? names
                                                 : k === 'toy'
-                                                  ? Object.keys(book.toys)
+                                                  ? Object.keys(config.toys)
                                                   : k === 'fact'
-                                                    ? Object.keys(book.facts)
+                                                    ? Object.keys(config.facts)
                                                     : undefined,
                                         ),
                                 )}
@@ -342,7 +345,7 @@ export function Workshop({
                             <h3>Связи узла</h3>
                             <div className="branch-map">
                                 <div>
-                                    {Object.entries(book.nodes)
+                                    {Object.entries(config.nodes)
                                         .filter(([, node]) => node.next.includes(id))
                                         .map(([k]) => (
                                             <button onClick={() => select(k)} key={k}>
@@ -369,19 +372,19 @@ export function Workshop({
                                 'Переход к существующей реплике',
                                 wire,
                                 setWire,
-                                Object.keys(book.nodes).filter(
+                                Object.keys(config.nodes).filter(
                                     (k) =>
-                                        book.nodes[k].from === n.to &&
-                                        book.nodes[k].to === n.from &&
+                                        config.nodes[k].from === n.to &&
+                                        config.nodes[k].to === n.from &&
                                         !n.next.includes(k),
                                 ),
                             )}
                             <button
                                 disabled={
-                                    !book.nodes[wire] ||
+                                    !config.nodes[wire] ||
                                     n.next.includes(wire) ||
-                                    book.nodes[wire].from !== n.to ||
-                                    book.nodes[wire].to !== n.from
+                                    config.nodes[wire].from !== n.to ||
+                                    config.nodes[wire].to !== n.from
                                 }
                                 onClick={() => {
                                     patch({ next: [...n.next, wire] })
@@ -390,7 +393,7 @@ export function Workshop({
                             >
                                 Соединить
                             </button>
-                            <button disabled={invalid} onClick={() => onTest(book, id)}>
+                            <button disabled={invalid} onClick={() => onTest(config, id)}>
                                 Проиграть с узла
                             </button>
                         </>
@@ -526,8 +529,8 @@ export function Workshop({
                                     edit((b) => {
                                         b.facts[id].rumorVariant = v || undefined
                                     }),
-                                Object.keys(book.facts).filter(
-                                    (k) => k !== id && book.facts[k].topic === fact.topic,
+                                Object.keys(config.facts).filter(
+                                    (k) => k !== id && config.facts[k].topic === fact.topic,
                                 ),
                             )}
                             {field('Версия', fact.version, (v) =>
@@ -539,14 +542,14 @@ export function Workshop({
                     )}
                     <details>
                         <summary>Мероприятие и автономия</summary>
-                        {field('Название', book.title, (v) =>
+                        {field('Название', config.title, (v) =>
                             edit((b) => {
                                 b.title = v
                             }),
                         )}
                         {field(
                             'Игрок',
-                            book.player,
+                            config.player,
                             (v) =>
                                 edit((b) => {
                                     b.player = v
@@ -555,14 +558,14 @@ export function Workshop({
                         )}
                         {field(
                             'Вступление',
-                            book.opening,
+                            config.opening,
                             (v) =>
                                 edit((b) => {
                                     b.opening = v
                                 }),
-                            Object.keys(book.nodes),
+                            Object.keys(config.nodes),
                         )}
-                        {field('Финал', book.finale, (v) =>
+                        {field('Финал', config.finale, (v) =>
                             edit((b) => {
                                 b.finale = v
                             }),
@@ -570,7 +573,7 @@ export function Workshop({
                         {acts.map((k) => (
                             <fieldset key={k}>
                                 <legend>{k}</legend>
-                                {field('Минимальное доверие', book.socialWhen?.[k]?.trust ?? '', (v) =>
+                                {field('Минимальное доверие', config.socialWhen?.[k]?.trust ?? '', (v) =>
                                     edit((b) => {
                                         ;(b.socialWhen ??= {})[k] = {
                                             ...b.socialWhen?.[k],
@@ -578,7 +581,7 @@ export function Workshop({
                                         }
                                     }),
                                 )}
-                                {field(k + ' (пусто — выключено)', book.social[k] ?? '', (v) =>
+                                {field(k + ' (пусто — выключено)', config.social[k] ?? '', (v) =>
                                     edit((b) => {
                                         if (v) b.social[k] = Number(v)
                                         else delete b.social[k]

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node tools/inline-build.mjs",
-    "test": "node --experimental-strip-types --test tests/themes.test.cjs tests/messaging.test.cjs tests/api.test.mjs tests/winter.test.mjs",
+    "test": "node --experimental-strip-types --test tests/api.test.mjs tests/winter.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

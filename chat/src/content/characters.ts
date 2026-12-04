@@ -1,57 +1,89 @@
-import type { CharacterConfig } from '../engine/types.ts'
-import { paplinDialogue } from './dialogues/paplin.ts'
-import { playerDialogue } from './dialogues/player.ts'
-import { itdStatusDialogue } from './dialogues/itdStatus.ts'
-import { nowkieDialogue } from './dialogues/nowkie.ts'
-
-export interface CharacterAppearance {
-    avatar?: string
-    badges?: readonly { icon: string; label: string }[]
-    verified?: boolean
-}
-
-type ChatCharacterConfig = CharacterConfig & CharacterAppearance
+import type { CharacterProfile } from '../engine/models/character.ts'
 
 export const characters = {
     paplin: {
-        name: "паплин",
+        name: 'паплин',
         avatar: '🤡',
-        friendliness: 100,
+        contacts: ['itdStatus', 'player', 'vika'],
+        traits: {
+            curiosity: 55,
+            sociability: 55,
+            patience: 60,
+        },
         relations: {
             itdStatus: {
                 respect: 100,
             },
         },
-        contacts: ['itdStatus'], 
-        dialogues: paplinDialogue
+        knowledge: [],
+        memories: [],
+        voice: 'casual',
     },
     itdStatus: {
-        name: "ИТД STATUS | Новости и баги",
+        name: 'ИТД STATUS | Новости и баги',
         avatar: '👽',
-        badges: [{ icon: '📣', label: 'Новости ИТД' }],
+        contacts: ['nowkie', 'paplin', 'vika'],
+        traits: {
+            curiosity: 55,
+            sociability: 55,
+            patience: 60,
+        },
         relations: {
             paplin: {
-                respect: 80
+                respect: 80,
             },
             nowkie: {
-                respect: 0
-            }
+                respect: 0,
+            },
+            vika: {
+                trust: 30,
+                affinity: 35,
+            },
         },
-        contacts: ['nowkie'],
-        dialogues: itdStatusDialogue,
+        knowledge: ['verified'],
+        memories: [],
+        voice: 'formal',
     },
     nowkie: {
-        name: "Илья Новки",
+        name: 'Илья Новки',
         avatar: '🦎',
-        dialogues: nowkieDialogue,
+        contacts: ['itdStatus'],
+        traits: {
+            curiosity: 55,
+            sociability: 55,
+            patience: 60,
+        },
         relations: {},
+        knowledge: ['verified'],
+        memories: [],
+        voice: 'casual',
     },
     player: {
-        name: "Игрок",
+        name: 'Игрок',
         avatar: '🙂',
-        isPlayer: true,
         contacts: ['paplin'],
+        traits: {
+            curiosity: 55,
+            sociability: 55,
+            patience: 60,
+        },
         relations: {},
-        dialogues: playerDialogue
-    }
-} satisfies Record<string, ChatCharacterConfig>
+        knowledge: [],
+        memories: [],
+        voice: 'casual',
+    },
+    vika: {
+        name: 'Вика Вилка',
+        avatar: '🧌',
+        contacts: ['paplin', 'itdStatus'],
+        traits: {
+            curiosity: 75,
+            sociability: 78,
+            patience: 35,
+        },
+        relations: {},
+        knowledge: ['rumor'],
+        memories: [],
+        voice: 'warm',
+    },
+} satisfies Record<string, CharacterProfile>

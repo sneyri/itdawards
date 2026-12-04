@@ -1,86 +1,172 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { compileDialogues } from '../src/engine/dialogues/compile.ts'
 import { createEngine } from '../src/engine/index.ts'
-import { content } from '../src/content/index.ts'
+import { line } from '../src/engine/models/dialogue.ts'
+import { createCharacterProfile } from '../src/engine/models/character.ts'
+import { winterConfig } from '../src/content/winter.ts'
 
-test('публичный API воспроизводит вступление, ответ и выход на инициативы', () => {
-    const game = createEngine(content, { random: () => 0, timing: { enabled: false } })
-    game.start()
-    game.start()
-    assert.equal(game.getChat('paplin').messages.length, 1)
-    assert.equal(game.getChat('paplin').canIgnore, true)
-    assert.equal(game.getChat('paplin').choices[0].text, 'Привет! Да, только осматриваюсь.')
-    game.chooseReply('paplin', 0)
-    game.prepareChoices('paplin')
-    const chat = game.getChat('paplin')
-    assert.equal(chat.messages.at(-1).text, 'Тогда добро пожаловать! Если что, спрашивай.')
-    assert.equal(chat.canIgnore, false)
-    assert.ok(chat.choices.length)
-    assert.ok(game.getDebugState().events.some(event => event.type === 'read'))
-    const untouched = createEngine(content).getDebugState()
-    assert.equal(untouched.events.length, 0)
-    assert.equal(untouched.conversations.some(pair => pair.initiatives.some(item => item.used.length)), false)
-})
-
-test('действие передаёт контакт через API, а игнорирование не попадает в переписку', () => {
-    const game = createEngine({
-        characters: {
-            player: { name: 'Игрок', isPlayer: true, contacts: ['a'], dialogues: {
-                offer: { text: 'Держи', actions: { giveContact: 'b' }, replies: [{ text: 'Спасибо' }] }
-            } },
-            a: { name: 'А', contacts: ['b'], dialogues: { next: { text: 'Продолжим?' } } },
-            b: { name: 'Б' }
-        }
-    }, { timing: { enabled: false } })
-    game.sendDialogue('a', 'player', 'offer')
-    assert.deepEqual(game.getContacts().map(item => item.id), ['a', 'b'])
-    assert.deepEqual(game.getChat('a').messages[0].contact, { id: 'b', name: 'Б' })
-    game.ignore('a')
-    game.prepareChoices('a')
-    assert.equal(game.getChat('a').messages.length, 1)
-    assert.deepEqual(game.getChat('a').choices, [{ index: 0, text: 'Продолжим?' }])
-    assert.deepEqual(game.getDebugState().events.filter(event => event.type === 'ignore').map(event => event.sender), ['player'])
-})
-
-test('ошибка сценарной реплики указывает участников и ключ', () => {
-    assert.throws(() => createEngine({ ...content, opening: { ...content.opening, dialogue: 'missing' } }),
-        /paplin → player.*missing/)
-})
-
-test('персонажи передают свои контакты при выборе соответствующих ответов', () => {
-    const game = createEngine(content, { random: () => 0, timing: { enabled: false } })
-    game.sendDialogue('player', 'paplin', 'askStatus')
-    assert.ok(game.getContacts().some(contact => contact.id === 'itdStatus'))
-    assert.equal(game.getChat('paplin').messages.at(-1).contact?.id, 'itdStatus')
-    game.sendDialogue('player', 'itdStatus', 'askNowkie')
-    assert.ok(game.getContacts().some(contact => contact.id === 'nowkie'))
-    assert.equal(game.getChat('itdStatus').messages.at(-1).contact?.id, 'nowkie')
-    assert.equal(game.getDebugState().events.filter(event => event.type === 'action' && event.success).length, 2)
-})
-
-test('игрок проходит через контакты и общается с каждым персонажем без повторных инициатив', () => {
-    for (const random of [() => 0, () => 0.999]) {
-        const game = createEngine(content, { random, timing: { enabled: false } })
-        game.start()
-        game.chooseReply('paplin', 0)
-        for (const [id, goal] of [['paplin', 'itdStatus'], ['itdStatus', 'nowkie'], ['nowkie', null]]) {
-            const initiatives = new Set()
-            for (let step = 0; step < 60; step++) {
-                if (goal && game.getContacts().some(contact => contact.id === goal)) break
-                game.prepareChoices(id)
-                const chat = game.getChat(id)
-                if (!chat.choices.length) break
-                if (!chat.canIgnore) {
-                    for (const choice of chat.choices) assert.ok(!initiatives.has(choice.text), choice.text)
-                }
-                const contactChoice = chat.choices.find(choice => choice.text.includes('дать контакт'))
-                const choice = contactChoice ?? chat.choices[0]
-                if (!chat.canIgnore) initiatives.add(choice.text)
-                game.chooseReply(id, choice.index)
-            }
-            if (goal) assert.ok(game.getContacts().some(contact => contact.id === goal), goal)
-            else assert.ok(game.getChat(id).messages.some(message => message.sender === id))
-        }
-        assert.equal(game.getDebugState().events.filter(event => event.type === 'error').length, 0)
+function fixture() {
+    return {
+        title: 'Проверка движка',
+        player: 'player',
+        opening: 'opening',
+        finale: 'Конец',
+        people: {
+            player: { ...createCharacterProfile('Игрок'), contacts: ['paplin', 'vika'] },
+            paplin: { ...createCharacterProfile('Паплин'), contacts: ['nowkie'] },
+            vika: createCharacterProfile('Вика'),
+            nowkie: createCharacterProfile('Илья'),
+        },
+        nodes: {
+            opening: line('paplin', 'player', 'Привет!', { theme: 'Вступление', next: ['welcome'] }),
+            welcome: line('player', 'paplin', 'Привет, Паплин!', {
+                theme: 'Вступление',
+                next: ['thanks'],
+            }),
+            thanks: line('paplin', 'player', 'Рад знакомству.', { theme: 'Вступление' }),
+            askContact: line('player', 'paplin', 'Дашь контакт Ильи?', { root: true, next: ['give'] }),
+            give: line('paplin', 'player', 'Вот его контакт.', { effects: { contact: 'nowkie' } }),
+            sayToVika: line('player', 'vika', 'Как дела?', {
+                theme: 'Приветствие',
+                root: true,
+                next: ['vikaReply'],
+            }),
+            vikaReply: line('vika', 'player', 'Всё хорошо.', { theme: 'Приветствие' }),
+        },
+        facts: {},
+        toys: {},
+        social: {},
     }
+}
+
+const choose = (game, peer, id) => game.choose(peer, id, game.chat(peer)?.revision ?? 0)
+function advance(game) {
+    game.tick()
+    game.tick()
+}
+
+test('вступление проходит через чтение и набор, затем открывается инициатива', () => {
+    const game = createEngine(fixture())
+    assert.equal(game.history('paplin')[0].text, 'Привет!')
+    assert.ok(choose(game, 'paplin', 'welcome'))
+    assert.equal(game.chat('paplin').phase, 'read')
+    game.tick()
+    assert.equal(game.chat('paplin').phase, 'type')
+    game.tick()
+    assert.equal(game.history('paplin').at(-1).text, 'Рад знакомству.')
+    assert.deepEqual(
+        game.choices('paplin').map(({ id }) => id),
+        ['askContact'],
+    )
+})
+
+test('параллельные переписки сохраняют свои темы и состояние', () => {
+    const game = createEngine(fixture())
+    assert.ok(choose(game, 'paplin', 'welcome'))
+    assert.ok(choose(game, 'vika', 'sayToVika'))
+    advance(game)
+    assert.equal(game.chat('paplin').theme, 'Вступление')
+    assert.equal(game.chat('vika').theme, 'Приветствие')
+    assert.equal(game.history('paplin').at(-1).sender, 'paplin')
+    assert.equal(game.history('vika').at(-1).sender, 'vika')
+})
+
+test('контакт появляется после ответа, использованная инициатива исчезает', () => {
+    const game = createEngine(fixture())
+    game.ignore('paplin')
+    assert.equal(game.history('paplin').length, 1)
+    assert.equal(game.state.actors.paplin.memory.at(-1).kind, 'пропуск')
+    assert.ok(choose(game, 'paplin', 'askContact'))
+    assert.ok(!game.state.actors.player.contacts.includes('nowkie'))
+    advance(game)
+    assert.equal(game.history('paplin').at(-1).contact.id, 'nowkie')
+    assert.ok(game.state.actors.player.contacts.includes('nowkie'))
+    assert.equal(choose(game, 'paplin', 'askContact'), false)
+    assert.equal(choose(game, 'vika', 'askContact'), false)
+})
+
+test('доверие проверяется в указанном направлении', () => {
+    const book = fixture()
+    book.nodes.welcome.when = { relationshipOf: 'recipient', trust: 60 }
+    book.people.player.relations.paplin = { trust: 100 }
+    const game = createEngine(book)
+    assert.equal(game.reason('welcome'), 'Отношения')
+    assert.equal(choose(game, 'paplin', 'welcome'), false)
+    book.people.paplin.relations.player = { trust: 60 }
+    assert.ok(choose(createEngine(book), 'paplin', 'welcome'))
+})
+
+test('изменение порядка узлов совместимо с сохранением, изменение текста требует новой редакции', () => {
+    const book = winterConfig()
+    const game = createEngine(book, { seed: 42, start: 0 })
+    assert.ok(choose(game, 'paplin', 'yes'))
+    game.tick()
+    const saved = game.save()
+    const reordered = { ...book, nodes: Object.fromEntries(Object.entries(book.nodes).reverse()) }
+    const loaded = createEngine(reordered, { saved })
+    advance(game)
+    advance(loaded)
+    assert.deepEqual(loaded.state, game.state)
+    book.nodes.opening.text += '!'
+    assert.throws(() => createEngine(book, { saved }), /другой редакции/)
+})
+
+test('перенесённые авторские реплики достигаются через ключи узлов', () => {
+    const book = winterConfig()
+    book.opening = 'player.intro'
+    const game = createEngine(book)
+    const reply = game.choices('paplin').find((option) => option.id === 'player.intro.0')
+    assert.equal(reply.text, 'Привет! Да, только осматриваюсь.')
+    assert.ok(choose(game, 'paplin', reply.id))
+    advance(game)
+    assert.equal(game.history('paplin').at(-1).text, 'Тогда добро пожаловать! Если что, спрашивай.')
+})
+
+test('одну входящую реплику могут начать игрок и NPC, вложенные ответы меняют роли', () => {
+    const config = fixture()
+    config.people.paplin.contacts = ['vika']
+    config.people.player.contacts.push('nowkie')
+    const catalogs = {
+        vika: {
+            hello: { text: 'Как у тебя дела?', replies: [{ text: 'Всё хорошо.' }] },
+        },
+    }
+    Object.assign(config.nodes, compileDialogues(catalogs, 'player', Object.keys(config.people)))
+    const game = createEngine(config)
+    assert.ok(choose(game, 'vika', 'vika.hello'))
+    advance(game)
+    assert.equal(game.history('vika').at(-1).sender, 'vika')
+    for (let i = 0; i < 35; i++) game.tick()
+    const npcChat = Object.values(game.state.logs).find(
+        (rows) => rows[0]?.sender === 'paplin' && rows[0]?.target === 'vika',
+    )
+    assert.deepEqual(
+        npcChat.map(({ sender, target, text }) => [sender, target, text]),
+        [
+            ['paplin', 'vika', 'Как у тебя дела?'],
+            ['vika', 'paplin', 'Всё хорошо.'],
+        ],
+    )
+})
+
+test('NPC сам использует адресованный игроку диалог с указанным отправителем', () => {
+    const config = fixture()
+    config.people.vika.contacts = ['player']
+    Object.assign(
+        config.nodes,
+        compileDialogues(
+            {
+                player: {
+                    ping: { from: 'vika', text: 'Привет!', replies: [{ text: 'Привет, Вика!' }] },
+                },
+            },
+            'player',
+            Object.keys(config.people),
+        ),
+    )
+    const game = createEngine(config)
+    for (let i = 0; i < 5; i++) game.tick()
+    assert.equal(game.history('vika')[0].sender, 'vika')
+    assert.ok(choose(game, 'vika', 'ping.0'))
 })

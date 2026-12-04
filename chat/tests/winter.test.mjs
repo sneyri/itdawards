@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { winterBook } from '../src/content/winter.ts'
-import { inspect } from '../src/novel/validate.ts'
-import { session } from '../src/novel/session.ts'
-const book = winterBook()
+import { winterConfig } from '../src/content/winter.ts'
+import { inspect } from '../src/engine/validate.ts'
+import { createEngine } from '../src/engine/index.ts'
+const book = winterConfig()
 test('a change of subject pauses and restores the pending authored conversation across a save', () => {
-    const g = session(book, 42, undefined, 0)
+    const g = createEngine(book, { seed: 42, start: 0 })
     const options = g.choices('paplin')
     assert.ok(options.some((choice) => choice.id === 'yes'))
     const interruption = options.find((choice) => choice.id.startsWith('social/'))
     assert.ok(interruption)
     assert.ok(g.choose('paplin', interruption.id, g.chat('paplin').revision))
-    const restored = session(book, 1, g.save())
+    const restored = createEngine(book, { saved: g.save() })
     restored.tick()
     restored.tick()
     assert.ok(restored.choices('paplin').some((choice) => choice.id === 'yes'))
@@ -22,7 +22,7 @@ test('three visible choices include a different topic, and pagination retains al
     cfg.nodes.opening.next.push('extra1', 'extra2')
     cfg.nodes.extra1 = { ...cfg.nodes.yes, text: 'Ещё ответ 1' }
     cfg.nodes.extra2 = { ...cfg.nodes.yes, text: 'Ещё ответ 2' }
-    const g = session(cfg, 1, undefined, 0)
+    const g = createEngine(cfg, { seed: 1, start: 0 })
     const first = g.choices('paplin')
     assert.equal(first.length, 3)
     assert.ok(first.some((choice) => !cfg.nodes.opening.next.includes(choice.id)))
@@ -42,20 +42,20 @@ test('winter book validates, dangling links and missing awards fail', () => {
     assert.ok(inspect(orphan).some((i) => i.level === 'error'))
 })
 test('intro is private; pending turns survive reload and stale tokens expire', () => {
-    const g = session(book, 42, undefined, 0)
+    const g = createEngine(book, { seed: 42, start: 0 })
     assert.equal(g.state.actors.player.beliefs['эфир'], undefined)
     assert.equal(g.choose('nowkie', 'opening', 0), false)
     const old = g.chat('paplin').revision
     assert.ok(g.choose('paplin', 'yes', old))
     g.tick()
     assert.equal(g.choose('paplin', 'grumble', old), false)
-    const h = session(book, 1, g.save())
+    const h = createEngine(book, { saved: g.save() })
     g.tick()
     h.tick()
     assert.deepEqual(g.state, h.state)
 })
 test('idle world talks and shares evidence; bounded rate and recoverable conflicts', () => {
-    const g = session(book, 4, undefined, 0)
+    const g = createEngine(book, { seed: 4, start: 0 })
     for (let t = 0; t < 1200; t++) g.tick()
     const npc = Object.values(g.state.logs)
         .flat()
@@ -80,7 +80,7 @@ test('300 complete campaigns with skips, reloads, alternate routes and hostile c
     for (let seed = 1; seed <= 300; seed++) {
         const cfg = structuredClone(book)
         cfg.people.vika.relations.player = { trust: seed % 2 ? 30 : 75, affinity: 50 }
-        let g = session(cfg, seed, undefined, 0),
+        let g = createEngine(cfg, { seed: seed, start: 0 }),
             turn = 0,
             skips = 0
         let rand = seed
@@ -89,7 +89,7 @@ test('300 complete campaigns with skips, reloads, alternate routes and hostile c
             return rand / 4294967296
         }
         for (; turn < 600 && g.state.placed.length < 3; turn++) {
-            if (turn === 12) g = session(cfg, 0, g.save())
+            if (turn === 12) g = createEngine(cfg, { saved: g.save() })
             g.tick()
             if (turn % 3 === 0) continue
             const options = g.state.actors.player.contacts.flatMap((peer) =>
@@ -129,6 +129,7 @@ test('300 complete campaigns with skips, reloads, alternate routes and hostile c
 test('automatic cyclic scene concludes without replaying the same node', () => {
     const cfg = structuredClone(book)
     cfg.social = {}
+    cfg.nodes = {}
     cfg.nodes.a = {
         from: 'paplin',
         to: 'vika',
@@ -143,7 +144,7 @@ test('automatic cyclic scene concludes without replaying the same node', () => {
     cfg.nodes.b = { ...cfg.nodes.a, from: 'vika', to: 'paplin', text: 'Два', next: ['a'] }
     cfg.opening = 'a'
     assert.ok(inspect(cfg).some((e) => e.message.includes('цикл')))
-    const g = session(cfg, 1, undefined, 0)
+    const g = createEngine(cfg, { seed: 1, start: 0 })
     for (let i = 0; i < 40; i++) g.tick()
     assert.equal(Object.values(g.state.logs).flat().length, 2)
     assert.ok(g.state.events.some((e) => e.includes('цикл')))
@@ -153,7 +154,7 @@ test('missing contact is excluded before sending; pending social claims expire w
     cfg.people.paplin.contacts = cfg.people.paplin.contacts.filter((p) => p !== 'vika')
     cfg.people.vika.knowledge = ['rumor']
     cfg.facts.rumor.expiresAt = 1
-    const g = session(cfg, 1, undefined, 0)
+    const g = createEngine(cfg, { seed: 1, start: 0 })
     assert.equal(g.reason('vikaCard'), 'Контакт недоступен')
     assert.ok(g.reason('vikaContact'))
     g.tick()

@@ -1,15 +1,15 @@
 import { performance } from 'node:perf_hooks'
-import { winterBook } from '../src/content/winter.ts'
-import { person } from '../src/novel/model.ts'
-import { session } from '../src/novel/session.ts'
+import { winterConfig } from '../src/content/winter.ts'
+import { createCharacterProfile } from '../src/engine/models/character.ts'
+import { createEngine } from '../src/engine/index.ts'
 function median(samples) {
     return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)]
 }
 for (const count of [5, 25, 100]) {
-    const b = winterBook()
+    const b = winterConfig()
     for (let i = 5; i < count; i++) {
         const id = 'guest' + i
-        b.people[id] = { ...person('Гость ' + i), contacts: [i === 5 ? 'paplin' : 'guest' + (i - 1)] }
+        b.people[id] = { ...createCharacterProfile('Гость ' + i), contacts: [i === 5 ? 'paplin' : 'guest' + (i - 1)] }
     }
     const start = [],
         ticks = [],
@@ -18,7 +18,7 @@ for (const count of [5, 25, 100]) {
     let messages = 0
     for (let n = 0; n < 8; n++) {
         let t = performance.now()
-        const g = session(b, 17, undefined, 0)
+        const g = createEngine(b, { seed: 17, start: 0 })
         const init = performance.now() - t
         t = performance.now()
         for (let i = 0; i < 600; i++) g.tick()

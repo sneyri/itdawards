@@ -1,38 +1,13 @@
 import { useEffect, useState } from 'react'
-import { winterBook } from '../content/winter.ts'
-import { inspect } from '../novel/validate.ts'
-import { session } from '../novel/session.ts'
-import type { Book } from '../novel/model.ts'
+import { editionKey, load, progressKey } from './progress.ts'
+import { createEngine } from '../engine/index.ts'
+import type { GameConfig } from '../engine/models/game-config.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
 import artwork from './artwork.json'
 import { Workshop } from './Workshop.tsx'
-const editionKey = 'itd.winter.edition.1'
-function progressKey(book: Book) {
-    let hash = 2166136261
-    for (const char of JSON.stringify(book)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
-    return 'itd.winter.progress.' + (hash >>> 0)
-}
-function load() {
-    let book = winterBook()
-    try {
-        const custom = localStorage.getItem(editionKey)
-        if (custom) {
-            const parsed = JSON.parse(custom)
-            if (inspect(parsed).some((i) => i.level === 'error')) throw Error()
-            book = parsed
-        }
-        return {
-            book,
-            game: session(book, Date.now(), localStorage.getItem(progressKey(book)) ?? undefined),
-            warning: '',
-        }
-    } catch {
-        return { book, game: session(book, Date.now()), warning: 'Не удалось восстановить прошлую сессию.' }
-    }
-}
 export function WinterApp() {
     const [world, changeWorld] = useState(load),
-        { game, book } = world,
+        { game, config } = world,
         s = game.state
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug' | 'editor'>('game')
@@ -49,7 +24,7 @@ export function WinterApp() {
         function save() {
             if (!testing)
                 try {
-                    localStorage.setItem(progressKey(book), game.save())
+                    localStorage.setItem(progressKey(config), game.save())
                 } catch {
                     setNotice('Память браузера заполнена или недоступна. Прогресс только в этой вкладке.')
                 }
@@ -74,8 +49,8 @@ export function WinterApp() {
         search('')
         toggleSearch(false)
     }
-    const P = book.player,
-        full = Object.keys(book.toys).length
+    const P = config.player,
+        full = Object.keys(config.toys).length
     const ids = [
         ...new Set([
             ...s.actors[P].contacts,
@@ -86,7 +61,7 @@ export function WinterApp() {
         const history = game.history(id),
             preview = history.at(-1)
         return {
-            contact: { id, name: book.people[id].name },
+            contact: { id, name: config.people[id].name },
             preview,
             ownPreview: preview?.sender === P,
             typing: game.chat(id)?.phase === 'type',
@@ -101,7 +76,7 @@ export function WinterApp() {
         revision = pair?.revision ?? 0
     const chat = peer
         ? {
-              contact: { id: peer, name: book.people[peer].name },
+              contact: { id: peer, name: config.people[peer].name },
               theme: pair?.theme,
               waiting: !!pair && pair.phase !== 'idle',
               typing: pair?.phase === 'type',
@@ -114,11 +89,11 @@ export function WinterApp() {
     useEffect(() => {
         if (panel === 'game' && peer && last) mark((prev) => ({ ...prev, [peer]: last }))
     }, [peer, last, panel])
-    function preview(b: Book, opening?: string) {
+    function preview(b: GameConfig, opening?: string) {
         const copy = structuredClone(b)
         if (opening) copy.opening = opening
         if (!testing) keepNormal(world)
-        const trial = session(copy, 1)
+        const trial = createEngine(copy)
         setNotice(
             trial.state.seq
                 ? ''
@@ -126,13 +101,13 @@ export function WinterApp() {
                       trial.reason(copy.opening) +
                       '. Его можно настроить в карточке персонажа.',
         )
-        changeWorld({ book: copy, game: trial, warning: '' })
+        changeWorld({ config: copy, game: trial, warning: '' })
         test(true)
         const n = copy.nodes[copy.opening]
         openChat(n.from === copy.player ? n.to : n.to === copy.player ? n.from : null)
     }
     return (
-        <AppearanceContext.Provider value={book.people}>
+        <AppearanceContext.Provider value={config.people}>
             <div hidden={panel !== 'editor'}>
                 {(panel === 'editor' || testing) && (
                     <Workshop
@@ -165,7 +140,7 @@ export function WinterApp() {
             {panel !== 'editor' && (
                 <div className="winter-shell">
                     <nav className="event-bar">
-                        <strong>✦ {book.title}</strong>
+                        <strong>✦ {config.title}</strong>
                         <button onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
                             Ёлка · {s.placed.length}/{full}
                         </button>
@@ -179,7 +154,7 @@ export function WinterApp() {
                             🎄 В коллекции ·{' '}
                             {s.collected
                                 .filter((id) => !s.placed.includes(id))
-                                .map((id) => book.toys[id].name)
+                                .map((id) => config.toys[id].name)
                                 .join(', ')}
                             . Украсить ёлку →
                         </button>
@@ -262,7 +237,7 @@ export function WinterApp() {
                                     <h2>Полночная почта</h2>
                                     <p>
                                         Откройте сообщение от{' '}
-                                        {book.people[book.nodes[book.opening].from].name}.
+                                        {config.people[config.nodes[config.opening].from].name}.
                                     </p>
                                     <small>Персонажи и их истории вымышлены.</small>
                                 </section>
@@ -278,17 +253,17 @@ export function WinterApp() {
                                 <div className="branches" />
                                 <div className="decorations">
                                     {s.placed.map((k) => (
-                                        <i key={k} title={book.toys[k].name}>
-                                            {book.toys[k].icon}
+                                        <i key={k} title={config.toys[k].name}>
+                                            {config.toys[k].icon}
                                         </i>
                                     ))}
                                 </div>
                             </div>
-                            {full > 0 && s.placed.length === full && <blockquote>{book.finale}</blockquote>}
+                            {full > 0 && s.placed.length === full && <blockquote>{config.finale}</blockquote>}
                             <h2>
                                 Коллекция · {s.collected.length}/{full}
                             </h2>
-                            {Object.entries(book.toys).map(([id, t]) => (
+                            {Object.entries(config.toys).map(([id, t]) => (
                                 <section className="ornament" key={id}>
                                     <b>{t.icon}</b>
                                     <div>
@@ -296,7 +271,7 @@ export function WinterApp() {
                                         <p>
                                             {s.collected.includes(id)
                                                 ? t.description
-                                                : 'У персонажа ' + book.people[t.owner].name}
+                                                : 'У персонажа ' + config.people[t.owner].name}
                                         </p>
                                     </div>
                                     {s.placed.includes(id) ? (
@@ -326,11 +301,11 @@ export function WinterApp() {
                             {Object.entries(s.actors).map(([id, a]) => (
                                 <details key={id}>
                                     <summary>
-                                        {book.people[id].name} · {a.goal}
+                                        {config.people[id].name} · {a.goal}
                                     </summary>
                                     <p>{a.reason}</p>
                                     <pre>
-                                        {JSON.stringify({ характер: book.people[id].traits, ...a }, null, 2)}
+                                        {JSON.stringify({ характер: config.people[id].traits, ...a }, null, 2)}
                                     </pre>
                                 </details>
                             ))}
@@ -351,7 +326,7 @@ export function WinterApp() {
                             </details>
                             <details>
                                 <summary>Доступность сюжетных реплик</summary>
-                                {Object.keys(book.nodes).map((k) => (
+                                {Object.keys(config.nodes).map((k) => (
                                     <p key={k}>
                                         {k} · {game.reason(k) || 'условия выполнены'}
                                     </p>

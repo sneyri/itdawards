@@ -1,4 +1,4 @@
-import type { Contact, HistoryMessage } from '../engine/types.ts'
+import type { Contact, HistoryMessage } from '../engine/models/message.ts'
 
 export type ChatContact = Contact & { presence?: 'online' | 'offline' }
 export type ChatMessage = HistoryMessage & {

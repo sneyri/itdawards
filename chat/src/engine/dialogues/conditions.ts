@@ -1,8 +1,14 @@
-import { bound } from './model.ts'
-import type { Book, Line } from './model.ts'
-import type { State } from './session.ts'
+import { bound } from '../models/character.ts'
+import type { DialogueLine } from '../models/dialogue.ts'
+import type { GameConfig } from '../models/game-config.ts'
+import type { GameState } from '../state/game-state.ts'
 
-export function unavailable(book: Book, s: State, n: Line, previous?: Line): string {
+export function unavailable(
+    config: GameConfig,
+    s: GameState,
+    n: DialogueLine,
+    previous?: DialogueLine,
+): string {
     const me = s.actors[n.from],
         target = s.actors[n.to],
         w = n.when,
@@ -41,13 +47,18 @@ export function unavailable(book: Book, s: State, n: Line, previous?: Line): str
             e.contact === n.to)
     )
         return 'Контакт недоступен'
-    if (e.toy && (book.toys[e.toy].owner !== n.from || n.to !== book.player || s.collected.includes(e.toy)))
+    if (
+        e.toy &&
+        (config.toys[e.toy].owner !== n.from || n.to !== config.player || s.collected.includes(e.toy))
+    )
         return 'Награда недоступна'
     if (
         e.fact &&
         previous?.effects.fact !== e.fact &&
         !Object.values(me.beliefs).some(
-            (b) => b.fact === e.fact || (b.source !== n.from && book.facts[b.fact].rumorVariant === e.fact),
+            (b) =>
+                b.fact === e.fact ||
+                (b.source !== n.from && config.facts[b.fact].rumorVariant === e.fact),
         )
     )
         return 'Источник не знает факта'
