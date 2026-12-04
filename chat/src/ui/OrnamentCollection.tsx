@@ -1,4 +1,5 @@
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts';
+import { OrnamentArtwork } from './OrnamentArtwork';
 import { LightDrawing } from './LightDrawing';
 
 const illustratedOrnaments = new Set(['bell', 'snow', 'star']);
@@ -36,7 +37,9 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
                             data-id={id}
                             data-state={hung ? 'placed' : owned ? 'collected' : 'locked'}
                         >
-                            {illustratedOrnaments.has(id) ? (
+                            {owned ? (
+                                <OrnamentArtwork id={id} />
+                            ) : illustratedOrnaments.has(id) ? (
                                 <LightDrawing kind="ornament" id={id} lit={owned || hung} />
                             ) : (
                                 <span className="ornament-illustration ornament-custom-icon" aria-hidden="true">
@@ -53,8 +56,8 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
                                 <span className="ornament-status">На ёлке</span>
                             ) : (
                                 owned && (
-                                    <button className="ornament-action" onClick={() => onPlace(id)}>
-                                        Повесить
+                                    <button className="ornament-action light-control" onClick={() => onPlace(id)}>
+                                        Повесить <i aria-hidden="true" />
                                     </button>
                                 )
                             )}

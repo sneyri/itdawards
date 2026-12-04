@@ -1,10 +1,11 @@
 import { LightDrawing } from './LightDrawing'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
 import artwork from './artwork.json'
 import { ParticleStage } from './particles/ParticleStage'
 import { OrnamentCollection } from './OrnamentCollection'
+import { OrnamentReward } from './OrnamentReward'
 import { WorldObservation } from './WorldObservation'
 export function WinterApp() {
     const [world] = useState(load),
@@ -17,7 +18,30 @@ export function WinterApp() {
         [searching, toggleSearch] = useState(false),
         [notice, setNotice] = useState(world.warning)
     const [seen, mark] = useState<Record<string, number>>({})
-    const redraw = () => refresh((v) => v + 1)
+    const knownOrnaments = useRef(new Set(progress.collected))
+    const [freshOrnament, setFreshOrnament] = useState<string | null>(null)
+    const pendingOrnaments = progress.collected.filter(id => !progress.placed.includes(id))
+    const latestOrnament = pendingOrnaments.at(-1)
+
+    function redraw() {
+        const received = progress.collected.filter(id => !knownOrnaments.current.has(id))
+        for (const id of received) {
+            knownOrnaments.current.add(id)
+        }
+        if (received.length > 0) {
+            setFreshOrnament(received[received.length - 1])
+        }
+        refresh(value => value + 1)
+    }
+    useEffect(() => {
+        if (!freshOrnament) return
+        if (panel !== 'game') {
+            setFreshOrnament(null)
+            return
+        }
+        const timer = window.setTimeout(() => setFreshOrnament(null), 1750)
+        return () => window.clearTimeout(timer)
+    }, [freshOrnament, panel])
     useEffect(() => {
         function save() {
             try {
@@ -99,15 +123,16 @@ export function WinterApp() {
                         <span>Ёлка</span>
                     </button>
                 </nav>
-                {panel === 'game' && progress.collected.length > progress.placed.length && (
-                    <button className="reward-notice" onClick={() => panelTo('tree')}>
-                        В коллекции ·{' '}
-                        {progress.collected
-                            .filter((id) => !progress.placed.includes(id))
-                            .map((id) => config.toys[id].name)
-                            .join(', ')}
-                        . Украсить ёлку →
-                    </button>
+                {panel === 'game' && latestOrnament && (
+                    <OrnamentReward
+                        id={latestOrnament}
+                        name={config.toys[latestOrnament].name}
+                        fresh={latestOrnament === freshOrnament}
+                        onOpen={() => {
+                            setFreshOrnament(null)
+                            panelTo('tree')
+                        }}
+                    />
                 )}
                 {notice && <output role="status">{notice}</output>}
                 {(panel === 'game' || panel === 'tree') && (

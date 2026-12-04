@@ -5,7 +5,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
         headless: true,
     })
     try {
-        const page = await browser.newPage({ viewport: { width: 1200, height: 860 } })
+        const reducedMotion = process.env.REDUCED_MOTION === '1'
+        const page = await browser.newPage({
+            viewport: reducedMotion ? { width: 390, height: 844 } : { width: 1200, height: 860 },
+            reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+        })
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.clock.install()
@@ -24,7 +28,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
             await button(t).click()
             await page.clock.runFor(2100)
         }
-        await page.locator('.contact .character-name-text').filter({ hasText: 'паплин' }).click()
+        const openPeer = async (name) => {
+            const back = button('К списку чатов')
+            if (await back.isVisible()) {
+                await back.click()
+            }
+            await page.locator('.contact .character-name-text').filter({ hasText: name }).click()
+        }
+        await openPeer('паплин')
         await page.screenshot({ path: require('node:os').tmpdir() + '/itd-restored-chat.png' })
         assert.equal(await canvas.count(), 0)
         const litPixels = () => canvas.evaluate((element) => {
@@ -40,7 +51,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
             await page.clock.runFor(180)
             const early = await litPixels()
             await page.clock.runFor(1650)
-            assert.ok(await litPixels() > early * 3 + 500, 'Ёлка постепенно появляется при каждом открытии')
+            if (reducedMotion) {
+                assert.equal(await litPixels(), early)
+            } else {
+                assert.ok(await litPixels() > early * 3 + 500, 'Ёлка постепенно появляется при каждом открытии')
+            }
             await button('К перепискам').click()
             assert.equal(await canvas.count(), 0)
             await button('Беру дежурство. С кого начать?').waitFor()
@@ -49,21 +64,36 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
         await pick('Проверим праздничный микрофон?')
         await pick('Дзынь. Проверка связи, приём!')
         await pick('Познакомишь с декоратором?')
-        await page.locator('.contact .character-name-text').filter({ hasText: 'Вика Вилка' }).click()
+        await openPeer('Вика Вилка')
         await pick('Помочь со снежинкой?')
         await pick('Оставь. У такой точно есть автор.')
-        await page.locator('.contact .character-name-text').filter({ hasText: 'паплин' }).click()
+        await openPeer('паплин')
         await pick('Где редакция эфира?')
-        await page.locator('.contact .character-name-text').filter({ hasText: 'ИТД STATUS' }).click()
+        await openPeer('ИТД STATUS')
         await pick('Вычитаем титры праздничного эфира?')
         await pick('Сразу ставь отмену!')
-        await pick('Сверил. Эфир пройдёт в чате.')
+        await button('Сверил. Эфир пройдёт в чате.').click()
+        const reward = page.locator('.reward-art[data-fresh="true"]')
+        for (let step = 0; step < 35 && !(await reward.count()); step++) {
+            await page.clock.runFor(120)
+        }
+        await reward.waitFor()
+        const visual = reward.locator('canvas')
+        assert.equal(await visual.evaluate(element => getComputedStyle(element).animationName),
+            reducedMotion ? 'none' : 'reward-reveal')
+        await page.getByText('Звезда эфира', { exact: true }).first().waitFor()
+        await page.waitForTimeout(390)
+        await page.screenshot({ path: require('node:os').tmpdir() + (reducedMotion ? '/itd-ornament-reward-mobile.png' : '/itd-ornament-reward.png') })
+        await page.clock.runFor(5500)
+        await page.reload()
+        assert.equal(await reward.count(), 0, 'Сохранённая награда не проигрывается повторно')
+        await page.getByText('Получено украшение', { exact: true }).waitFor()
         await gallery.click()
         await page.getByText('Собрано 3 из 3', { exact: true }).waitFor()
         for (let i = 0; i < 3; i++) await button('Повесить').first().click()
         console.log('Final', await page.locator('blockquote').innerText())
         await page.clock.runFor(1600)
-        await page.screenshot({ path: require('node:os').tmpdir() + '/itd-winter-tree.png', animations: 'disabled' })
+        if (!reducedMotion) await page.screenshot({ path: require('node:os').tmpdir() + '/itd-winter-tree.png', animations: 'disabled' })
         await page.clock.runFor(5200)
         await page.reload()
         await gallery.click()
