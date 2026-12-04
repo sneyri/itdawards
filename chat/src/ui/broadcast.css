@@ -70,26 +70,6 @@
     74% { opacity: .7; }
     100% { opacity: 0; transform: translateX(228%); }
 }
-.tree-button-lights {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 74px;
-    gap: 5px;
-    padding-left: 9px;
-    border-left: 1px solid #edd3aa38;
-}
-.tree-button-lights:empty { display: none; }
-.tree-button-lights i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #8d795c6b;
-    transition: background-color .25s, box-shadow .25s;
-}
-.tree-button-lights i[data-lit='true'] {
-    background: #ffe2a8;
-    box-shadow: 0 0 7px #ffbb647e;
-}
 .light-drawing { display: block; flex: none; }
 .light-drawing[hidden] { display: none; }
 .light-drawing-tree { width: 31px; height: 31px; filter: drop-shadow(0 0 3px #f8bf6470); }
@@ -203,7 +183,21 @@
 .world-observation :focus-visible {
     outline-color: #36675e;
 }
-.collection-header { margin: 1px 0 11px; }
+.collection-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 8px;
+    margin: 1px 0 11px;
+}
+.collection-header h1 { flex: 1 1 155px; min-width: 0; }
+.collection-progress {
+    color: #d8cbb7;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
 .collection-header h1,
 .world-header h1 {
     font-size: clamp(25px, 3vw, 34px);

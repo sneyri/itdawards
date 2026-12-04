@@ -21,6 +21,9 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
             </button>
             <header className="collection-header">
                 <h1><LightDrawing kind="title" label="Украшения" /></h1>
+                {ornaments.length > 0 && (
+                    <p className="collection-progress">Собрано {collected.length} из {ornaments.length}</p>
+                )}
             </header>
             <ul className="ornament-list">
                 {ornaments.map(([id, toy]) => {

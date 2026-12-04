@@ -46,8 +46,7 @@ export function WinterApp() {
         search('')
         toggleSearch(false)
     }
-    const P = config.player,
-        full = Object.keys(config.toys).length
+    const P = config.player
     const ids = [
         ...new Set([
             ...s.actors[P].contacts,
@@ -94,16 +93,10 @@ export function WinterApp() {
                     <button
                         className="tree-button light-control"
                         aria-current={panel === 'tree' ? 'page' : undefined}
-                        aria-label={`Ёлка, собрано ${progress.collected.length} из ${full}`}
                         onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}
                     >
                         <LightDrawing kind="tree" />
                         <span>Ёлка</span>
-                        <span className="tree-button-lights" aria-hidden="true">
-                            {Object.keys(config.toys).map((id, index) => (
-                                <i key={id} data-lit={index < progress.collected.length} />
-                            ))}
-                        </span>
                     </button>
                 </nav>
                 {panel === 'game' && progress.collected.length > progress.placed.length && (
