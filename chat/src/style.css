@@ -122,20 +122,6 @@ h1, h2, p { margin: 0; }
 .empty h2 { font-size: 22px; letter-spacing: -.025em; }
 .empty p { font-size: 14px; color: var(--muted); }
 .thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; isolation: isolate; }
-.wallpaper-definition, .thread > [aria-hidden="true"] { position: absolute; width: 0; height: 0; overflow: hidden; }
-.thread::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    mask: url(#chat-pattern-mask);
-    background: radial-gradient(circle farthest-side at top left, #c94fb0, transparent),
-        radial-gradient(circle farthest-side at top right, #e2683a, transparent),
-        radial-gradient(circle farthest-side at bottom left, #7b4be0, transparent),
-        radial-gradient(circle farthest-side at bottom right, #3e76d6, transparent), #7b4be0;
-    opacity: .2;
-}
 .person-copy, .thread-search, .thread-actions button, .thread-header .back {
     border: 0;
     background: var(--surface);

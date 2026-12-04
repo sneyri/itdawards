@@ -103,6 +103,7 @@ export function WinterApp() {
                 {notice && <output role="status">{notice}</output>}
                 {(panel === 'game' || panel === 'tree') && (
                     <main inert={panel !== 'game'} id="messenger" className="messenger" data-open={!!chat}>
+                        <span className="wallpaper-definition" aria-hidden="true" dangerouslySetInnerHTML={{ __html: artwork.wallpaper }} />
                         <Sidebar
                             contacts={contacts}
                             selected={peer}
@@ -112,7 +113,6 @@ export function WinterApp() {
                         />
                         {chat && peer ? (
                             <section className="thread" key={peer}>
-                                <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: artwork.wallpaper }} />
                                 <ChatHeader
                                     chat={chat}
                                     onBack={() => openChat(null)}

@@ -1,0 +1,65 @@
+/* Свет ложится поперёк переписки, а рисунок проявляется на его краях. */
+.messenger {
+    --messenger-ink: #141825;
+    --messenger-light: #455871;
+    --messenger-warm: #6a4150;
+    --panel: #252638;
+    --surface: #2b2d3e;
+    background: var(--messenger-ink);
+}
+
+.wallpaper-definition {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.messenger .sidebar {
+    background: linear-gradient(154deg, #242638, #191b27 73%);
+}
+
+.messenger :is(.thread, .empty) {
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 99% 4%, #182738 0%, transparent 57%),
+        radial-gradient(ellipse 72% 51% at 78% 39%, #4257739c, transparent),
+        radial-gradient(ellipse 60% 72% at 4% 78%, #754a5d7d, transparent),
+        linear-gradient(139deg, #171c2b 16%, #282839 51%, #171a28 84%);
+}
+
+.messenger :is(.thread, .empty)::before,
+.messenger :is(.thread, .empty)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+}
+
+.messenger :is(.thread, .empty)::before {
+    mask: url(#chat-pattern-mask);
+    background:
+        radial-gradient(ellipse 65% 65% at 96% 14%, var(--messenger-light), transparent 90%),
+        radial-gradient(ellipse 58% 54% at 4% 84%, var(--messenger-warm), transparent 88%);
+    opacity: .5;
+}
+
+.messenger :is(.thread, .empty)::after {
+    background: linear-gradient(180deg, #11152244, transparent 28%, transparent 67%, #1316239c);
+}
+
+.messenger .thread-header::before {
+    background: linear-gradient(#131827da 35%, #18203376);
+}
+
+@media (max-width: 660px) {
+    .messenger .thread {
+        background:
+            radial-gradient(ellipse 90% 39% at 100% 31%, #40536b7a, transparent),
+            radial-gradient(ellipse at 0% 78%, #754a5d6e, transparent 65%),
+            linear-gradient(152deg, #171c2b, #272739 61%, #151825);
+    }
+}
