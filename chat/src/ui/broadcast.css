@@ -78,11 +78,10 @@
     max-height: calc(100dvh - 130px);
     padding: 12px 24px 22px;
     overflow: auto;
-    --collection-ink: #e6dfcf;
-    --collection-muted: #c3c2bc;
+    --collection-ink: #eee4d4;
+    --collection-muted: #beb6a9;
     color: var(--collection-ink);
     font-family: 'Segoe UI', system-ui, sans-serif;
-    text-shadow: 0 1px 3px #080a10;
     transform: translateY(-46%);
     animation: collection-reveal .58s .34s both;
 }
@@ -139,12 +138,29 @@
 .ornament-entry[data-state='locked'] .ornament-custom-icon { opacity: .58; }
 .reward-copy { font-family: var(--event-font); }
 .ornament-copy { overflow-wrap: anywhere; }
-.ornament-copy strong { font-size: 15px; font-weight: 550; }
+.ornament-copy strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.25;
+}
 .ornament-copy p {
     color: var(--collection-muted);
     font-size: 13px;
-    line-height: 1.45;
-    margin-top: 3px;
+    line-height: 1.5;
+    margin-top: 4px;
+}
+.ornament-source {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+}
+.ornament-source::before {
+    content: '';
+    flex: 0 0 9px;
+    border-top: 1px solid #be9d71;
+    transform: translateY(-.26em);
 }
 .ornament-status {
     display: inline-flex;
@@ -164,7 +180,7 @@
 .ornament-action {
     display: inline-flex;
     min-height: 44px;
-    font: 600 13px/1.2 'Segoe UI', system-ui, sans-serif;
+    font: 500 13px/1.2 'Segoe UI', system-ui, sans-serif;
     align-items: center;
     justify-content: center;
     gap: 6px;
@@ -172,9 +188,6 @@
     border: 0;
     background: transparent;
     color: var(--event-accent);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-color: #c2a46d80;
 }
 .ornament-action:is(:hover, :focus-visible) { color: #fff6dd; text-shadow: 0 0 8px #ffc475b3; }
 .ornament-action i {
@@ -189,8 +202,7 @@
     padding: 5px 0 5px 11px;
     border-left: 1px solid #d6ad70;
     color: #e1cfaf;
-    font-size: 13px;
-    line-height: 1.53;
+    font: 400 15px/1.5 Georgia, serif;
 }
 @media (max-width: 700px) {
     .event-bar {

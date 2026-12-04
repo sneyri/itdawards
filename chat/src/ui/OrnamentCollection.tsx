@@ -60,8 +60,8 @@ export function OrnamentCollection({ config, collected, placed, onPlace }: Props
                             )}
                             <div className="ornament-copy">
                                 <strong>{toy.name}</strong>
-                                <p>
-                                    {owned ? toy.description : 'У кого искать: ' + config.people[toy.owner].name}
+                                <p className={owned ? undefined : 'ornament-source'}>
+                                    {owned ? toy.description : config.people[toy.owner].name}
                                 </p>
                             </div>
                             {hung ? (

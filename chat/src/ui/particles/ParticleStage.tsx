@@ -137,9 +137,9 @@ export function ParticleStage({ placed, design, editing, onPosition, onDraw }: {
                 const side = (index % 2 ? 1 : -1) * (0.78 - (index % 3) * 0.035);
                 const phase = (position?.angle ?? Math.asin(side)) + animationTime * 0.2;
                 const orbit = Math.sin(phase);
-                // Задняя сторона кроны закрывает подвеску, у края она плавно уходит из виду.
-                const visibility = Math.max(0, Math.min(1, 1 + Math.cos(phase) * 8));
-                if (visibility === 0) return;
+                // За кроной подвеска остаётся различимой, как огонёк в глубине ветвей.
+                const rearDepth = Math.max(0, -Math.cos(phase));
+                const visibility = 1 - 0.56 * rearDepth * rearDepth * (3 - 2 * rearDepth);
                 const arrival = still ? 1 : 1 - (1 - Math.min(1, (time - ornament.since) / 0.95)) ** 3;
                 drawOrnament(
                     ctx!,

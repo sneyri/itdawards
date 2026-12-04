@@ -1,4 +1,4 @@
-import { readTreeDesign } from './treeDesign'
+import { defaultTreeDesign } from './treeDesign'
 import { EventBack } from './EventBack'
 import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
@@ -15,8 +15,6 @@ export function WinterApp() {
         s = game.state
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug'>('game')
-    const treeKey = 'itd.tree.design.' + progressKey(config).split('.').at(-1)
-    const [design] = useState(() => readTreeDesign(treeKey))
     const [, refresh] = useState(0)
     const [query, search] = useState(''),
         [searching, toggleSearch] = useState(false),
@@ -93,7 +91,7 @@ export function WinterApp() {
     return (
         <AppearanceContext.Provider value={config.people}>
             {panel === 'game' && <MessengerWinterBackdrop />}
-            {panel === 'tree' && <ParticleStage placed={progress.placed} design={design} editing={false} />}
+            {panel === 'tree' && <ParticleStage placed={progress.placed} design={defaultTreeDesign} editing={false} />}
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
                     {panel === 'tree' ? (
