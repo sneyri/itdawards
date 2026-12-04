@@ -1,4 +1,4 @@
-import type { DialogueCatalog } from '../../engine/models/dialogue.ts'
+import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
 
 export const vikaDialogue = {
     snowQuest: {
@@ -48,4 +48,4 @@ export const vikaDialogue = {
         when: { relationshipOf: 'recipient', trust: 60, affinity: 48, missingToy: 'snow' },
         replies: ['snowGift'],
     },
-} satisfies DialogueCatalog
+} satisfies DialogueCatalog;

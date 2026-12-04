@@ -1,102 +1,184 @@
-import type { GameConfig } from '../models/game-config.ts'
-import type { createConversations } from './conversation.ts'
-import { availableProposals } from '../npc/actions.ts'
-import type { Exchange } from '../npc/actions.ts'
-import { pairKey } from '../state/game-state.ts'
-import type { GameState } from '../state/game-state.ts'
+import type { GameConfig } from '../models/game-config.ts';
+import { availableProposals } from '../npc/actions.ts';
+import type { Exchange } from '../npc/actions.ts';
+import type { Conversation, GameState } from '../state/game-state.ts';
+import type { DialogueManager } from './conversation.ts';
 
-export function createPlayerChoices(
-    config: GameConfig,
-    s: GameState,
-    turns: ReturnType<typeof createConversations>,
-) {
-    const player = config.player
-    const { node, reason, transmit, blocked, install } = turns
-    function candidates(peer: string) {
-        const p = s.pairs[pairKey(player, peer)]
-        if (p && p.phase !== 'idle') return []
-        return Object.keys(config.nodes)
-            .filter((id) => {
-                const n = node(id)
-                return n.root && n.from === player && n.to === peer && !reason(id)
-            })
-            .sort(
-                (a, b) =>
-                    (node(b).priority ?? 0) - (node(a).priority ?? 0) ||
-                    Number(node(b).theme === p?.theme) - Number(node(a).theme === p?.theme),
-            )
+const choicesPerPage = 3;
+
+interface Choice {
+    id: string;
+    text: string;
+}
+
+export class PlayerChoices {
+    private readonly config: GameConfig;
+    private readonly state: GameState;
+    private readonly dialogueManager: DialogueManager;
+
+    constructor(config: GameConfig, state: GameState, dialogueManager: DialogueManager) {
+        this.config = config;
+        this.state = state;
+        this.dialogueManager = dialogueManager;
     }
-    function socialId(offer: Exchange) {
-        return (
-            'social/' +
-            JSON.stringify([
-                offer.kind,
-                offer.first.effects.contact,
-                offer.first.effects.fact,
-                offer.first.text,
-            ])
-        )
-    }
-    function choices(peer: string, page = 0) {
-        if (!s.actors[player].contacts.includes(peer)) return []
-        const ids = candidates(peer)
-        const p = s.pairs[pairKey(player, peer)]
-        if (p && p.phase !== 'idle') return []
-        const nested = p?.to === player ? p.next.filter((id) => !reason(id)) : []
-        const social = availableProposals(config, s, player, peer, blocked).sort(
-            (a, b) => b.score - a.score,
-        )
-        const tone = (id: string) => {
-            const effects = node(id).effects
-            const change = (effects.trust ?? 0) + (effects.respect ?? 0) + (effects.affinity ?? 0)
-            return change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral'
+
+    getChoices(peerId: string, page = 0): Choice[] {
+        const playerId = this.config.player;
+        if (!this.state.actors[playerId].contacts.includes(peerId)) {
+            return [];
         }
-        const ordered = [...nested]
-        if (ordered.length > 2) {
-            const different = ordered.findIndex(
-                (id, index) => index > 1 && tone(id) !== tone(ordered[0]),
-            )
-            if (different > 1 && tone(ordered[1]) === tone(ordered[0])) {
-                const [alternative] = ordered.splice(different, 1)
-                ordered.splice(1, 0, alternative)
+
+        const conversation = this.dialogueManager.getConversation(playerId, peerId);
+        if (conversation && conversation.phase !== 'idle') {
+            return [];
+        }
+
+        const replyIds = this.getCurrentReplies(conversation);
+        const initiativeIds = this.getInitiatives(peerId, conversation?.theme, replyIds);
+        const socialProposals = this.getSocialProposals(peerId);
+        this.preferDifferentTone(replyIds);
+        this.preferDifferentTheme(initiativeIds);
+
+        const replies = this.toChoices(replyIds);
+        const initiatives = this.toChoices(initiativeIds);
+        const socialChoices = socialProposals.map((proposal) => ({
+            id: socialChoiceId(proposal),
+            text: proposal.first.text,
+        }));
+        const orderedChoices = this.orderChoices(replies, initiatives, socialChoices);
+        return pageOfChoices(orderedChoices, page);
+    }
+
+    choose(peerId: string, choiceId: string, revision: number, page = 0) {
+        const conversation = this.dialogueManager.getConversation(this.config.player, peerId);
+        if ((conversation?.revision ?? 0) !== revision) {
+            return false;
+        }
+
+        const isAvailable = this.getChoices(peerId, page).some((choice) => choice.id === choiceId);
+        if (!isAvailable) {
+            return false;
+        }
+
+        if (!choiceId.startsWith('social/')) {
+            return this.dialogueManager.sendMessage(choiceId);
+        }
+
+        const proposal = this.getSocialProposals(peerId).find(
+            (candidate) => socialChoiceId(candidate) === choiceId,
+        );
+        if (!proposal) {
+            return false;
+        }
+        return this.dialogueManager.sendSocialMessage(proposal.kind, proposal.first, proposal.replies);
+    }
+
+    private getCurrentReplies(conversation?: Conversation) {
+        if (conversation?.to !== this.config.player) {
+            return [];
+        }
+        return this.dialogueManager.getAvailableReplies(conversation.next);
+    }
+
+    private getInitiatives(peerId: string, currentTheme: string | undefined, replyIds: string[]) {
+        const initiativeIds: string[] = [];
+        for (const [dialogueId, dialogue] of Object.entries(this.config.nodes)) {
+            const forThisChat =
+                dialogue.root && dialogue.from === this.config.player && dialogue.to === peerId;
+            if (
+                forThisChat &&
+                !replyIds.includes(dialogueId) &&
+                !this.dialogueManager.getBlockedReason(dialogueId)
+            ) {
+                initiativeIds.push(dialogueId);
             }
         }
-        const primary = ordered.map((id) => ({ id, text: node(id).text }))
-        const roots = ids.filter((id) => !nested.includes(id))
-        if (roots.length > 2 && node(roots[1]).theme === node(roots[0]).theme) {
-            const different = roots.findIndex(
-                (id, index) => index > 1 && node(id).theme !== node(roots[0]).theme,
-            )
-            if (different > 1) roots.splice(1, 0, ...roots.splice(different, 1))
+
+        initiativeIds.sort((firstId, secondId) => {
+            const first = this.dialogueManager.getDialogue(firstId);
+            const second = this.dialogueManager.getDialogue(secondId);
+            const priorityDifference = (second.priority ?? 0) - (first.priority ?? 0);
+            return (
+                priorityDifference ||
+                Number(second.theme === currentTheme) - Number(first.theme === currentTheme)
+            );
+        });
+        return initiativeIds;
+    }
+
+    private getSocialProposals(peerId: string) {
+        const proposals = availableProposals(
+            this.config,
+            this.state,
+            this.config.player,
+            peerId,
+            (dialogue) => this.dialogueManager.checkConditions(dialogue),
+        );
+        return proposals.sort((first, second) => second.score - first.score);
+    }
+
+    private preferDifferentTone(replyIds: string[]) {
+        moveDifferentChoiceToSecond(replyIds, (dialogueId) => {
+            const effects = this.dialogueManager.getDialogue(dialogueId).effects;
+            const relationChange =
+                (effects.trust ?? 0) + (effects.respect ?? 0) + (effects.affinity ?? 0);
+            return Math.sign(relationChange);
+        });
+    }
+
+    private preferDifferentTheme(initiativeIds: string[]) {
+        moveDifferentChoiceToSecond(
+            initiativeIds,
+            (dialogueId) => this.dialogueManager.getDialogue(dialogueId).theme,
+        );
+    }
+
+    private toChoices(dialogueIds: string[]) {
+        return dialogueIds.map((id) => ({ id, text: this.dialogueManager.getDialogue(id).text }));
+    }
+
+    private orderChoices(replies: Choice[], initiatives: Choice[], social: Choice[]) {
+        if (replies.length) {
+            // Пока ждём ответа, оставляем место для одного перехода к другой теме.
+            const alternatives = [...social, ...initiatives];
+            return [
+                ...replies.slice(0, 2),
+                ...alternatives.slice(0, 1),
+                ...replies.slice(2),
+                ...alternatives.slice(1),
+            ];
         }
-        const topicAlternatives = roots.map((id) => ({ id, text: node(id).text }))
-        const casualAlternatives = social.map((o) => ({ id: socialId(o), text: o.first.text }))
-        const alternatives = nested.length
-            ? [...casualAlternatives, ...topicAlternatives]
-            : topicAlternatives
-        const list = nested.length
-            ? [
-                  ...primary.slice(0, 2),
-                  ...alternatives.slice(0, 1),
-                  ...primary.slice(2),
-                  ...alternatives.slice(1),
-              ]
-            : [
-                  ...alternatives.slice(0, 2),
-                  ...casualAlternatives.slice(0, 1),
-                  ...alternatives.slice(2),
-                  ...casualAlternatives.slice(1),
-              ]
-        const offset = (Math.max(0, Math.floor(page)) % Math.max(1, Math.ceil(list.length / 3))) * 3
-        return list.slice(offset, offset + 3)
+
+        return [
+            ...initiatives.slice(0, 2),
+            ...social.slice(0, 1),
+            ...initiatives.slice(2),
+            ...social.slice(1),
+        ];
     }
-    function choose(peer: string, id: string, revision: number, page = 0) {
-        const p = s.pairs[pairKey(player, peer)]
-        if ((p?.revision ?? 0) !== revision || !choices(peer, page).some((c) => c.id === id))
-            return false
-        if (!id.startsWith('social/')) return transmit(id)
-        const o = availableProposals(config, s, player, peer, blocked).find((o) => socialId(o) === id)
-        return !!o && install(player, peer, o.kind, o.first, o.replies)
+}
+
+function moveDifferentChoiceToSecond(ids: string[], category: (id: string) => string | number) {
+    if (ids.length <= 2 || category(ids[0]) !== category(ids[1])) {
+        return;
     }
-    return { choices, choose }
+
+    const firstCategory = category(ids[0]);
+    const index = ids.findIndex((id, position) => position > 1 && category(id) !== firstCategory);
+    if (index > 1) {
+        const alternative = ids.splice(index, 1)[0];
+        ids.splice(1, 0, alternative);
+    }
+}
+
+function socialChoiceId(proposal: Exchange) {
+    const { contact, fact } = proposal.first.effects;
+    return 'social/' + JSON.stringify([proposal.kind, contact, fact, proposal.first.text]);
+}
+
+function pageOfChoices(choices: Choice[], page: number) {
+    const pageCount = Math.max(1, Math.ceil(choices.length / choicesPerPage));
+    const pageIndex = Math.max(0, Math.floor(page)) % pageCount;
+    const offset = pageIndex * choicesPerPage;
+    return choices.slice(offset, offset + choicesPerPage);
 }

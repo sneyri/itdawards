@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { editionKey, load, progressKey } from './progress.ts'
-import { createEngine } from '../engine/index.ts'
-import type { GameConfig } from '../engine/models/game-config.ts'
+import { createWinterGame } from '../content/scenarios/winter-rules.ts'
+import type { WinterConfig } from '../content/scenarios/winter-rules.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
 import artwork from './artwork.json'
 import { Workshop } from './Workshop.tsx'
 export function WinterApp() {
     const [world, changeWorld] = useState(load),
-        { game, config } = world,
+        { game, config, progress, place } = world,
         s = game.state
     const [peer, open] = useState<string | null>(null),
         [panel, panelTo] = useState<'game' | 'tree' | 'debug' | 'editor'>('game')
@@ -89,19 +89,19 @@ export function WinterApp() {
     useEffect(() => {
         if (panel === 'game' && peer && last) mark((prev) => ({ ...prev, [peer]: last }))
     }, [peer, last, panel])
-    function preview(b: GameConfig, opening?: string) {
+    function preview(b: WinterConfig, opening?: string) {
         const copy = structuredClone(b)
         if (opening) copy.opening = opening
         if (!testing) keepNormal(world)
-        const trial = createEngine(copy)
+        const trial = createWinterGame(copy)
         setNotice(
-            trial.state.seq
+            trial.game.state.seq
                 ? ''
                 : 'Для этой сцены не выполнено условие: ' +
-                      trial.reason(copy.opening) +
+                      trial.game.reason(copy.opening) +
                       '. Его можно настроить в карточке персонажа.',
         )
-        changeWorld({ config: copy, game: trial, warning: '' })
+        changeWorld({ config: copy, ...trial, warning: '' })
         test(true)
         const n = copy.nodes[copy.opening]
         openChat(n.from === copy.player ? n.to : n.to === copy.player ? n.from : null)
@@ -142,18 +142,18 @@ export function WinterApp() {
                     <nav className="event-bar">
                         <strong>✦ {config.title}</strong>
                         <button onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
-                            Ёлка · {s.placed.length}/{full}
+                            Ёлка · {progress.placed.length}/{full}
                         </button>
                         <button onClick={() => panelTo('editor')}>
                             {testing ? 'К черновику' : 'Мастерская'}
                         </button>
                         {testing && <span>Пробная сессия</span>}
                     </nav>
-                    {panel === 'game' && s.collected.length > s.placed.length && (
+                    {panel === 'game' && progress.collected.length > progress.placed.length && (
                         <button className="reward-notice" onClick={() => panelTo('tree')}>
                             🎄 В коллекции ·{' '}
-                            {s.collected
-                                .filter((id) => !s.placed.includes(id))
+                            {progress.collected
+                                .filter((id) => !progress.placed.includes(id))
                                 .map((id) => config.toys[id].name)
                                 .join(', ')}
                             . Украсить ёлку →
@@ -252,16 +252,16 @@ export function WinterApp() {
                                 <span>★</span>
                                 <div className="branches" />
                                 <div className="decorations">
-                                    {s.placed.map((k) => (
+                                    {progress.placed.map((k) => (
                                         <i key={k} title={config.toys[k].name}>
                                             {config.toys[k].icon}
                                         </i>
                                     ))}
                                 </div>
                             </div>
-                            {full > 0 && s.placed.length === full && <blockquote>{config.finale}</blockquote>}
+                            {full > 0 && progress.placed.length === full && <blockquote>{config.finale}</blockquote>}
                             <h2>
-                                Коллекция · {s.collected.length}/{full}
+                                Коллекция · {progress.collected.length}/{full}
                             </h2>
                             {Object.entries(config.toys).map(([id, t]) => (
                                 <section className="ornament" key={id}>
@@ -269,17 +269,17 @@ export function WinterApp() {
                                     <div>
                                         <strong>{t.name}</strong>
                                         <p>
-                                            {s.collected.includes(id)
+                                            {progress.collected.includes(id)
                                                 ? t.description
                                                 : 'У персонажа ' + config.people[t.owner].name}
                                         </p>
                                     </div>
-                                    {s.placed.includes(id) ? (
+                                    {progress.placed.includes(id) ? (
                                         <small>На ёлке</small>
-                                    ) : s.collected.includes(id) ? (
+                                    ) : progress.collected.includes(id) ? (
                                         <button
                                             onClick={() => {
-                                                game.place(id)
+                                                place(id)
                                                 redraw()
                                             }}
                                         >

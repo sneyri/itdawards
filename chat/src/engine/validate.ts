@@ -1,233 +1,408 @@
-import { acts } from './models/game-config.ts'
-import type { GameConfig } from './models/game-config.ts'
+import { acts } from './models/game-config.ts';
+import type { GameConfig } from './models/game-config.ts';
+import { characterPhraseKeys } from './models/phrases.ts';
+import type { ScenarioRules } from './models/scenario.ts';
+
 export interface Issue {
-    level: 'error' | 'warning'
-    message: string
+    level: 'error' | 'warning';
+    message: string;
 }
-const object = (x: unknown) => x !== null && typeof x === 'object' && !Array.isArray(x)
-const textValue = (v: unknown) => typeof v === 'string' && v.trim().length > 0
-const strings = (x: unknown) => Array.isArray(x) && x.every((i) => typeof i === 'string')
-const number = (v: unknown, min: number, max: number) =>
-    typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
-export function inspect(config: GameConfig): Issue[] {
-    const issues: Issue[] = []
-    const error = (message: string) => issues.push({ level: 'error', message })
-    const warn = (message: string) => issues.push({ level: 'warning', message })
-    if (
-        !object(config) ||
-        ![config.people, config.nodes, config.toys, config.facts, config.social].every(object)
-    )
-        return [{ level: 'error', message: 'Нужны словари people, nodes, toys, facts, social' }]
-    for (const group of [config.people, config.nodes, config.toys, config.facts]) {
-        for (const id of Object.keys(group))
-            if (!id || id.startsWith('@') || id.startsWith('social/') || id in Object.prototype)
-                error('Недопустимый ID ' + id)
+
+type Report = (message: string) => void;
+const relationFields = ['trust', 'respect', 'affinity'];
+const conditionFields = ['knows', 'remembers'];
+const effectFields = ['contact', 'memory', 'fact'];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isStringList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isInRange(value: unknown, minimum: number, maximum: number): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum;
+}
+
+function exists(entries: object, id: unknown) {
+    return typeof id === 'string' && Object.hasOwn(entries, id);
+}
+
+export function inspect(input: unknown, scenario: ScenarioRules = {}): Issue[] {
+    if (!isRecord(input) || ![input.people, input.nodes, input.facts, input.social].every(isRecord)) {
+        return [{ level: 'error', message: 'Нужны словари people, nodes, facts, social' }];
     }
-    const createCharacterProfile = (id: string) => Object.hasOwn(config.people, id)
-    if (!createCharacterProfile(config.player) || !Object.hasOwn(config.nodes, config.opening))
-        error('Проверьте игрока и вступление')
-    if (!textValue(config.title) || !textValue(config.finale)) error('Нужны название и финал')
-    for (const [id, p] of Object.entries(config.people)) {
+
+    const config = input as unknown as GameConfig;
+    const issues: Issue[] = [];
+    const error: Report = (message) => {
+        issues.push({ level: 'error', message });
+    };
+    const warn: Report = (message) => {
+        issues.push({ level: 'warning', message });
+    };
+
+    validateSettings(config, error);
+    validateCharacters(config, error);
+    validateFacts(config, error);
+    validateSocialSettings(config, scenario, error);
+    validateDialogues(config, scenario, error);
+    if (!issues.length) {
+        validateDialogueGraph(config, warn);
+    }
+    return issues;
+}
+
+function validateSettings(config: GameConfig, error: Report) {
+    if (!isText(config.title)) {
+        error('Нужно название игры');
+    }
+    if (!exists(config.people, config.player)) {
+        error('Проверьте игрока');
+    }
+    if (config.opening !== undefined && !exists(config.nodes, config.opening)) {
+        error('Проверьте вступительную реплику');
+    }
+
+    for (const entries of [config.people, config.nodes, config.facts]) {
+        for (const id of Object.keys(entries)) {
+            if (!id || id.startsWith('@') || id.startsWith('social/') || id in Object.prototype) {
+                error('Недопустимый ID ' + id);
+            }
+        }
+    }
+}
+
+function validateCharacters(config: GameConfig, error: Report) {
+    for (const [characterId, profile] of Object.entries(config.people)) {
         if (
-            !object(p) ||
-            !textValue(p.name) ||
-            !textValue(p.avatar) ||
-            !['warm', 'formal', 'casual'].includes(p.voice) ||
-            !strings(p.contacts) ||
-            !strings(p.knowledge) ||
-            !Array.isArray(p.memories) ||
-            p.memories.some(
-                (m) => !object(m) || !createCharacterProfile(m.peer) || !textValue(m.kind),
-            ) ||
-            !object(p.relations) ||
-            !object(p.traits)
+            !isRecord(profile) ||
+            !isText(profile.name) ||
+            !isText(profile.avatar) ||
+            !['warm', 'formal', 'casual'].includes(profile.voice)
         ) {
-            error(id + ' · неверная карточка')
-            continue
+            error(characterId + ' · проверьте имя, аватар и голос');
+            continue;
+        }
+
+        if (
+            !isStringList(profile.contacts) ||
+            profile.contacts.some(
+                (contactId) => contactId === characterId || !exists(config.people, contactId),
+            )
+        ) {
+            error(characterId + ' · неверные контакты');
         }
         if (
-            p.contacts.some((c) => !createCharacterProfile(c) || c === id) ||
-            p.knowledge.some((f) => !Object.hasOwn(config.facts, f))
-        )
-            error(id + ' · неверный контакт или знание')
-        for (const key of ['curiosity', 'sociability', 'patience'] as const)
-            if (!number(p.traits[key], 0, 100)) error(id + ' · ' + key + ' вне 0–100')
-        for (const [peer, r] of Object.entries(p.relations))
-            if (
-                !createCharacterProfile(peer) ||
-                peer === id ||
-                !object(r) ||
-                Object.entries(r).some(
-                    ([k, v]) => !['trust', 'affinity', 'respect'].includes(k) || !number(v, 0, 100),
-                )
-            )
-                error(id + ' · неверные отношения ' + peer)
-    }
-    for (const [id, f] of Object.entries(config.facts))
-        if (!object(f) || !textValue(f.text) || !textValue(f.topic) || !number(f.version, 0, 1e6))
-            error(id + ' · проверьте новость и версию')
-    for (const [id, f] of Object.entries(config.facts)) {
+            !isStringList(profile.knowledge) ||
+            profile.knowledge.some((factId) => !exists(config.facts, factId))
+        ) {
+            error(characterId + ' · неверные знания');
+        }
         if (
-            f?.rumorVariant &&
-            (!Object.hasOwn(config.facts, f.rumorVariant) ||
-                config.facts[f.rumorVariant].topic !== f.topic)
-        )
-            error(id + ' · пересказ должен иметь ту же тему')
-        if (f?.expiresAt !== undefined && !number(f.expiresAt, 1, 1e9)) error(id + ' · срок новости')
-    }
-    if (config.phrases !== undefined) {
-        if (!object(config.phrases)) error('Фразы · ожидается объект')
-        else {
-            const { help, befriend, formalQuestion, topicForms } = config.phrases
-            for (const pair of [help, befriend]) {
-                if (
-                    pair !== undefined &&
-                    (!object(pair) || !textValue(pair.message) || !textValue(pair.answer))
-                ) {
-                    error('Фразы · ожидаются вопрос и ответ')
+            !Array.isArray(profile.memories) ||
+            profile.memories.some(
+                (memory) =>
+                    !isRecord(memory) || !exists(config.people, memory.peer) || !isText(memory.kind),
+            )
+        ) {
+            error(characterId + ' · неверные воспоминания');
+        }
+
+        if (!isRecord(profile.traits)) {
+            error(characterId + ' · нужны характеристики');
+        } else {
+            for (const trait of ['curiosity', 'sociability', 'patience'] as const) {
+                if (!isInRange(profile.traits[trait], 0, 100)) {
+                    error(characterId + ' · ' + trait + ' вне 0–100');
                 }
             }
-            if (formalQuestion !== undefined && !textValue(formalQuestion))
-                error('Фразы · проверьте вопрос')
+        }
+
+        validateRelations(config, characterId, profile.relations, error);
+        if (
+            profile.phrases !== undefined &&
+            (!isRecord(profile.phrases) ||
+                Object.entries(profile.phrases).some(
+                    ([key, text]) =>
+                        !characterPhraseKeys.some((allowedKey) => allowedKey === key) || !isText(text),
+                ))
+        ) {
+            error(characterId + ' · проверьте индивидуальные фразы');
+        }
+    }
+}
+
+function validateRelations(config: GameConfig, characterId: string, relations: unknown, error: Report) {
+    if (!isRecord(relations)) {
+        error(characterId + ' · нужен словарь отношений');
+        return;
+    }
+
+    for (const [peerId, values] of Object.entries(relations)) {
+        const validPeer = peerId !== characterId && exists(config.people, peerId);
+        const validNumbers =
+            isRecord(values) &&
+            Object.entries(values).every(
+                ([field, value]) => relationFields.includes(field) && isInRange(value, 0, 100),
+            );
+        if (!validPeer || !validNumbers) {
+            error(characterId + ' · неверные отношения ' + peerId);
+        }
+    }
+}
+
+function validateFacts(config: GameConfig, error: Report) {
+    for (const [factId, fact] of Object.entries(config.facts)) {
+        if (
+            !isRecord(fact) ||
+            !isText(fact.text) ||
+            !isText(fact.topic) ||
+            !isInRange(fact.version, 0, 1e6)
+        ) {
+            error(factId + ' · проверьте новость и версию');
+            continue;
+        }
+
+        if (fact.rumorVariant !== undefined) {
+            const variant = exists(config.facts, fact.rumorVariant) && config.facts[fact.rumorVariant];
+            if (!variant || variant.topic !== fact.topic) {
+                error(factId + ' · пересказ должен иметь ту же тему');
+            }
+        }
+        if (fact.expiresAt !== undefined && !isInRange(fact.expiresAt, 1, 1e9)) {
+            error(factId + ' · неверный срок новости');
+        }
+    }
+}
+
+function validateSocialSettings(config: GameConfig, scenario: ScenarioRules, error: Report) {
+    const phraseOverrides = config.phrases;
+    if (phraseOverrides !== undefined) {
+        if (!isRecord(phraseOverrides)) {
+            error('Фразы · ожидается объект');
+        } else {
+            for (const exchange of [phraseOverrides.help, phraseOverrides.befriend]) {
+                if (
+                    exchange !== undefined &&
+                    (!isRecord(exchange) || !isText(exchange.message) || !isText(exchange.answer))
+                ) {
+                    error('Фразы · ожидаются вопрос и ответ');
+                }
+            }
+            if (
+                phraseOverrides.formalQuestion !== undefined &&
+                !isText(phraseOverrides.formalQuestion)
+            ) {
+                error('Фразы · проверьте вопрос');
+            }
+            const topicForms = phraseOverrides.topicForms;
             if (
                 topicForms !== undefined &&
-                (!object(topicForms) ||
+                (!isRecord(topicForms) ||
                     Object.values(topicForms).some(
-                        (form) => !object(form) || !textValue(form.with) || !textValue(form.about),
+                        (form) => !isRecord(form) || !isText(form.with) || !isText(form.about),
                     ))
             ) {
-                error('Фразы · у темы нужны формы «с» и «по»')
+                error('Фразы · у темы нужны формы «с» и «по»');
             }
         }
     }
-    for (const [id, w] of Object.entries(config.socialWhen ?? {}))
+
+    for (const [action, weight] of Object.entries(config.social)) {
+        if (!acts.some((kind) => kind === action) || !isInRange(weight, 0, 100)) {
+            error(action + ' · неверный вес или тип действия');
+        }
+    }
+
+    if (config.socialWhen === undefined) {
+        return;
+    }
+    if (!isRecord(config.socialWhen)) {
+        error('Условия автономии · ожидается словарь');
+        return;
+    }
+    for (const [action, conditions] of Object.entries(config.socialWhen)) {
+        if (!acts.some((kind) => kind === action) || !isRecord(conditions)) {
+            error(action + ' · неверное условие автономии');
+        } else {
+            validateConditions(config, conditions, scenario, (message) =>
+                error(action + ' · ' + message),
+            );
+        }
+    }
+}
+
+function validateDialogues(config: GameConfig, scenario: ScenarioRules, error: Report) {
+    for (const [dialogueId, dialogue] of Object.entries(config.nodes)) {
+        const report: Report = (message) => error(dialogueId + ' · ' + message);
         if (
-            !acts.includes(id as (typeof acts)[number]) ||
-            !object(w) ||
-            (w.trust !== undefined && !number(w.trust, 0, 100))
-        )
-            error(id + ' · неверное условие автономии')
-    for (const [id, w] of Object.entries(config.social))
-        if (!(acts as string[]).includes(id) || !number(w, 0, 100))
-            error(id + ' · вес действия вне 0–100')
-    for (const [id, n] of Object.entries(config.nodes)) {
-        if (
-            !object(n) ||
-            typeof n.text !== 'string' ||
-            !n.text.trim() ||
-            !strings(n.next) ||
-            !object(n.when) ||
-            !object(n.effects)
+            !isRecord(dialogue) ||
+            !isText(dialogue.text) ||
+            !isStringList(dialogue.next) ||
+            !isRecord(dialogue.when) ||
+            !isRecord(dialogue.effects)
         ) {
-            error(id + ' · неполная реплика')
-            continue
+            report('неполная реплика');
+            continue;
+        }
+
+        if (
+            !isText(dialogue.theme) ||
+            typeof dialogue.root !== 'boolean' ||
+            (dialogue.repeat !== undefined && typeof dialogue.repeat !== 'boolean') ||
+            (dialogue.priority !== undefined && !isInRange(dialogue.priority, -1000, 1000))
+        ) {
+            report('проверьте настройки реплики');
         }
         if (
-            !textValue(n.theme) ||
-            typeof n.root !== 'boolean' ||
-            (n.repeat !== undefined && typeof n.repeat !== 'boolean') ||
-            (n.priority !== undefined && !number(n.priority, -1000, 1000))
-        )
-            error(id + ' · настройки реплики')
-        if (!createCharacterProfile(n.from) || !createCharacterProfile(n.to) || n.from === n.to)
-            error(id + ' · неверные роли')
-        for (const dest of n.next) {
-            const child = config.nodes[dest]
-            if (!child || child.from !== n.to || child.to !== n.from)
-                error(id + ' → ' + dest + ' · ссылка или очередь хода')
+            !exists(config.people, dialogue.from) ||
+            !exists(config.people, dialogue.to) ||
+            dialogue.from === dialogue.to
+        ) {
+            report('неверные роли');
         }
-        const e = n.effects,
-            w = n.when
-        for (const [k, v] of Object.entries(w)) {
-            if (v === undefined || (k === 'relationshipOf' && v === 'recipient')) continue
-            if (['trust', 'affinity', 'respect', 'maxTrust'].includes(k)) {
-                if (!number(v, 0, 100)) error(id + ' · порог ' + k)
-            } else if (!['knows', 'remembers', 'missingToy'].includes(k) || typeof v !== 'string')
-                error(id + ' · условие ' + k)
+
+        for (const replyId of dialogue.next) {
+            const reply = exists(config.nodes, replyId) && config.nodes[replyId];
+            if (!reply || reply.from !== dialogue.to || reply.to !== dialogue.from) {
+                report('переход к ' + replyId + ' нарушает порядок разговора или узел отсутствует');
+            }
         }
-        for (const [k, v] of Object.entries(e)) {
-            if (v === undefined) continue
-            if (['trust', 'affinity', 'respect'].includes(k)) {
-                if (!number(v, -100, 100)) error(id + ' · изменение ' + k)
-            } else if (!['toy', 'contact', 'memory', 'fact'].includes(k) || typeof v !== 'string')
-                error(id + ' · эффект ' + k)
-        }
-        if ((w.trust ?? 0) > (w.maxTrust ?? 100)) error(id + ' · противоречивые пороги')
-        if (
-            (e.contact && (!createCharacterProfile(e.contact) || e.contact === n.to)) ||
-            (e.fact && !Object.hasOwn(config.facts, e.fact)) ||
-            (w.knows && !Object.hasOwn(config.facts, w.knows)) ||
-            (w.missingToy && !Object.hasOwn(config.toys, w.missingToy))
-        )
-            error(id + ' · неверная ссылка эффекта или условия')
-        if (e.toy && (config.toys[e.toy]?.owner !== n.from || n.to !== config.player))
-            error(id + ' · награда другого владельца или адресата')
-    }
-    if (issues.length) return issues
-    const seen = new Set<string>(),
-        visiting = new Set<string>()
-    function walk(id: string) {
-        if (visiting.has(id)) {
-            warn(id + ' · цикл переходов')
-            return
-        }
-        if (seen.has(id)) return
-        seen.add(id)
-        visiting.add(id)
-        config.nodes[id].next.forEach(walk)
-        visiting.delete(id)
-    }
-    walk(config.opening)
-    Object.entries(config.nodes)
-        .filter(([, n]) => n.root)
-        .forEach(([id]) => walk(id))
-    for (const id of Object.keys(config.nodes)) if (!seen.has(id)) warn(id + ' · нет входа из игры')
-    for (const [id, t] of Object.entries(config.toys)) {
-        if (
-            !object(t) ||
-            !createCharacterProfile(t.owner) ||
-            !textValue(t.icon) ||
-            !textValue(t.name) ||
-            !textValue(t.description) ||
-            ![...seen].some((k) => config.nodes[k].effects.toy === id)
-        )
-            error(id + ' · проверьте игрушку, владельца и путь выдачи')
-    }
-    const reachablePeople = new Set([config.player, ...config.people[config.player].contacts])
-    const opening = config.nodes[config.opening]
-    if (opening.to === config.player) reachablePeople.add(opening.from)
-    let changed = true
-    while (changed) {
-        changed = false
-        for (const id of seen) {
-            const n = config.nodes[id],
-                contact = n.effects.contact
-            if (
-                contact &&
-                n.to === config.player &&
-                reachablePeople.has(n.from) &&
-                !reachablePeople.has(contact)
-            ) {
-                reachablePeople.add(contact)
-                changed = true
+
+        let validFields = true;
+        const reportField: Report = (message) => {
+            validFields = false;
+            report(message);
+        };
+        validateConditions(config, dialogue.when, scenario, reportField);
+        validateEffects(config, dialogue.effects, dialogue.to, scenario, reportField);
+        if (validFields) {
+            for (const message of scenario.validateMessage?.(dialogue) ?? []) {
+                report(message);
             }
         }
     }
-    for (const [id, t] of Object.entries(config.toys))
-        if (t && !reachablePeople.has(t.owner))
-            warn(id + ' · у игрока нет явного сюжетного маршрута к владельцу')
-    for (const [id, n] of Object.entries(config.nodes))
+}
+
+function validateConditions(
+    config: GameConfig,
+    conditions: Record<string, unknown>,
+    scenario: ScenarioRules,
+    error: Report,
+) {
+    for (const [field, value] of Object.entries(conditions)) {
+        if (value === undefined || (field === 'relationshipOf' && value === 'recipient')) {
+            continue;
+        }
+
+        const isRelation = relationFields.includes(field) || field === 'maxTrust';
+        if (isRelation) {
+            if (!isInRange(value, 0, 100)) {
+                error('неверный порог ' + field);
+            }
+        } else {
+            const knownField =
+                conditionFields.includes(field) || scenario.conditionFields?.includes(field);
+            if (!knownField || !isText(value) || (field === 'knows' && !exists(config.facts, value))) {
+                error('неверное условие ' + field);
+            }
+        }
+    }
+
+    if (
+        typeof conditions.trust === 'number' &&
+        typeof conditions.maxTrust === 'number' &&
+        conditions.trust > conditions.maxTrust
+    ) {
+        error('противоречивые пороги доверия');
+    }
+}
+
+function validateEffects(
+    config: GameConfig,
+    effects: Record<string, unknown>,
+    recipientId: string,
+    scenario: ScenarioRules,
+    error: Report,
+) {
+    for (const [field, value] of Object.entries(effects)) {
+        if (value === undefined) {
+            continue;
+        }
+
+        if (relationFields.includes(field)) {
+            if (!isInRange(value, -100, 100)) {
+                error('неверное изменение ' + field);
+            }
+        } else {
+            const knownField = effectFields.includes(field) || scenario.effectFields?.includes(field);
+            const invalidContact =
+                field === 'contact' && (!exists(config.people, value) || value === recipientId);
+            const invalidFact = field === 'fact' && !exists(config.facts, value);
+            if (!knownField || !isText(value) || invalidContact || invalidFact) {
+                error('неверный эффект ' + field);
+            }
+        }
+    }
+}
+
+export function getReachableDialogues(config: GameConfig, onCycle?: Report) {
+    const roots = Object.keys(config.nodes).filter((dialogueId) => config.nodes[dialogueId].root);
+    if (config.opening) {
+        roots.unshift(config.opening);
+    }
+
+    const visited = new Set<string>();
+    const currentBranch = new Set<string>();
+    for (const rootId of roots) {
+        const stack = [{ id: rootId, exit: false }];
+        while (stack.length) {
+            const step = stack.pop()!;
+            if (step.exit) {
+                currentBranch.delete(step.id);
+                continue;
+            }
+            if (currentBranch.has(step.id)) {
+                onCycle?.(step.id);
+                continue;
+            }
+            if (visited.has(step.id)) {
+                continue;
+            }
+
+            visited.add(step.id);
+            currentBranch.add(step.id);
+            stack.push({ id: step.id, exit: true });
+            const replies = config.nodes[step.id].next;
+            for (let index = replies.length - 1; index >= 0; index--) {
+                stack.push({ id: replies[index], exit: false });
+            }
+        }
+    }
+    return visited;
+}
+
+function validateDialogueGraph(config: GameConfig, warn: Report) {
+    const visited = getReachableDialogues(config, (id) => warn(id + ' · цикл переходов'));
+    for (const [dialogueId, dialogue] of Object.entries(config.nodes)) {
+        if (!visited.has(dialogueId)) {
+            warn(dialogueId + ' · нет входа из игры');
+        }
+
+        const singleUseInitiative = dialogue.root && !dialogue.repeat && dialogue.next.length;
         if (
-            n.root &&
-            !n.repeat &&
-            n.next.length &&
-            n.next.every((k) =>
-                Object.keys(config.nodes[k].when).some(
-                    (f) => config.nodes[k].when[f as keyof typeof n.when] !== undefined,
-                ),
+            singleUseInitiative &&
+            dialogue.next.every((replyId) =>
+                Object.values(config.nodes[replyId].when).some((value) => value !== undefined),
             )
         ) {
-            warn(id + ' · все ответы одноразовой инициативы зависят от условий')
+            warn(dialogueId + ' · все ответы одноразовой инициативы зависят от условий');
         }
-    return issues
+    }
 }

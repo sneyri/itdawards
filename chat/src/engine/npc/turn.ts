@@ -1,92 +1,180 @@
-import { isSharedNpcLine } from '../dialogues/compile.ts'
-import { bound } from '../models/character.ts'
-import { line } from '../models/dialogue.ts'
-import type { GameConfig } from '../models/game-config.ts'
-import { availableProposals } from './actions.ts'
-import { note, pairKey, remember, roll } from '../state/game-state.ts'
-import type { GameState } from '../state/game-state.ts'
-import type { createConversations } from '../dialogues/conversation.ts'
-import { phrases } from '../../content/phrases/social.ts'
+import type { Character } from '../character.ts';
+import { isSharedNpcLine } from '../dialogues/compile.ts';
+import type { DialogueManager } from '../dialogues/conversation.ts';
+import { bound } from '../models/character.ts';
+import { line } from '../models/dialogue.ts';
+import type { GameConfig } from '../models/game-config.ts';
+import { note, roll } from '../state/game-state.ts';
+import type { GameState } from '../state/game-state.ts';
+import { availableProposals } from './actions.ts';
+import type { Exchange } from './actions.ts';
+import { getPhrase } from './speech.ts';
 
 export function runNpcTurns(
     config: GameConfig,
-    s: GameState,
-    turns: ReturnType<typeof createConversations>,
+    state: GameState,
+    characters: Record<string, Character>,
+    dialogueManager: DialogueManager,
 ) {
-    const { transmit, reason, install, blocked } = turns
-    const player = config.player
-    for (const [from, me] of Object.entries(s.actors)) {
-        if (from === player || me.ready > s.tick) continue
-        if (me.energy < 30) {
-            me.energy = bound(me.energy + 30)
-            me.goal = 'Отдохнуть'
-            me.reason = 'Мало энергии'
-            me.ready = s.tick + 20
-            continue
+    for (const character of Object.values(characters)) {
+        if (character.id === config.player || character.state.ready > state.tick) {
+            continue;
         }
-        const availablePeers = me.contacts.filter((to) => {
-            const pair = s.pairs[pairKey(from, to)]
-            return !pair || (pair.phase === 'idle' && !pair.next.some((id) => !reason(id)))
+
+        if (character.state.energy < 30) {
+            character.state.energy = bound(character.state.energy + 30);
+            setGoal(character, 'Отдохнуть', 'Мало энергии', state.tick + 20);
+            continue;
+        }
+
+        const availablePeers = character.state.contacts.filter((peerId) => {
+            const conversation = dialogueManager.getConversation(character.id, peerId);
+            return (
+                !conversation ||
+                (conversation.phase === 'idle' &&
+                    !dialogueManager.getAvailableReplies(conversation.next).length)
+            );
+        });
+        const authoredMessages = getAuthoredMessages(
+            config,
+            state,
+            character,
+            availablePeers,
+            dialogueManager,
+        );
+        const storyDialogue = authoredMessages.find(([dialogueId]) => !isSharedNpcLine(dialogueId));
+        if (
+            storyDialogue &&
+            sendAuthoredMessage(state, character, dialogueManager, storyDialogue[0], true)
+        ) {
+            continue;
+        }
+
+        const bestProposal = findBestProposal(
+            config,
+            state,
+            character.id,
+            availablePeers,
+            dialogueManager,
+        );
+        const sharedDialogue = authoredMessages.find(([dialogueId]) => isSharedNpcLine(dialogueId));
+        if (sharedDialogue) {
+            const sharedScore = (sharedDialogue[1].priority ?? 0) + 45;
+            if (
+                (!bestProposal || sharedScore > bestProposal.score) &&
+                sendAuthoredMessage(state, character, dialogueManager, sharedDialogue[0], false)
+            ) {
+                continue;
+            }
+        }
+
+        if (!bestProposal) {
+            setGoal(
+                character,
+                'Свои дела',
+                'Нет новой темы или свободного собеседника',
+                state.tick + 15,
+            );
+            continue;
+        }
+
+        sendProposal(config, state, character, dialogueManager, bestProposal);
+    }
+}
+
+function getAuthoredMessages(
+    config: GameConfig,
+    state: GameState,
+    character: Character,
+    peers: string[],
+    dialogueManager: DialogueManager,
+) {
+    return Object.entries(config.nodes)
+        .filter(([dialogueId, dialogue]) => {
+            if (!dialogue.root || dialogue.from !== character.id || !peers.includes(dialogue.to)) {
+                return false;
+            }
+
+            const sentRecently = character.state.memory.some(
+                (memory) => memory.kind === 'сцена ' + dialogueId && state.tick - memory.tick < 180,
+            );
+            return !sentRecently && !dialogueManager.getBlockedReason(dialogueId);
         })
-        const authored = Object.entries(config.nodes)
-            .filter(
-                ([id, n]) =>
-                    n.root &&
-                    n.from === from &&
-                    availablePeers.includes(n.to) &&
-                    !reason(id) &&
-                    !me.memory.some((m) => m.kind === 'сцена ' + id && s.tick - m.tick < 180),
-            )
-            .sort(([, a], [, b]) => (b.priority ?? 0) - (a.priority ?? 0))
-        const story = authored.find(([id]) => !isSharedNpcLine(id))
-        if (story) {
-            const [id, n] = story
-            if (transmit(id)) {
-                remember(s, from, n.to, 'сцена ' + id)
-                me.goal = 'Начать сцену'
-                me.reason = n.theme
-                me.ready = s.tick + 40
-                note(s, from + ' начал ' + id)
-                continue
+        .sort((first, second) => (second[1].priority ?? 0) - (first[1].priority ?? 0));
+}
+
+function sendAuthoredMessage(
+    state: GameState,
+    character: Character,
+    dialogueManager: DialogueManager,
+    dialogueId: string,
+    isStory: boolean,
+) {
+    if (!dialogueManager.sendMessage(dialogueId)) {
+        return false;
+    }
+
+    const dialogue = dialogueManager.getDialogue(dialogueId);
+    character.remember(dialogue.to, 'сцена ' + dialogueId, state.tick);
+    setGoal(character, isStory ? 'Начать сцену' : 'Поговорить', dialogue.theme, state.tick + 40);
+    if (isStory) {
+        note(state, character.id + ' начал ' + dialogueId);
+    } else {
+        character.state.energy -= 12;
+    }
+    return true;
+}
+
+function findBestProposal(
+    config: GameConfig,
+    state: GameState,
+    senderId: string,
+    peers: string[],
+    dialogueManager: DialogueManager,
+) {
+    let best: Exchange | undefined;
+    for (const peerId of peers) {
+        const proposals = availableProposals(config, state, senderId, peerId, (dialogue) =>
+            dialogueManager.checkConditions(dialogue),
+        );
+        for (const proposal of proposals) {
+            const score = proposal.score + roll(state) * 6;
+            if (!best || score > best.score) {
+                best = { ...proposal, score };
             }
-        }
-        const options = availablePeers
-            .flatMap((to) => {
-                return availableProposals(config, s, from, to, blocked).map((o) => ({
-                    to,
-                    o,
-                    score: o.score + roll(s) * 6,
-                }))
-            })
-            .sort((a, b) => b.score - a.score)
-        const best = options[0]
-        const shared = authored.find(([id]) => isSharedNpcLine(id))
-        if (shared && (!best || (shared[1].priority ?? 0) + 45 > best.score)) {
-            const [id, message] = shared
-            if (transmit(id)) {
-                remember(s, from, message.to, 'сцена ' + id)
-                me.goal = 'Поговорить'
-                me.reason = message.theme
-                me.energy -= 12
-                me.ready = s.tick + 40
-                continue
-            }
-        }
-        if (!best) {
-            me.goal = 'Свои дела'
-            me.reason = 'Нет новой темы или свободного собеседника'
-            me.ready = s.tick + 15
-            continue
-        }
-        let replies = best.o.replies.filter((n) => !blocked(n))
-        if (best.to === player || best.o.kind === 'help')
-            replies = [...replies, line(best.to, from, phrases.defer)]
-        me.goal = best.o.kind
-        me.reason = best.o.reason
-        if (install(from, best.to, best.o.kind, best.o.first, replies)) {
-            note(s, from + ' → ' + best.to + ' · ' + me.goal + ' · ' + me.reason)
-            me.energy -= 12
-            me.ready = s.tick + 40
         }
     }
+    return best;
+}
+
+function sendProposal(
+    config: GameConfig,
+    state: GameState,
+    character: Character,
+    dialogueManager: DialogueManager,
+    proposal: Exchange,
+) {
+    const recipientId = proposal.first.to;
+    const replies = proposal.replies.filter((reply) => !dialogueManager.checkConditions(reply));
+    if (recipientId === config.player || proposal.kind === 'help') {
+        const defer = getPhrase(config, recipientId, 'defer');
+        replies.push(line(recipientId, character.id, defer));
+    }
+
+    character.state.goal = proposal.kind;
+    character.state.reason = proposal.reason;
+    if (dialogueManager.sendSocialMessage(proposal.kind, proposal.first, replies)) {
+        note(
+            state,
+            character.id + ' → ' + recipientId + ' · ' + proposal.kind + ' · ' + proposal.reason,
+        );
+        character.state.energy -= 12;
+        character.state.ready = state.tick + 40;
+    }
+}
+
+function setGoal(character: Character, goal: string, reason: string, readyAt: number) {
+    character.state.goal = goal;
+    character.state.reason = reason;
+    character.state.ready = readyAt;
 }

@@ -1,45 +1,91 @@
-import type { GameConfig } from './models/game-config.ts'
-import { runNpcTurns } from './npc/turn.ts'
-import { createConversations } from './dialogues/conversation.ts'
-import { createPlayerChoices } from './dialogues/player-choices.ts'
-import { expireFacts, note, openState, pairKey } from './state/game-state.ts'
+import { inspect } from './validate.ts';
+import { Character } from './character.ts';
+import type { GameConfig } from './models/game-config.ts';
+import type { ScenarioRules } from './models/scenario.ts';
+import { runNpcTurns } from './npc/turn.ts';
+import { DialogueManager } from './dialogues/conversation.ts';
+import { PlayerChoices } from './dialogues/player-choices.ts';
+import { expireFacts, loadState, pairKey } from './state/game-state.ts';
+import type { GameState } from './state/game-state.ts';
 
-interface EngineOptions {
-    seed?: number
-    saved?: string
-    start?: number
+export interface EngineOptions {
+    seed?: number;
+    saved?: string;
+    start?: number;
+    scenario?: ScenarioRules;
 }
 
-export function createEngine(
-    config: GameConfig,
-    { seed = 1, saved, start = Date.now() }: EngineOptions = {},
-) {
-    const { state, save } = openState(config, seed, start, saved)
-    const turns = createConversations(config, state)
-    const player = config.player
-    if (!saved) turns.transmit(config.opening)
-    function tick() {
-        state.tick++
-        expireFacts(config, state)
-        turns.advance()
-        if (state.tick % 5) return
-        turns.removeFinishedReplies()
-        runNpcTurns(config, state, turns)
+export class GameEngine {
+    readonly state: GameState;
+    private readonly characters: Record<string, Character> = {};
+    private readonly dialogueManager: DialogueManager;
+    private readonly playerChoices: PlayerChoices;
+    private readonly saveSignature: string;
+
+    private readonly config: GameConfig;
+
+    constructor(config: GameConfig, options: EngineOptions = {}) {
+        this.config = config;
+        const { seed = 1, saved, start = Date.now(), scenario = {} } = options;
+        const errors = inspect(config, scenario).filter((issue) => issue.level === 'error');
+        if (errors.length) {
+            throw Error('Некорректная конфигурация: ' + errors.map((issue) => issue.message).join('\n'));
+        }
+
+        this.state = loadState(config, seed, start, scenario, saved);
+        scenario.restoreProgress?.(this.state);
+        this.saveSignature = JSON.stringify(config);
+
+        for (const [characterId, characterState] of Object.entries(this.state.actors)) {
+            this.characters[characterId] = new Character(characterId, characterState);
+        }
+
+        this.dialogueManager = new DialogueManager(config, this.state, this.characters, scenario);
+        this.playerChoices = new PlayerChoices(config, this.state, this.dialogueManager);
+        if (!saved && config.opening) {
+            this.dialogueManager.sendMessage(config.opening);
+        }
     }
-    return {
-        state,
-        ...createPlayerChoices(config, state, turns),
-        tick,
-        reason: turns.reason,
-        chat: (peer: string) => state.pairs[pairKey(player, peer)],
-        history: (peer: string) => state.logs[pairKey(player, peer)] ?? [],
-        ignore: turns.ignore,
-        place(id: string) {
-            if (state.collected.includes(id) && !state.placed.includes(id)) {
-                state.placed.push(id)
-                note(state, 'На ёлке: ' + config.toys[id].name)
-            }
-        },
-        save,
+
+    tick() {
+        this.state.tick++;
+        expireFacts(this.config, this.state);
+        this.dialogueManager.advanceConversations();
+        if (this.state.tick % 5 === 0) {
+            this.dialogueManager.removeFinishedReplies();
+            runNpcTurns(this.config, this.state, this.characters, this.dialogueManager);
+        }
     }
+
+    chat(peerId: string) {
+        return this.dialogueManager.getConversation(this.config.player, peerId);
+    }
+
+    history(peerId: string) {
+        return this.state.logs[pairKey(this.config.player, peerId)] ?? [];
+    }
+
+    choices(peerId: string, page = 0) {
+        return this.playerChoices.getChoices(peerId, page);
+    }
+
+    choose(peerId: string, choiceId: string, revision: number, page = 0) {
+        return this.playerChoices.choose(peerId, choiceId, revision, page);
+    }
+
+    reason(dialogueId: string) {
+        return this.dialogueManager.getBlockedReason(dialogueId);
+    }
+
+    ignore(peerId: string) {
+        this.dialogueManager.ignore(peerId);
+    }
+
+    save() {
+        return JSON.stringify({ format: 1, signature: this.saveSignature, state: this.state });
+    }
+}
+
+export function createEngine(config: GameConfig, options?: EngineOptions) {
+    return new GameEngine(config, options);
 }

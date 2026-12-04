@@ -1,4 +1,4 @@
-import type { PhraseOverrides } from '../../engine/models/phrases.ts'
+import type { PhraseOverrides } from '../../engine/models/phrases.ts';
 
 export const winterPhrases = {
     help: { message: 'Подстрахуешь на репетиции?', answer: 'Возьму звук на себя.' },
@@ -9,4 +9,4 @@ export const winterPhrases = {
         праздник: { with: 'праздником', about: 'празднику' },
         репетиция: { with: 'репетицией', about: 'репетиции' },
     },
-} satisfies PhraseOverrides
+} satisfies PhraseOverrides;

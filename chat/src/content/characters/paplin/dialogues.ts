@@ -1,4 +1,4 @@
-import type { DialogueCatalog } from '../../engine/models/dialogue.ts'
+import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
 
 export const paplinDialogue = {
     aboutPlace: {
@@ -161,4 +161,4 @@ export const paplinDialogue = {
             },
         ],
     },
-} satisfies DialogueCatalog
+} satisfies DialogueCatalog;

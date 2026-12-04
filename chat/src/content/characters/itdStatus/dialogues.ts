@@ -1,4 +1,4 @@
-import type { DialogueCatalog } from '../../engine/models/dialogue.ts'
+import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
 
 export const itdStatusDialogue = {
     introduction: {
@@ -115,4 +115,4 @@ export const itdStatusDialogue = {
         when: { knows: 'verified', missingToy: 'star' },
         replies: ['starGift'],
     },
-} satisfies DialogueCatalog
+} satisfies DialogueCatalog;

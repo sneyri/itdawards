@@ -1,65 +1,100 @@
-import { line } from '../models/dialogue.ts'
-import type { DialogueCatalog, DialogueLine, DialogueText } from '../models/dialogue.ts'
+import { line } from '../models/dialogue.ts';
+import type { DialogueCatalog, DialogueLine, DialogueText } from '../models/dialogue.ts';
 
-// A shared incoming dialogue needs separate usage history for each sender.
-export const isSharedNpcLine = (id: string) => id.startsWith('incoming/')
+export function isSharedNpcLine(dialogueId: string) {
+    return dialogueId.startsWith('incoming/');
+}
 
 export function compileDialogues(
     catalogs: Record<string, DialogueCatalog>,
-    player: string,
+    playerId: string,
     characterIds = Object.keys(catalogs),
 ) {
-    const nodes: Record<string, DialogueLine> = {}
-
-    function add(
-        id: string,
-        from: string,
-        to: string,
-        entry: DialogueText,
-        theme: string,
-        root = false,
-        prefix = '',
-    ): boolean {
-        if (prefix && entry.effects?.contact === to) return false
-        const next = (entry.replies ?? []).flatMap((reply, index) => {
-            if (typeof reply === 'string') return [prefix + reply]
-            const child = reply.id ? prefix + reply.id : id + '.' + index
-            return add(child, to, from, reply, reply.theme ?? theme, false, prefix) ? [child] : []
-        })
-        if (prefix && entry.replies?.length && !next.length) return false
-        if (Object.hasOwn(nodes, id)) throw Error('Повторный ID реплики ' + id)
-        nodes[id] = line(from, to, entry.text, {
-            theme,
-            root,
-            next,
-            when: entry.when ?? {},
-            effects: entry.effects ?? {},
-            ...(entry.repeat !== undefined && { repeat: entry.repeat }),
-            ...(entry.priority !== undefined && { priority: entry.priority }),
-        })
-        return true
-    }
-
-    for (const [recipient, catalog] of Object.entries(catalogs)) {
+    const messages: Record<string, DialogueLine> = {};
+    for (const [recipientId, catalog] of Object.entries(catalogs)) {
         for (const [name, entry] of Object.entries(catalog)) {
-            const id = entry.id ?? (entry.from ? name : recipient + '.' + name)
-            const senders = entry.from
+            const dialogueId = entry.id ?? (entry.from ? name : recipientId + '.' + name);
+            const senderIds = entry.from
                 ? [entry.from]
-                : characterIds.filter((sender) => sender !== recipient)
-            for (const sender of senders) {
-                const sharedNpcLine = !entry.from && sender !== player
-                const prefix = sharedNpcLine ? 'incoming/' + encodeURIComponent(sender) + '/' : ''
-                add(
-                    prefix + id,
-                    sender,
-                    recipient,
-                    entry,
-                    entry.theme ?? 'casual',
-                    entry.root ?? true,
+                : characterIds.filter((id) => id !== recipientId);
+            for (const senderId of senderIds) {
+                // Одна и та же авторская инициатива может быть одноразовой для каждой пары.
+                const sharedNpcLine = !entry.from && senderId !== playerId;
+                const prefix = sharedNpcLine ? 'incoming/' + encodeURIComponent(senderId) + '/' : '';
+                addDialogue(messages, entry, {
+                    id: prefix + dialogueId,
+                    from: senderId,
+                    to: recipientId,
+                    theme: entry.theme ?? 'casual',
+                    root: entry.root ?? true,
                     prefix,
-                )
+                });
             }
         }
     }
-    return nodes
+    return messages;
+}
+
+interface DialogueAddress {
+    id: string;
+    from: string;
+    to: string;
+    theme: string;
+    root: boolean;
+    prefix: string;
+}
+
+function addDialogue(
+    messages: Record<string, DialogueLine>,
+    entry: DialogueText,
+    address: DialogueAddress,
+): boolean {
+    if (address.prefix && entry.effects?.contact === address.to) {
+        return false;
+    }
+
+    const replyIds: string[] = [];
+    for (const [position, reply] of (entry.replies ?? []).entries()) {
+        if (typeof reply === 'string') {
+            replyIds.push(address.prefix + reply);
+            continue;
+        }
+
+        const replyId = reply.id ? address.prefix + reply.id : address.id + '.' + position;
+        const added = addDialogue(messages, reply, {
+            id: replyId,
+            from: address.to,
+            to: address.from,
+            theme: reply.theme ?? address.theme,
+            root: false,
+            prefix: address.prefix,
+        });
+        if (added) {
+            replyIds.push(replyId);
+        }
+    }
+
+    if (address.prefix && entry.replies?.length && !replyIds.length) {
+        return false;
+    }
+    if (Object.hasOwn(messages, address.id)) {
+        throw Error('Повторный ID реплики ' + address.id);
+    }
+
+    const dialogue = line(address.from, address.to, entry.text, {
+        theme: address.theme,
+        root: address.root,
+        next: replyIds,
+        when: entry.when ?? {},
+        effects: entry.effects ?? {},
+    });
+    if (entry.repeat !== undefined) {
+        dialogue.repeat = entry.repeat;
+    }
+    if (entry.priority !== undefined) {
+        dialogue.priority = entry.priority;
+    }
+
+    messages[address.id] = dialogue;
+    return true;
 }

@@ -1,5 +1,5 @@
-import { winterPhrases } from '../phrases/winter.ts'
-import type { GameConfig } from '../../engine/models/game-config.ts'
+import { winterPhrases } from '../phrases/winter.ts';
+import type { WinterConfig } from './winter-rules.ts';
 
 export const winterEvent = {
     title: 'Полночный эфир',
@@ -49,4 +49,4 @@ export const winterEvent = {
         dispute: 83,
         repair: 75,
     },
-} satisfies Omit<GameConfig, 'nodes' | 'people'>
+} satisfies Omit<WinterConfig, 'nodes' | 'people'>;

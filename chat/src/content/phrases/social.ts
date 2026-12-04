@@ -1,4 +1,4 @@
-// Replace wording here. The engine decides when each exchange is available.
+// Эти реплики используются по умолчанию для всех сценариев.
 export const phrases = {
     theme: 'Разговор',
     newsThanks: 'Спасибо за весточку!',
@@ -33,4 +33,6 @@ export const phrases = {
             casual: ['Говорят', 'Есть слух'],
         },
     },
-}
+};
+
+// Персонаж может переопределить эти фразы в своей карточке.

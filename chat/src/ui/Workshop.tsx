@@ -3,8 +3,8 @@ import { createCharacterProfile } from '../engine/models/character.ts'
 import { line } from '../engine/models/dialogue.ts'
 import { acts } from '../engine/models/game-config.ts'
 import type { DialogueLine } from '../engine/models/dialogue.ts'
-import type { GameConfig } from '../engine/models/game-config.ts'
-import { inspect } from '../engine/validate.ts'
+import type { WinterConfig } from '../content/scenarios/winter-rules.ts'
+import { inspectWinterConfig } from '../content/scenarios/winter-rules.ts'
 import { winterConfig } from '../content/winter.ts'
 type Group = 'nodes' | 'people' | 'toys' | 'facts'
 const terms: Record<string, string> = {
@@ -34,11 +34,11 @@ export function Workshop({
     onActivate,
     onClose,
 }: {
-    onActivate: (b: GameConfig) => void
-    onTest: (b: GameConfig, opening?: string) => void
+    onActivate: (b: WinterConfig) => void
+    onTest: (b: WinterConfig, opening?: string) => void
     onClose: () => void
 }) {
-    const [config, update] = useState<GameConfig>(() => {
+    const [config, update] = useState<WinterConfig>(() => {
         try {
             return JSON.parse(localStorage.getItem(draftKey) ?? 'null') ?? winterConfig()
         } catch {
@@ -53,7 +53,7 @@ export function Workshop({
     const [treeOpen, showTree] = useState(false)
     const [wire, setWire] = useState(''),
         [peer, setPeer] = useState('')
-    const errors = inspect(config),
+    const errors = inspectWinterConfig(config),
         invalid = errors.some((i) => i.level === 'error')
     const ids = Object.keys(config[group]),
         id = ids.includes(selected) ? selected : ids[0]
@@ -61,7 +61,7 @@ export function Workshop({
         p = config.people[id],
         toy = config.toys[id],
         fact = config.facts[id]
-    function edit(fn: (b: GameConfig) => void) {
+    function edit(fn: (b: WinterConfig) => void) {
         const b = structuredClone(config)
         fn(b)
         update(b)
@@ -161,7 +161,7 @@ export function Workshop({
                                 const file = e.target.files?.[0]
                                 if (!file) return
                                 const b = JSON.parse(await file.text())
-                                const issues = inspect(b)
+                                const issues = inspectWinterConfig(b)
                                 if (issues.some((x) => x.level === 'error')) throw Error(issues[0].message)
                                 update(b)
                                 select(b.opening)

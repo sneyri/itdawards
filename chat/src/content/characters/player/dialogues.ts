@@ -1,4 +1,4 @@
-import type { DialogueCatalog } from '../../engine/models/dialogue.ts'
+import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
 
 export const playerDialogue = {
     intro: {
@@ -90,4 +90,4 @@ export const playerDialogue = {
             },
         ],
     },
-} satisfies DialogueCatalog
+} satisfies DialogueCatalog;
