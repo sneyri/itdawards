@@ -25,11 +25,15 @@ export function Courtyard({ view, placed }: { view: View; placed: readonly strin
             return;
         } // The photographic backdrop also works without WebGL.
         renderer.toneMapping = T.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.04;
+        renderer.toneMappingExposure = 0.96;
+        // Static geometry and a fixed moon share a single shadow render across all camera positions.
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
         const canvas = renderer.domElement;
         element.append(canvas);
         const scene = new T.Scene();
-        buildCourtyard(scene);
+        const moonShadow = buildCourtyard(scene);
         const lamps = buildSpruce(scene),
             toys = storyOrnaments(scene);
         toys.sync(current.current.placed, true);
@@ -70,6 +74,7 @@ export function Courtyard({ view, placed }: { view: View; placed: readonly strin
             lost = false;
             painted = false;
             previous = 0;
+            renderer.shadowMap.needsUpdate = true;
         }
         canvas.addEventListener('webglcontextlost', lostContext);
         canvas.addEventListener('webglcontextrestored', restoredContext);
@@ -134,6 +139,7 @@ export function Courtyard({ view, placed }: { view: View; placed: readonly strin
             });
             textures.forEach((texture) => texture.dispose());
             scene.environment?.dispose();
+            moonShadow.dispose();
             bloom?.dispose();
             renderer.dispose();
             canvas.remove();

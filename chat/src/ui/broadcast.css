@@ -31,6 +31,13 @@ body {
 .courtyard[data-view='tree']:not([data-live='true']) {
     background-image: url('./courtyard/tree.webp?inline');
 }
+.courtyard::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    pointer-events: none;
+    background: radial-gradient(ellipse at 52% 39%, transparent 43%, #060c21a3 100%);
+}
 .courtyard canvas {
     display: block;
     width: 100%;
@@ -146,7 +153,9 @@ body {
     padding: clamp(14px, 1.6vw, 26px);
     border: 1px solid var(--border);
     background: linear-gradient(145deg, #191b2ef5, #161829e8);
-    box-shadow: 0 16px 60px #10102335;
+    box-shadow:
+        0 1px 4px #080b1759,
+        0 18px 48px #080b174d;
 }
 .sidebar-header {
     padding: 0;
@@ -338,7 +347,9 @@ body {
     padding: 24px;
     background: #1a1b2df2;
     border: 1px solid var(--border);
-    box-shadow: 0 16px 48px #17142d38;
+    box-shadow:
+        0 2px 6px #080b1759,
+        0 24px 60px #080b1766;
     max-height: calc(100% - 112px);
     overflow: auto;
     animation: collection-in 0.72s both;
@@ -472,6 +483,19 @@ body {
     }
     to {
         opacity: 1;
+    }
+}
+@media (min-width: 661px) and (max-aspect-ratio: 4/5) {
+    .collection {
+        top: auto;
+        bottom: 28px;
+        width: min(330px, 48vw);
+        max-height: 35%;
+        transform: none;
+    }
+    .collection h1 {
+        font-size: 39px;
+        margin-block: 13px;
     }
 }
 @media (max-width: 660px) {

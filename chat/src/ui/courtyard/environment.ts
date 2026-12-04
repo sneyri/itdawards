@@ -2,10 +2,10 @@ import * as T from 'three';
 import { instances, lightPoints, painted, randomSource } from './details';
 import type { Instance } from './details';
 
-const random = randomSource(202112);
-function facade() {
-    // One atlas for a whole block, including chipped concrete, seams and individually furnished windows.
-    return painted(1536, 640, (ctx) => {
+function facade(seed: number) {
+    const random = randomSource(seed);
+    const litWindows: { x: number; y: number; tint: string }[] = [];
+    const surface = painted(1536, 640, (ctx) => {
         ctx.fillStyle = '#524e65';
         ctx.fillRect(0, 0, 1536, 640);
         for (let floor = 0; floor < 5; floor++)
@@ -18,8 +18,9 @@ function facade() {
                 ctx.fillRect(x + 14, y + 29, 66, 61);
                 const lit = random() < 0.26;
                 const tint = lit
-                    ? ['#efb76c', '#eecf92', '#b6c9db', '#dc976e'][Math.floor(random() * 4)]
+                    ? ['#ffc481', '#ffdd9e', '#afc9ec', '#ed9b73'][Math.floor(random() * 4)]
                     : '#303448';
+                if (lit) litWindows.push({ x, y, tint });
                 const glass = ctx.createLinearGradient(x, y + 30, x + 50, y + 88);
                 glass.addColorStop(0, tint);
                 glass.addColorStop(1, lit ? '#997444' : '#23263b');
@@ -38,11 +39,32 @@ function facade() {
             ctx.fillRect(random() * 1536, random() * 640, 1, 1 + random() * 3);
         }
     });
+    const emission = painted(1536, 640, (ctx) => {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 1536, 640);
+        for (const { x, y, tint } of litWindows) {
+            const light = ctx.createLinearGradient(x, y + 32, x + 50, y + 86);
+            light.addColorStop(0, tint);
+            light.addColorStop(1, '#332536');
+            ctx.fillStyle = light;
+            ctx.fillRect(x + 18, y + 33, 59, 52);
+            ctx.fillStyle = '#08070b';
+            ctx.fillRect(x + 49, y + 33, 3, 52);
+        }
+    });
+    return new T.MeshStandardMaterial({
+        map: surface,
+        emissiveMap: emission,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.72,
+        roughness: 1,
+    });
 }
 
 export function buildCourtyard(scene: T.Scene) {
-    scene.background = new T.Color(0x252956);
-    scene.fog = new T.FogExp2(0x65547c, 0.015);
+    const random = randomSource(202112);
+    scene.background = new T.Color(0x151c3d);
+    scene.fog = new T.FogExp2(0x514866, 0.018);
     const sky = new T.Mesh(
         new T.SphereGeometry(130, 32, 16),
         new T.ShaderMaterial({
@@ -50,10 +72,9 @@ export function buildCourtyard(scene: T.Scene) {
             depthWrite: false,
             vertexShader:
                 'varying float altitude; void main(){altitude=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-            fragmentShader:
-                `varying float altitude;
+            fragmentShader: `varying float altitude;
                 void main(){
-                    vec3 twilight=mix(vec3(.44,.32,.50),vec3(.085,.13,.35),smoothstep(-.07,.62,altitude));
+                    vec3 twilight=mix(vec3(.33,.24,.43),vec3(.065,.105,.30),smoothstep(-.08,.56,altitude));
                     gl_FragColor=vec4(pow(twilight,vec3(2.0)),1.);
                     #include <tonemapping_fragment>
                     #include <colorspace_fragment>
@@ -61,18 +82,25 @@ export function buildCourtyard(scene: T.Scene) {
         }),
     );
     scene.add(sky);
-    scene.add(new T.HemisphereLight(0xc2c7ff, 0x897bb7, 1.65));
-    const moon = new T.DirectionalLight(0xd9deff, 1.55);
-    moon.position.set(-15, 25, 5);
+    scene.add(new T.HemisphereLight(0xb9c8ff, 0x77668a, 1.12));
+    const moon = new T.DirectionalLight(0xcddcff, 1.77);
+    moon.position.set(-20, 23, -12);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 });
+    moon.shadow.camera.updateProjectionMatrix();
+    moon.shadow.normalBias = 0.08;
+    moon.shadow.intensity = 0.76;
+    moon.shadow.radius = 2.5;
     scene.add(moon);
-    const lilac = new T.PointLight(0xe68edb, 100, 22, 2);
-    lilac.position.set(9, 4, -5);
+    const lilac = new T.PointLight(0xe992d1, 125, 23, 2);
+    lilac.position.set(9.82, 4.67, -5);
     scene.add(lilac);
-    const lantern = new T.PointLight(0xffcf95, 60, 16, 2);
-    lantern.position.set(-7, 4, 5);
+    const lantern = new T.PointLight(0xffc785, 82, 18, 2);
+    lantern.position.set(-7.18, 4.67, 5);
     scene.add(lantern);
     const groundTexture = painted(1024, 1024, (ctx) => {
-        ctx.fillStyle = '#aaa3c3';
+        ctx.fillStyle = '#a4a8c0';
         ctx.fillRect(0, 0, 1024, 1024);
         for (let i = 0; i < 60000; i++) {
             ctx.fillStyle = random() < 0.5 ? '#51476c22' : '#fff3';
@@ -92,11 +120,12 @@ export function buildCourtyard(scene: T.Scene) {
         new T.MeshStandardMaterial({ map: groundTexture }),
     );
     ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
     scene.add(ground);
     const shadowTexture = painted(128, 128, (ctx) => {
         const shade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        shade.addColorStop(0, '#201c37ed');
-        shade.addColorStop(0.52, '#332840bd');
+        shade.addColorStop(0, '#1c203ee0');
+        shade.addColorStop(0.4, '#28243a8c');
         shade.addColorStop(1, '#42344400');
         ctx.fillStyle = shade;
         ctx.fillRect(0, 0, 128, 128);
@@ -112,9 +141,8 @@ export function buildCourtyard(scene: T.Scene) {
     treeShadow.rotation.x = -Math.PI / 2;
     treeShadow.position.set(0.3, 0.035, -0.2);
     scene.add(treeShadow);
-    const concrete = new T.MeshStandardMaterial({ map: facade(), roughness: 1, emissiveMap: null });
-    concrete.emissiveMap = concrete.map;
-    concrete.emissive.set(0x6c5873);
+    const rearFacade = facade(202111);
+    const sideFacade = facade(202112);
     const boxes: Instance[] = [];
     const box = (
         x: number,
@@ -127,9 +155,10 @@ export function buildCourtyard(scene: T.Scene) {
         angle = 0,
     ) => boxes.push({ x, y, z, width, height, depth, color, angle });
     function apartment(x: number, z: number, width: number, height: number, angle: number) {
-        const building = new T.Mesh(new T.BoxGeometry(width, height, 8), concrete);
+        const building = new T.Mesh(new T.BoxGeometry(width, height, 8), angle === 0 ? rearFacade : sideFacade);
         building.position.set(x, height / 2, z);
         building.rotation.y = angle;
+        building.receiveShadow = true;
         scene.add(building);
         const detail = (dx: number, y: number, dz: number, w: number, h: number, d: number, c: string) =>
             box(
@@ -174,12 +203,13 @@ export function buildCourtyard(scene: T.Scene) {
             color: '#aaa3c3',
         });
     }
-    instances(
+    const snowbanks = instances(
         scene,
         new T.IcosahedronGeometry(1, 1),
         new T.MeshStandardMaterial({ flatShading: false }),
         drifts,
     );
+    snowbanks.receiveShadow = true;
     const limbs: number[] = [];
     function branch(x: number, y: number, z: number, length: number, az: number, tilt: number, depth: number) {
         const endX = x + Math.sin(tilt) * Math.cos(az) * length,
@@ -214,7 +244,9 @@ export function buildCourtyard(scene: T.Scene) {
     }
     const twigGeometry = new T.BufferGeometry();
     twigGeometry.setAttribute('position', new T.Float32BufferAttribute(limbs, 3));
-    scene.add(new T.LineSegments(twigGeometry, new T.LineBasicMaterial({ color: 0x302d43 })));
+    const twigs = new T.LineSegments(twigGeometry, new T.LineBasicMaterial({ color: 0x342f43 }));
+    twigs.castShadow = true;
+    scene.add(twigs);
     const bulbs: number[] = [];
     for (const [x, z] of [
         [-8, 5],
@@ -229,8 +261,10 @@ export function buildCourtyard(scene: T.Scene) {
         // Baked light pool, independent of the number of active point lights on mobile.
         const pool = painted(64, 64, (ctx) => {
             const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-            gradient.addColorStop(0, '#edacdf9c');
-            gradient.addColorStop(1, '#ca87d200');
+            const violet = x > 0;
+            gradient.addColorStop(0, violet ? '#e89cd753' : '#ffe0a43d');
+            gradient.addColorStop(0.55, violet ? '#ac68c026' : '#dbac7822');
+            gradient.addColorStop(1, violet ? '#ac68c000' : '#dbac7800');
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, 64, 64);
         });
@@ -245,7 +279,10 @@ export function buildCourtyard(scene: T.Scene) {
         box(x + 2, 0.85, z - 1.23, 2, 0.42, 0.1, '#736273');
         for (const offset of [-0.76, 0.76]) box(x + 2 + offset, 0.25, z - 1, 0.11, 0.47, 0.4, '#44404e');
     }
-    instances(scene, new T.BoxGeometry(), new T.MeshStandardMaterial(), boxes);
-    lightPoints(scene, bulbs, 2.6, 0xffbadb, true);
-    lightPoints(scene, bulbs, 0.5, 0xfff0dc, false);
+    const streetFurniture = instances(scene, new T.BoxGeometry(), new T.MeshStandardMaterial(), boxes);
+    streetFurniture.castShadow = true;
+    streetFurniture.receiveShadow = true;
+    lightPoints(scene, bulbs, 1.55, 0xffbadb, true);
+    lightPoints(scene, bulbs, 0.34, 0xfff0dc, false);
+    return moon.shadow;
 }

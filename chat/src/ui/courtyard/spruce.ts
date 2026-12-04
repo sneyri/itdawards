@@ -93,17 +93,17 @@ export function buildSpruce(scene: T.Scene) {
     foliage.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
     foliage.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     foliage.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    scene.add(
-        new T.Mesh(
-            foliage,
-            new T.MeshBasicMaterial({
-                map: needles(),
-                vertexColors: true,
-                side: T.DoubleSide,
-                alphaTest: 0.34,
-            }),
-        ),
+    const branches = new T.Mesh(
+        foliage,
+        new T.MeshBasicMaterial({
+            map: needles(),
+            vertexColors: true,
+            side: T.DoubleSide,
+            alphaTest: 0.34,
+        }),
     );
+    branches.castShadow = true;
+    scene.add(branches);
     const bulbs: number[] = [],
         wires: number[] = [],
         baubles: Instance[] = [];
@@ -135,7 +135,7 @@ export function buildSpruce(scene: T.Scene) {
         ),
     );
     const sparkle = lightPoints(scene, bulbs, 0.135, 0xffdf91, false);
-    lightPoints(scene, bulbs, 0.34, 0xffaa48, true);
+    lightPoints(scene, bulbs, 0.25, 0xf5a151, true).material.opacity = 0.7;
     lightPoints(scene, [0, 10.48, 0], 0.86, 0xffdd88, true);
     for (let i = 0; i < 74; i++) {
         const y = 0.95 + random() ** 1.32 * 8.8,

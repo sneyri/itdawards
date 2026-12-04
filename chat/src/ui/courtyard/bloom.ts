@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export function softBloom(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
     const composer = new EffectComposer(renderer);
-    const glow = new UnrealBloomPass(new T.Vector2(1, 1), 0.28, 0.48, 0.91);
+    const glow = new UnrealBloomPass(new T.Vector2(1, 1), 0.24, 0.39, 0.80);
     const output = new OutputPass();
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(glow);
