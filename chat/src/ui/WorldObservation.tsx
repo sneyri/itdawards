@@ -1,8 +1,44 @@
+import type { CSSProperties } from 'react';
+import type { Conversation } from '../engine/state/game-state.ts';
 import type { GameEngine } from '../engine/index.ts';
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts';
 import { EventBack } from './EventBack';
 
-const phases = { idle: 'Ожидает ответа', read: 'Читает', type: 'Печатает' };
+const signals = {
+    read: 'Читает',
+    type: 'Печатает',
+    reply: 'Ждёт ответа',
+    idle: 'Пауза',
+} as const;
+
+function getSignal(conversation: Conversation): keyof typeof signals {
+    if (conversation.phase === 'idle' && conversation.next.length > 0) {
+        return 'reply';
+    }
+    return conversation.phase;
+}
+
+const characterHues = new Map([
+    ['paplin', 323],
+    ['itdStatus', 157],
+    ['nowkie', 202],
+    ['vika', 39],
+    ['player', 271],
+]);
+
+function characterAura(id: string) {
+    const fallback = Array.from(id).reduce((hue, letter) => (hue * 31 + letter.charCodeAt(0)) % 360, 42);
+    return { '--actor-hue': characterHues.get(id) ?? fallback } as CSSProperties;
+}
+
+function ConversationSignal({ signal }: { signal: keyof typeof signals }) {
+    return (
+        <span className="world-signal" data-signal={signal}>
+            <i aria-hidden="true" />
+            <span>{signals[signal]}</span>
+        </span>
+    );
+}
 
 const intentions: Readonly<Record<string, string>> = {
     ask: 'Хочет спросить',
@@ -45,6 +81,10 @@ export function WorldObservation({
     const state = game.state;
     const people = Object.entries(state.actors);
     const conversations = Object.entries(state.pairs);
+    const signalCounts = { read: 0, type: 0, reply: 0, idle: 0 };
+    for (const [, conversation] of conversations) {
+        signalCounts[getSignal(conversation)]++;
+    }
     const messageCount = Object.values(state.logs).reduce((total, messages) => total + messages.length, 0);
     const name = (id: string) => config.people[id]?.name ?? id;
     const events = state.events.slice(-40).reverse().map(event => formatEvent(event, name));
@@ -69,7 +109,7 @@ export function WorldObservation({
                 <section className="world-section">
                     <h2>Персонажи</h2>
                     {people.map(([id, actor]) => (
-                        <details className="world-disclosure" key={id}>
+                        <details className="world-disclosure world-actor-entry" key={id} style={characterAura(id)}>
                             <summary className="world-actor">
                                 <span className="world-avatar" aria-hidden="true">{config.people[id].avatar}</span>
                                 <span className="world-actor-copy">
@@ -79,20 +119,39 @@ export function WorldObservation({
                             </summary>
                             <div className="world-disclosure-body">
                                 {actor.reason && <p>{actor.reason}</p>}
+                                <label className="world-energy">
+                                    <span>Энергия</span>
+                                    <meter min={0} max={100} value={actor.energy}>{actor.energy}</meter>
+                                    <span>{actor.energy}</span>
+                                </label>
                                 <pre>{JSON.stringify({ характер: config.people[id].traits, ...actor }, null, 2)}</pre>
                             </div>
                         </details>
                     ))}
                     <div className="world-diagnostics">
-                        <details className="world-disclosure">
-                            <summary><strong>Переписки и ожидания</strong><span className="world-diagnostic-count">{conversations.length}</span></summary>
+                        <details className="world-disclosure world-conversations">
+                            <summary>
+                                <span className="world-dispatch-mark" aria-hidden="true"><i /><i /><i /></span>
+                                <span className="world-actor-copy">
+                                    <strong>Переписки и ожидания</strong>
+                                    <small className="world-dispatch-count">В работе: {signalCounts.read + signalCounts.type + signalCounts.reply}</small>
+                                </span>
+                            </summary>
+                            <div className="world-signal-overview" aria-label="Состояния переписок">
+                                {(Object.keys(signals) as (keyof typeof signals)[]).map(signal => (
+                                    <span className="world-signal-total" key={signal}>
+                                        <ConversationSignal signal={signal} />
+                                        <b>{signalCounts[signal]}</b>
+                                    </span>
+                                ))}
+                            </div>
                             <div className="world-disclosure-body">
                                 {conversations.map(([key, pair]) => (
-                                    <details className="world-disclosure" key={key}>
+                                    <details className="world-disclosure world-conversation" key={key}>
                                         <summary>
                                             <span className="world-actor-copy">
                                                 <strong>{name(pair.from)} ↔ {name(pair.to)}</strong>
-                                                <span>{phases[pair.phase]}</span>
+                                                <ConversationSignal signal={getSignal(pair)} />
                                             </span>
                                         </summary>
                                         <div className="world-disclosure-body">
@@ -104,8 +163,8 @@ export function WorldObservation({
                                 ))}
                             </div>
                         </details>
-                        <details className="world-disclosure">
-                            <summary><strong>Доступность сюжетных реплик</strong></summary>
+                        <details className="world-disclosure world-story">
+                            <summary><i className="world-story-mark" aria-hidden="true" /><strong>Доступность сюжетных реплик</strong></summary>
                             <div className="world-disclosure-body">
                                 {Object.keys(config.nodes).map(id => (
                                     <p key={id}><code>{id}</code> · {game.reason(id) || 'условия выполнены'}</p>
@@ -115,7 +174,7 @@ export function WorldObservation({
                     </div>
                 </section>
 
-                <section className="world-section">
+                <section className="world-section world-feed">
                     <h2>События</h2>
                     {events.length ? (
                         <ol className="world-events">
