@@ -56,7 +56,7 @@ function facade(seed: number) {
         map: surface,
         emissiveMap: emission,
         emissive: 0xffffff,
-        emissiveIntensity: 0.72,
+        emissiveIntensity: 0.38,
         roughness: 1,
     });
 }
@@ -64,7 +64,7 @@ function facade(seed: number) {
 export function buildCourtyard(scene: T.Scene) {
     const random = randomSource(202112);
     scene.background = new T.Color(0x151c3d);
-    scene.fog = new T.FogExp2(0x514866, 0.018);
+    scene.fog = new T.FogExp2(0x111026, 0.024);
     const sky = new T.Mesh(
         new T.SphereGeometry(130, 32, 16),
         new T.ShaderMaterial({
@@ -74,7 +74,7 @@ export function buildCourtyard(scene: T.Scene) {
                 'varying float altitude; void main(){altitude=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
             fragmentShader: `varying float altitude;
                 void main(){
-                    vec3 twilight=mix(vec3(.33,.24,.43),vec3(.065,.105,.30),smoothstep(-.08,.56,altitude));
+                    vec3 twilight=mix(vec3(.14,.105,.245),vec3(.035,.052,.14),smoothstep(-.08,.56,altitude));
                     gl_FragColor=vec4(pow(twilight,vec3(2.0)),1.);
                     #include <tonemapping_fragment>
                     #include <colorspace_fragment>
@@ -82,8 +82,8 @@ export function buildCourtyard(scene: T.Scene) {
         }),
     );
     scene.add(sky);
-    scene.add(new T.HemisphereLight(0xb9c8ff, 0x77668a, 1.12));
-    const moon = new T.DirectionalLight(0xcddcff, 1.77);
+    scene.add(new T.HemisphereLight(0x899fe9, 0x5b4b76, 0.52));
+    const moon = new T.DirectionalLight(0x91a6e5, 0.63);
     moon.position.set(-20, 23, -12);
     moon.castShadow = true;
     moon.shadow.mapSize.set(1024, 1024);
@@ -93,10 +93,10 @@ export function buildCourtyard(scene: T.Scene) {
     moon.shadow.intensity = 0.76;
     moon.shadow.radius = 2.5;
     scene.add(moon);
-    const lilac = new T.PointLight(0xe992d1, 125, 23, 2);
+    const lilac = new T.PointLight(0xe382d1, 55, 16, 2);
     lilac.position.set(9.82, 4.67, -5);
     scene.add(lilac);
-    const lantern = new T.PointLight(0xffc785, 82, 18, 2);
+    const lantern = new T.PointLight(0xffc785, 33, 12, 2);
     lantern.position.set(-7.18, 4.67, 5);
     scene.add(lantern);
     const groundTexture = painted(1024, 1024, (ctx) => {
@@ -282,7 +282,7 @@ export function buildCourtyard(scene: T.Scene) {
     const streetFurniture = instances(scene, new T.BoxGeometry(), new T.MeshStandardMaterial(), boxes);
     streetFurniture.castShadow = true;
     streetFurniture.receiveShadow = true;
-    lightPoints(scene, bulbs, 1.55, 0xffbadb, true);
+    lightPoints(scene, bulbs, 0.95, 0xffbadb, true).material.opacity = 0.66;
     lightPoints(scene, bulbs, 0.34, 0xfff0dc, false);
     return moon.shadow;
 }

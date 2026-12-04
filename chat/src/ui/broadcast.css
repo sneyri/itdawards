@@ -596,3 +596,220 @@ body {
         transition: none;
     }
 }
+
+/* The chat reads as a small broadcast console against the dark courtyard. */
+:root {
+    --panel: #0d1322;
+    --surface: #1a2538;
+    --bubble: #202b40;
+    --blue: #343e67;
+    --accent: #f5d6a2;
+    --border: #b7c3e52b;
+}
+.courtyard:not([data-live='true']) {
+    background-color: #64617f;
+    background-blend-mode: multiply;
+}
+.event-bar {
+    border-color: #c9b18649;
+}
+.event-bar .signal {
+    background: #e9be7720;
+    box-shadow:
+        0 0 18px #f6bb5c35,
+        inset 0 0 12px #c9892928;
+}
+.event-bar button {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+.event-bar button i {
+    color: #ecc687;
+    font-style: normal;
+    font-size: 18px;
+}
+.event-bar button[aria-current='page'] {
+    color: #ffe0ab;
+}
+.sidebar,
+.thread,
+.collection {
+    border-color: #9cb1db39;
+    border-top-color: #d5af755c;
+    background: linear-gradient(160deg, #151d31f7, #0a0f1dec);
+    box-shadow: 0 18px 72px #02040bb8;
+}
+.sidebar-header h1 {
+    color: #fff0d9;
+}
+.contact {
+    padding-inline: 8px;
+    margin-block: 2px;
+    border-radius: 5px;
+}
+.contact[aria-current='true']:not(:hover):not(:active) {
+    background: linear-gradient(90deg, #c9924726, #c9924709);
+    box-shadow: inset 2px 0 #e8b36e;
+}
+.avatar {
+    border: 1px solid #b7c3e545;
+    background: #263047;
+}
+.thread-header {
+    background: #131c2eee;
+}
+.thread::before {
+    display: block;
+    opacity: 0.24;
+    mask: none;
+    background:
+        radial-gradient(ellipse at 85% 10%, #706b9e69, transparent 58%),
+        repeating-linear-gradient(0deg, #a1b6e516 0 1px, transparent 1px 28px),
+        repeating-linear-gradient(90deg, #a1b6e516 0 1px, transparent 1px 28px);
+}
+.thread .message {
+    border: 1px solid #a0aec024;
+    box-shadow: 0 4px 12px #0003;
+}
+.reply-dock {
+    padding: 0 0 0 10px;
+    border-left: 1px solid #c9a06968;
+}
+.reply-label {
+    color: #dbbea0;
+    font: 600 10px/1.4 var(--mono);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+.reply-option {
+    min-height: 44px;
+    background: linear-gradient(90deg, #253149, #192234);
+    transition:
+        border-color 0.18s,
+        background 0.18s;
+}
+.reply-option:hover:not(:disabled) {
+    border-color: #d6aa70;
+    background: #30374e;
+}
+.empty {
+    background: linear-gradient(0deg, #060916c9, transparent 61%);
+}
+.broadcast-wave {
+    width: 112px;
+    height: 20px;
+    margin-bottom: 15px;
+    background: repeating-linear-gradient(90deg, #ecc488 0 2px, transparent 2px 6px);
+    clip-path: polygon(
+        0 43%,
+        11% 43%,
+        11% 32%,
+        23% 32%,
+        23% 18%,
+        33% 18%,
+        33% 36%,
+        44% 36%,
+        44% 0,
+        54% 0,
+        54% 23%,
+        65% 23%,
+        65% 11%,
+        76% 11%,
+        76% 29%,
+        87% 29%,
+        87% 43%,
+        100% 43%,
+        100% 57%,
+        87% 57%,
+        87% 71%,
+        76% 71%,
+        76% 89%,
+        65% 89%,
+        65% 77%,
+        54% 77%,
+        54% 100%,
+        44% 100%,
+        44% 64%,
+        33% 64%,
+        33% 82%,
+        23% 82%,
+        23% 68%,
+        11% 68%,
+        11% 57%,
+        0 57%
+    );
+}
+.courtyard-link {
+    padding: 11px 15px;
+    background: #e7bc7d16;
+    border: 1px solid #d7ae746c;
+}
+.courtyard-link:hover {
+    background: #e7bc7d32;
+}
+.collection {
+    border-top: 2px solid #d7af76;
+}
+.collection-meter {
+    display: flex;
+    gap: 5px;
+    margin: 0 0 12px;
+}
+.collection-meter i {
+    flex: 1;
+    height: 3px;
+    background: #a9b5cf34;
+}
+.collection-meter i[data-state='collected'] {
+    background: #b28356;
+}
+.collection-meter i[data-state='placed'] {
+    background: #ffca7b;
+    box-shadow: 0 0 8px #f7af6380;
+}
+.ornament .toy-mark {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border: 1px solid #b6c6ea3c;
+    background: #b6c6ea0d;
+    font-size: 26px;
+}
+.ornament[data-state='locked'] .toy-mark {
+    color: #b2bdce;
+}
+.ornament[data-state='placed'] .toy-mark {
+    border-color: #eac3866e;
+    background: radial-gradient(ellipse, #b57a3b38, #f4c38104);
+    text-shadow: 0 0 9px #efbb72a1;
+}
+.ornament button {
+    min-height: 44px;
+}
+@media (max-width: 660px) {
+    .event-bar .nav-chat {
+        display: none;
+    }
+    .event-bar button {
+        gap: 4px;
+    }
+    .event-bar button i {
+        font-size: 15px;
+    }
+    .broadcast-wave {
+        display: none;
+    }
+    .courtyard-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 35px;
+        padding: 5px 9px;
+    }
+    .ornament .toy-mark {
+        width: 34px;
+        height: 34px;
+        font-size: 22px;
+    }
+}

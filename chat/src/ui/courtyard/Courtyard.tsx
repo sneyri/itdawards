@@ -6,6 +6,7 @@ import { cameraRig } from './camera';
 import type { View } from './camera';
 import { snowfall } from './snow';
 import { softBloom } from './bloom';
+import { treeRadiance } from './radiance';
 
 export function Courtyard({ view, placed }: { view: View; placed: readonly string[] }) {
     const host = useRef<HTMLDivElement>(null);
@@ -38,7 +39,8 @@ export function Courtyard({ view, placed }: { view: View; placed: readonly strin
             toys = storyOrnaments(scene);
         toys.sync(current.current.placed, true);
         const compact = innerWidth <= 720,
-            snow = snowfall(scene, compact);
+            snow = snowfall(scene, compact),
+            radiance = treeRadiance(scene, compact);
         const camera = new T.PerspectiveCamera(45, 1, 0.1, 180),
             move = cameraRig(camera);
         let bloom =
@@ -110,6 +112,7 @@ export function Courtyard({ view, placed }: { view: View; placed: readonly strin
             toys.animate(dt, time, motion.matches);
             if (!motion.matches) {
                 snow(time, dt);
+                radiance(time);
                 lamps.opacity = 0.94 + 0.06 * Math.sin(time * 1.2);
             }
             if (bloom) bloom.render();

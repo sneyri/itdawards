@@ -76,7 +76,7 @@ export function buildSpruce(scene: T.Scene) {
                         Math.sin(angle) * r + Math.cos(angle) * lateral * Math.cos(roll),
                     );
                     uv.push(t, (side + 1) / 2);
-                    const light = 0.49 + 0.33 * t + 0.17 * Math.cos(angle + 0.6);
+                    const light = 0.20 + 0.14 * t + 0.08 * Math.cos(angle + 0.6);
                     color.setRGB(shade * light, shade * light, shade * (light + 0.025));
                     colors.push(color.r, color.g, color.b);
                 }
@@ -135,7 +135,7 @@ export function buildSpruce(scene: T.Scene) {
         ),
     );
     const sparkle = lightPoints(scene, bulbs, 0.135, 0xffdf91, false);
-    lightPoints(scene, bulbs, 0.25, 0xf5a151, true).material.opacity = 0.7;
+    lightPoints(scene, bulbs, 0.38, 0xf5a151, true).material.opacity = 0.72;
     lightPoints(scene, [0, 10.48, 0], 0.86, 0xffdd88, true);
     for (let i = 0; i < 74; i++) {
         const y = 0.95 + random() ** 1.32 * 8.8,

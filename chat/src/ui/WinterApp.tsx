@@ -148,9 +148,10 @@ export function WinterApp() {
             {panel !== 'editor' && (
                 <div className="winter-shell" data-panel={panel} data-intro={intro} inert={intro}>
                     <nav className="event-bar">
-                        <strong className="station"><i className="signal" aria-hidden="true">∿</i> ИТД <em>Awards</em></strong>
-                        <button className="nav-chat" aria-current={panel === 'game' ? 'page' : undefined} onClick={() => panelTo('game')}>Переписки</button>
-                        <button aria-current={panel === 'tree' ? 'page' : undefined} onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
+                        <strong className="station"><i className="signal" aria-hidden="true">∿</i><span>ИТД <em>Awards</em></span></strong>
+                        <button className="nav-chat" aria-current={panel === 'game' ? 'page' : undefined} onClick={() => panelTo('game')}><i aria-hidden="true">≋</i>Переписки</button>
+                        <button className="nav-tree" aria-current={panel === 'tree' ? 'page' : undefined} onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
+                            <i aria-hidden="true">✧</i>
                             Ёлка · {progress.placed.length}/{full}
                         </button>
                         <button onClick={() => panelTo('editor')}>
@@ -202,6 +203,7 @@ export function WinterApp() {
                                         onOpen={openChat}
                                     />
                                     <div className="reply-dock">
+                                        {choices.length > 0 && <span className="reply-label" aria-hidden="true">Варианты ответа</span>}
                                         <section className="composer" aria-label="Варианты ответа">
                                             {choices.map((c) => (
                                                 <button
@@ -238,7 +240,9 @@ export function WinterApp() {
                                 </section>
                             ) : (
                                 <section className="empty">
-                                    <div className="hero-caption"><span className="dateline">Декабрь 2021</span>
+                                    <div className="hero-caption">
+                                    <div className="broadcast-wave" aria-hidden="true" />
+                                    <span className="dateline">Декабрь 2021</span>
                                     <h2>{config.title}</h2>
                                     <button className="courtyard-link" onClick={() => panelTo('tree')}>Выйти во двор <span>↗</span></button></div>
                                 </section>
@@ -253,8 +257,16 @@ export function WinterApp() {
                             <h2>
                                 Коллекция · {progress.collected.length}/{full}
                             </h2>
+                            {full > 0 && (
+                                <div className="collection-meter" aria-label={`На ёлке ${progress.placed.length} из ${full}`} role="img">
+                                    {Object.keys(config.toys).map(id => (
+                                        <i key={id} data-state={progress.placed.includes(id) ? 'placed' : progress.collected.includes(id) ? 'collected' : 'locked'} />
+                                    ))}
+                                </div>
+                            )}
                             {Object.entries(config.toys).map(([id, t]) => (
-                                <section className="ornament" key={id}>
+                                <section className="ornament" key={id}
+                                    data-state={progress.placed.includes(id) ? 'placed' : progress.collected.includes(id) ? 'collected' : 'locked'}>
                                     <b className="toy-mark" aria-hidden="true">{({ bell: '♢', snow: '❄', star: '✧' } as Record<string,string>)[id] ?? t.icon}</b>
                                     <div>
                                         <strong>{t.name}</strong>
