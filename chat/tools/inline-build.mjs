@@ -12,7 +12,7 @@ const html = `<!doctype html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Полночный эфир · ИТД Awards</title>
+    <title>ИТД · Мессенджер</title>
     <style>${style.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
