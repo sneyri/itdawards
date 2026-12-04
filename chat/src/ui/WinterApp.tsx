@@ -4,7 +4,6 @@ import { LightDrawing } from './LightDrawing'
 import { useEffect, useState } from 'react'
 import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
-import { MessengerWinterBackdrop } from './MessengerWinterBackdrop'
 import { ParticleStage } from './particles/ParticleStage'
 import { OrnamentCollection } from './OrnamentCollection'
 import { OrnamentReward } from './OrnamentReward'
@@ -90,7 +89,6 @@ export function WinterApp() {
     }, [peer, last, panel])
     return (
         <AppearanceContext.Provider value={config.people}>
-            {panel === 'game' && <MessengerWinterBackdrop />}
             {panel === 'tree' && <ParticleStage placed={progress.placed} design={defaultTreeDesign} editing={false} />}
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">

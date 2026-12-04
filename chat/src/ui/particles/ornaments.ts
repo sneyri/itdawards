@@ -63,7 +63,6 @@ export function drawOrnament(
     appearance: number,
     sway: number,
     hanging = false,
-    visibility = 1,
 ) {
     ctx.save();
     const scatter = 1 - appearance;
@@ -77,12 +76,12 @@ export function drawOrnament(
         ctx.lineCap = 'round';
 
         // Тёмная кромка отделяет подвеску от ярких частиц позади неё.
-        ctx.globalAlpha = solid * visibility * 0.85;
+        ctx.globalAlpha = solid * 0.85;
         ctx.strokeStyle = '#090d18';
         ctx.lineWidth = 4.5;
         ctx.stroke(art.path);
 
-        ctx.globalAlpha = solid * visibility;
+        ctx.globalAlpha = solid;
         ctx.fillStyle = art.color + '48';
         if (art.filled) {
             ctx.fill(art.path);
@@ -92,7 +91,7 @@ export function drawOrnament(
         ctx.stroke(art.path);
 
         ctx.strokeStyle = '#e2c897';
-        ctx.globalAlpha = solid * visibility * 0.66;
+        ctx.globalAlpha = solid * 0.66;
         ctx.lineWidth = 0.75;
         ctx.beginPath();
         ctx.moveTo(0, -27);
@@ -103,13 +102,13 @@ export function drawOrnament(
     // Пока игрушка появляется, контур собирается из отдельных искр.
     for (const speck of art.specks) {
         const distance = 1 + scatter * (speck.highlight ? 1.7 : 0.65);
-        ctx.globalAlpha = appearance * visibility * (speck.highlight ? 1 : 0.82);
+        ctx.globalAlpha = appearance * (speck.highlight ? 1 : 0.82);
         ctx.fillStyle = speck.highlight ? '#fff0cf' : art.color;
         ctx.beginPath();
         ctx.arc(speck.x * distance, speck.y * distance, speck.radius, 0, Math.PI * 2);
         ctx.fill();
         if (speck.highlight) {
-            ctx.globalAlpha = appearance * visibility * 0.2;
+            ctx.globalAlpha = appearance * 0.2;
             ctx.beginPath();
             ctx.arc(speck.x * distance, speck.y * distance, speck.radius * 2.4, 0, Math.PI * 2);
             ctx.fill();

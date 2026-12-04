@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { drawOrnament, ornamentArt } from './ornaments';
-import { treePainter, treeRotation } from './tree';
+import { treePainter } from './tree';
 import { snowfall } from './snowfall';
 import { auroraPainter } from './aurora';
 import { radiusAt, type BranchPosition, type TreeDesign } from '../treeDesign';
@@ -135,25 +135,19 @@ export function ParticleStage({ placed, design, editing, onPosition, onDraw }: {
                 const position = design.branches[id];
                 const yFraction = position?.height ?? (0.24 + (index % 3) * 0.24 + (Math.floor(index / 3) % 4) * 0.04);
                 const side = (index % 2 ? 1 : -1) * (0.78 - (index % 3) * 0.035);
-                const frontAngle = position?.angle ?? Math.asin(side);
-                const angle = Math.PI / 2 - frontAngle + treeRotation(animationTime) - treeRotation(0);
-                const depth = Math.sin(angle);
+                const orbit = (position ? Math.sin(position.angle) : side)
+                    + Math.sin(animationTime * 0.47 + index * 2.4) * 0.11;
                 const radius = radiusAt(yFraction, profile);
-                const perspective = 1 + depth * radius * 0.15;
-                // За кроной подвеска остаётся различимой, как огонёк в глубине ветвей.
-                const rearDepth = Math.max(0, -depth);
-                const visibility = 1 - 0.56 * rearDepth * rearDepth * (3 - 2 * rearDepth);
                 const arrival = still ? 1 : 1 - (1 - Math.min(1, (time - ornament.since) / 0.95)) ** 3;
                 drawOrnament(
                     ctx!,
                     ornament.art,
-                    x + Math.cos(angle) * radius * size * 0.32 * perspective * design.width,
-                    y - size * yFraction + depth * radius * size * 0.071,
-                    Math.min(1.9, Math.max(1.26, size / 320)) * perspective,
+                    x + orbit * radius * size * 0.32 * design.width,
+                    y - size * yFraction,
+                    Math.min(1.9, Math.max(1.26, size / 320)),
                     arrival * revealed,
                     Math.sin(animationTime + index) * 0.08,
                     true,
-                    visibility,
                 );
             });
             if (stroke.current?.level !== undefined) {

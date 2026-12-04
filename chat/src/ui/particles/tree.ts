@@ -10,10 +10,6 @@ function randomSource() {
     };
 }
 
-export function treeRotation(time: number) {
-    return time * 0.2 + 0.35;
-}
-
 export function spread(height: number) {
     return Math.pow(1 - height, 0.83);
 }
@@ -71,7 +67,7 @@ export function treePainter() {
         profile?: number[],
     ) => {
         const scale = height / 580;
-        const angle = treeRotation(time);
+        const angle = time * 0.2 + 0.35;
         const sine = Math.sin(angle),
             cosine = Math.cos(angle);
         ctx.globalCompositeOperation = 'lighter';
