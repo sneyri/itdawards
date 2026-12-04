@@ -7,7 +7,7 @@ const known = {
     star: ['#ffc7e0', 'M0 -13 L3.5 -4.5 L12 -4 L5.5 2 L7.5 11 L0 6 L-7.5 11 L-5.5 2 L-12 -4 L-3.5 -4.5 Z'],
 } as const;
 
-export function ornamentArt(id: string) {
+export function ornamentArt(id: string): { color: string; path: Path2D } {
     const [color, outline] = known[id as keyof typeof known] ?? ['#ddd3ff', 'M0 -12 L9 0 L0 12 L-9 0 Z'];
     return { color, path: new Path2D(outline) };
 }
@@ -20,13 +20,14 @@ export function drawOrnament(
     size: number,
     appearance: number,
     sway: number,
+    luminous = true,
 ) {
     ctx.save();
     ctx.translate(x, y - (1 - appearance) * 46);
     ctx.rotate(sway);
     ctx.scale(size * (0.4 + appearance * 0.6), size * (0.4 + appearance * 0.6));
     ctx.globalAlpha = appearance;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = luminous ? 18 : 0;
     ctx.shadowColor = art.color;
     ctx.strokeStyle = art.color;
     ctx.fillStyle = art.color + '35';

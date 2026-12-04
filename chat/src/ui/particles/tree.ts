@@ -1,5 +1,5 @@
 const turn = Math.PI * 2;
-const palette = ['#a69aff', '#bbd9ff', '#e6d7ff', '#eea9d2', '#ffe6c6'];
+const palette = ['#8db5a8', '#a5cced', '#e9f0eb', '#e6b678', '#fff0cd'];
 
 function randomSource() {
     let seed = 12031;
@@ -52,7 +52,7 @@ function glow(color: string) {
 export function treePainter() {
     const particles = makeParticles();
     const halos = palette.map(glow);
-    const mist = glow('#8b6bef');
+    const mist = glow('#7499c7');
     const flecks = particles.filter((_, index) => index % 31 === 0);
     return (
         ctx: CanvasRenderingContext2D,

@@ -3,6 +3,8 @@ import { load, progressKey } from './progress.ts'
 import { AppearanceContext, Sidebar, ChatHeader, MessageList } from './components.tsx'
 import artwork from './artwork.json'
 import { ParticleStage } from './particles/ParticleStage'
+import { OrnamentCollection } from './OrnamentCollection'
+import { WorldObservation } from './WorldObservation'
 export function WinterApp() {
     const [world] = useState(load),
         { game, config, progress, place } = world,
@@ -88,8 +90,15 @@ export function WinterApp() {
             {panel === 'tree' && <ParticleStage placed={progress.placed} />}
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
-                    <button aria-current={panel === 'tree' ? 'page' : undefined} onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}>
-                        Ёлка · {progress.placed.length}/{full}
+                    <button
+                        className="tree-button"
+                        aria-current={panel === 'tree' ? 'page' : undefined}
+                        aria-label={`Ёлка · ${progress.placed.length}/${full}`}
+                        onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}
+                    >
+                        <span className="tree-button-mark" aria-hidden="true"><i /></span>
+                        <span>Ёлка</span>
+                        <span className="tree-button-count" aria-hidden="true">{progress.placed.length}/{full}</span>
                     </button>
                 </nav>
                 {panel === 'game' && progress.collected.length > progress.placed.length && (
@@ -179,99 +188,18 @@ export function WinterApp() {
                     </main>
                 )}
                 {panel === 'tree' && (
-                    <main className="collection">
-                        <button onClick={() => panelTo('game')}>← К перепискам</button>
-                        <h1>Украшения</h1>
-                        {full > 0 && progress.placed.length === full && <blockquote>{config.finale}</blockquote>}
-                        <p className="collection-count">
-                            Коллекция · {progress.collected.length}/{full}
-                        </p>
-                        {full > 0 && (
-                            <div className="collection-meter" aria-label={`На ёлке ${progress.placed.length} из ${full}`} role="img">
-                                {Object.keys(config.toys).map(id => (
-                                    <i key={id} data-state={progress.placed.includes(id) ? 'placed' : progress.collected.includes(id) ? 'collected' : 'locked'} />
-                                ))}
-                            </div>
-                        )}
-                        {Object.entries(config.toys).map(([id, t]) => (
-                            <section className="ornament" key={id}
-                                data-state={progress.placed.includes(id) ? 'placed' : progress.collected.includes(id) ? 'collected' : 'locked'}>
-                                <b className="toy-mark" aria-hidden="true">{({ bell: '♢', snow: '❄', star: '✧' } as Record<string,string>)[id] ?? t.icon}</b>
-                                <div>
-                                    <strong>{t.name}</strong>
-                                    <p>
-                                        {progress.collected.includes(id)
-                                            ? t.description
-                                            : 'У персонажа ' + config.people[t.owner].name}
-                                    </p>
-                                </div>
-                                {progress.placed.includes(id) ? (
-                                    <small>На ёлке</small>
-                                ) : progress.collected.includes(id) ? (
-                                    <button
-                                        onClick={() => {
-                                            place(id)
-                                            redraw()
-                                        }}
-                                    >
-                                        Повесить
-                                    </button>
-                                ) : null}
-                            </section>
-                        ))}
-                    </main>
+                    <OrnamentCollection
+                        config={config}
+                        collected={progress.collected}
+                        placed={progress.placed}
+                        onBack={() => panelTo('game')}
+                        onPlace={id => {
+                            place(id)
+                            redraw()
+                        }}
+                    />
                 )}
-                {panel === 'debug' && (
-                    <main className="winter-page">
-                        <button onClick={() => panelTo('game')}>← К перепискам</button>
-                        <h1>Наблюдение за миром</h1>
-                        <p>
-                            Игровая секунда {s.tick} · сообщений{' '}
-                            {Object.values(s.logs).reduce((v, r) => v + r.length, 0)}
-                        </p>
-                        {Object.entries(s.actors).map(([id, a]) => (
-                            <details key={id}>
-                                <summary>
-                                    {config.people[id].name} · {a.goal}
-                                </summary>
-                                <p>{a.reason}</p>
-                                <pre>
-                                    {JSON.stringify({ характер: config.people[id].traits, ...a }, null, 2)}
-                                </pre>
-                            </details>
-                        ))}
-                        <details>
-                            <summary>Переписки и ожидания</summary>
-                            {Object.entries(s.pairs).map(([key, p]) => (
-                                <details key={key}>
-                                    <summary>
-                                        {p.from} ↔ {p.to} · {p.phase}
-                                    </summary>
-                                    {s.logs[key]?.map((m) => (
-                                        <p key={m.messageId}>
-                                            {m.sender} · {m.text}
-                                        </p>
-                                    ))}
-                                </details>
-                            ))}
-                        </details>
-                        <details>
-                            <summary>Доступность сюжетных реплик</summary>
-                            {Object.keys(config.nodes).map((k) => (
-                                <p key={k}>
-                                    {k} · {game.reason(k) || 'условия выполнены'}
-                                </p>
-                            ))}
-                        </details>
-                        <h2>События</h2>
-                        {s.events
-                            .slice(-40)
-                            .reverse()
-                            .map((e, i) => (
-                                <p key={i}>{e}</p>
-                            ))}
-                    </main>
-                )}
+                {panel === 'debug' && <WorldObservation game={game} config={config} onBack={() => panelTo('game')} />}
             </div>
         </AppearanceContext.Provider>
     )

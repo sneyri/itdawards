@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { drawOrnament, ornamentArt } from './ornaments';
 import { spread, treePainter } from './tree';
+import { snowfall } from './snowfall';
 
 export function ParticleStage({ placed }: { placed: readonly string[] }) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -11,6 +12,7 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
         const ctx = element.getContext('2d');
         if (!ctx) return;
         const paint = treePainter();
+        const snow = snowfall();
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
         const ornaments = new Map<string, { art: ReturnType<typeof ornamentArt>; since: number }>();
         for (const id of current.current) ornaments.set(id, { art: ornamentArt(id), since: -10 });
@@ -51,13 +53,14 @@ export function ParticleStage({ placed }: { placed: readonly string[] }) {
             time += dt;
             const compact = width <= 700;
             const x = width * (compact ? 0.5 : 0.36);
-            const y = height * (compact ? 0.54 : 0.81);
+            const y = height * (compact ? 0.515 : 0.81);
             const targetSize = Math.min(height * (compact ? 0.41 : 0.64), width * (compact ? 1.04 : 0.66), 650);
             const progress = motion.matches ? 1 : Math.min(1, time / 1.65);
             const revealed = progress * progress * (3 - 2 * progress);
             const size = targetSize * (0.92 + 0.08 * revealed);
             ctx!.clearRect(0, 0, width, height);
             const animationTime = motion.matches ? 0 : time;
+            snow(ctx!, width, height, animationTime);
             paint(ctx!, x, y, size, animationTime, revealed, compact ? 2760 : 4600);
 
             for (const id of ornaments.keys()) if (!placed.includes(id)) ornaments.delete(id);
