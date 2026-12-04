@@ -92,7 +92,7 @@ export function WinterApp() {
             <div className="winter-shell" data-panel={panel}>
                 <nav className="event-bar" aria-label="Разделы">
                     <button
-                        className="tree-button"
+                        className="tree-button light-control"
                         aria-current={panel === 'tree' ? 'page' : undefined}
                         aria-label={`Ёлка, собрано ${progress.collected.length} из ${full}`}
                         onClick={() => panelTo(panel === 'tree' ? 'game' : 'tree')}

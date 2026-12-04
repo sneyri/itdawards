@@ -15,8 +15,9 @@ export function OrnamentCollection({ config, collected, placed, onPlace, onBack 
     const ornaments = Object.entries(config.toys);
     return (
         <main className="collection">
-            <button className="winter-back" onClick={onBack}>
-                ← К перепискам
+            <button type="button" className="tree-back light-control" onClick={onBack}>
+                <LightDrawing kind="back" />
+                <span>К перепискам</span>
             </button>
             <header className="collection-header">
                 <h1><LightDrawing kind="title" label="Украшения" /></h1>

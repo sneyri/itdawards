@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ornamentArt } from './particles/ornaments';
 
-type Subject = { kind: 'title'; label: string } | { kind: 'tree' } | { kind: 'ornament'; id: string; lit: boolean };
+type Subject = { kind: 'title'; label: string } | { kind: 'tree' | 'back' } | { kind: 'ornament'; id: string; lit: boolean };
+
+const controlOutlines = {
+    tree: 'M0-18L-6-9H-3L-11 1H-6L-16 12H-2V16H2V12H16L6 1H11L3-9H6Z',
+    back: 'M0-12L-13 0 0 12M-13 0H14',
+};
 
 export function LightDrawing(subject: Subject) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -36,8 +41,8 @@ export function LightDrawing(subject: Subject) {
             stencil.lineCap = 'round';
             stencil.lineJoin = 'round';
             stencil.lineWidth = 2.3;
-            const tree = 'M0-18L-6-9H-3L-11 1H-6L-16 12H-2V16H2V12H16L6 1H11L3-9H6Z';
-            stencil.stroke(kind === 'tree' ? new Path2D(tree) : ornamentArt(id).path);
+            const outline = kind === 'ornament' ? ornamentArt(id).path : new Path2D(controlOutlines[kind]);
+            stencil.stroke(outline);
         }
 
         const pixels = stencil.getImageData(0, 0, width, height).data;
