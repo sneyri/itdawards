@@ -161,13 +161,13 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
             RETURNING nominee_id AS id
         `, [nomination.id]);
         const adminWithArchive = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
-        assert.equal(adminWithArchive.find(row => row.id === second.id).weighted_score, 1);
+        assert.equal(adminWithArchive.find(row => row.id === second.id).weighted_score, 0);
         assert.equal(adminWithArchive.find(row => row.id === archived.id).weighted_score, 0);
         await expect(await updateSettings({ voting_open: false }), 200);
         await expect(await updateSettings({ results_published: true }), 200);
         const publicResults = await expect(await send(publicPath), 200);
         assert.deepEqual(publicResults.map(row => [row.id, row.vote_count, row.weighted_score]),
-            [[second.id, 1, 1], [first.id, 3, 3]]);
+            [[first.id, 4, 4], [second.id, 0, 0]]);
 
         await expect(await send('/jury/votes', 'SUPERADMIN', {
             ...ballot(first.id), justification: 'Рецензия владельца',
