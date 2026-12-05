@@ -4,8 +4,8 @@ import { createJuryReview, getOwnJuryVote, saveJuryVote } from './juryController
 import { readSession, requireRole } from '../auth/sessions.js';
 
 const router = Router();
-router.post('/reviews', readSession, requireRole('JURY'), createJuryReview);
-router.get('/votes/:nominationId', readSession, requireRole('JURY'), getOwnJuryVote);
-router.post('/votes', readSession, requireRole('JURY'), saveJuryVote);
+router.post('/reviews', readSession, requireRole('JURY', 'SUPERADMIN'), createJuryReview);
+router.get('/votes/:nominationId', readSession, requireRole('JURY', 'SUPERADMIN'), getOwnJuryVote);
+router.post('/votes', readSession, requireRole('JURY', 'SUPERADMIN'), saveJuryVote);
 
 export default router

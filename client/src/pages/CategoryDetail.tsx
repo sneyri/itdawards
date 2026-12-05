@@ -59,6 +59,7 @@ export function CategoryDetail() {
 function CategoryView({ category }: { category: Category }) {
   const { categories, votes, voteNames, saveVote, auth, voting } = useVotes()
   const isJury = auth.user?.role === 'JURY'
+  const usesJuryForm = isJury || auth.user?.role === 'SUPERADMIN'
   const [juryNomineeId, setJuryNomineeId] = useState('')
   const [emojiBurst, setEmojiBurst] = useState<{ id: number; emojis: string[]; origin: { x: number; y: number } } | null>(null)
   const { showToast } = useToast()
@@ -84,6 +85,7 @@ function CategoryView({ category }: { category: Category }) {
     ? ` nominee-list--few-${orderedNominees.length}`
     : ''
   const canVote = category.canVote && category.nominees.length > 0
+  const canJuryVote = usesJuryForm && category.nominees.length > 0
   const editing = canVote && (!saved || (voting.allowVoteChanges && changing))
   const selectedId = editing ? draft : savedPick
   const selectedNominee = orderedNominees.find((item) => item.id === selectedId)
@@ -289,17 +291,17 @@ function CategoryView({ category }: { category: Category }) {
             <div className="vote-layout__cards">
               <div className={`nominee-list${fewNomineesClass}`}>
                 {orderedNominees.map((nomineeItem, index) => {
-                  const isSelected = isJury ? juryNomineeId === nomineeItem.id : selectedId === nomineeItem.id
+                  const isSelected = usesJuryForm ? juryNomineeId === nomineeItem.id : selectedId === nomineeItem.id
                   return (
                     <NomineeCard
                       key={nomineeItem.id}
                       nominee={nomineeItem}
                       categoryId={category.id}
                       selected={isSelected}
-                      editing={isJury ? canVote : editing && !saving}
+                      editing={usesJuryForm ? canJuryVote : editing && !saving}
                       index={index}
                       onToggle={(event) => {
-                        if (isJury) {
+                        if (usesJuryForm) {
                           setJuryNomineeId(nomineeItem.id)
                           burstEmojis(nomineeItem.id, juryNomineeId, event)
                         } else {
@@ -314,15 +316,15 @@ function CategoryView({ category }: { category: Category }) {
               </div>
 
               {category.nominees.length === 0 && <p>Номинанты пока не добавлены.</p>}
-              {(isJury ? canVote : editing) && (
+              {(usesJuryForm ? canJuryVote : editing) && (
                 <p className="nominee-list__note">
                   Нажмите на карточку, чтобы отметить выбор.
                 </p>
               )}
             </div>
 
-            <div className={`vote-panels${isJury ? ' vote-panels--jury vote-panels--jury-only' : ''}`}>
-              {!isJury && <aside className="vote-panel" aria-labelledby="vote-panel-title">
+            <div className={`vote-panels${usesJuryForm ? ' vote-panels--jury vote-panels--jury-only' : ''}`}>
+              {!usesJuryForm && <aside className="vote-panel" aria-labelledby="vote-panel-title">
                 <div className="vote-panel__intro">
                   <div className="vote-panel__head">
                     <p className="eyebrow">Ваш голос</p>
@@ -383,10 +385,10 @@ function CategoryView({ category }: { category: Category }) {
                   )}
                 </div>
               </aside>}
-              {isJury && (
+              {usesJuryForm && (
                 <JuryReview
                   categoryId={category.apiId}
-                  canVote={canVote}
+                  canVote={canJuryVote}
                   nominees={category.nominees.map(({ id, name }) => ({ id, name }))}
                   nomineeId={juryNomineeId}
                   onNomineeChange={setJuryNomineeId}

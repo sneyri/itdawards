@@ -75,25 +75,29 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         await expect(await send('/jury/votes', 'JURY', { ...ballot(first.id), justification: ' '.repeat(2) }), 400, 'invalid_jury_vote');
         await expect(await send('/jury/votes', 'JURY', { ...ballot(first.id), justification: 'x'.repeat(1001) }), 400, 'invalid_jury_vote');
         await expect(await send('/votes', 'JURY', ballot(first.id)), 409, 'jury_form_required');
-        await expect(await put(first.id), 409, 'voting_unavailable');
+        await expect(await send('/jury/votes', 'MANAGER', ballot(first.id)), 404, 'forbidden');
+        await expect(await put(first.id), 200);
+        await expect(await send('/votes', 'USER', ballot(first.id)), 409, 'voting_unavailable');
 
         await testPool.query('UPDATE settings SET voting_open = true WHERE id = 1');
         await expect(await put(outsider.id), 404, 'nominee_not_found');
         await expect(await send('/votes', 'USER', ballot(first.id)), 201);
+        await expect(await send('/votes', 'USER', ballot(second.id)), 409, 'already_voted');
+        await expect(await updateSettings({ allow_vote_changes: true }), 200);
 
         const longJustification = 'я'.repeat(1000);
         await expect(await send('/jury/votes', 'JURY', { ...ballot(first.id), justification: longJustification }), 200);
-        await expect(await put(second.id), 409, 'already_voted');
+        await expect(await put(second.id), 200);
         const ownVote = await expect(await send(`/jury/votes/${nomination.id}`, 'JURY'), 200);
-        assert.equal(ownVote.nominee_id, first.id);
+        assert.equal(ownVote.nominee_id, second.id);
         assert.equal(ownVote.justification, longJustification);
 
         const beforeWeightChange = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
-        assert.equal(beforeWeightChange.find(row => row.id === first.id).weighted_score, 6);
+        assert.equal(beforeWeightChange.find(row => row.id === first.id).weighted_score, 1);
         await expect(await updateSettings({ allow_vote_changes: true, jury_weight: 9 }), 200);
         const afterWeightChange = await expect(await send('/admin/results', 'SUPERADMIN'), 200);
-        assert.equal(afterWeightChange.find(row => row.id === first.id).weighted_score, 10);
-        assert.equal(afterWeightChange.find(row => row.id === first.id).vote_count, 2);
+        assert.equal(afterWeightChange.find(row => row.id === first.id).weighted_score, 1);
+        assert.equal(afterWeightChange.find(row => row.id === first.id).vote_count, 1);
 
         await expect(await put(second.id), 200);
         const history = await expect(await send('/votes/me', 'JURY'), 200);
@@ -132,7 +136,7 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         assert.deepEqual(storedWeights.map(row => row.weight), [5, 7]);
 
         await testPool.query("UPDATE settings SET opens_at = now() - interval '1 day', closes_at = now() - interval '1 hour' WHERE id = 1");
-        await expect(await put(first.id), 409, 'voting_unavailable');
+        await expect(await put(first.id), 200);
         assert.equal((await testPool.query('SELECT count(*)::int AS n FROM jury_votes')).rows[0].n, 1);
 
         const publicPath = `/nominations/${nomination.id}/results`;
@@ -162,6 +166,20 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         const publicResults = await expect(await send(publicPath), 200);
         assert.deepEqual(publicResults.map(row => [row.id, row.vote_count, row.weighted_score]),
             [[second.id, 1, 1], [first.id, 3, 3]]);
+
+        await expect(await send('/jury/votes', 'SUPERADMIN', {
+            ...ballot(first.id), justification: 'Рецензия владельца',
+        }), 200);
+        const ownerVote = await expect(await send(`/jury/votes/${nomination.id}`, 'SUPERADMIN'), 200);
+        assert.equal(ownerVote.nominee_id, first.id);
+        assert.equal(ownerVote.justification, 'Рецензия владельца');
+        await expect(await send('/jury/votes', 'SUPERADMIN', {
+            ...ballot(second.id), justification: 'Рецензия обновлена',
+        }), 200);
+        const updatedOwnerVote = await expect(await send(`/jury/votes/${nomination.id}`, 'SUPERADMIN'), 200);
+        assert.equal(updatedOwnerVote.nominee_id, second.id);
+        assert.equal(updatedOwnerVote.justification, 'Рецензия обновлена');
+        await expect(await send('/votes', 'USER', ballot(first.id)), 409, 'voting_unavailable');
     } finally {
         pool.query = originalQuery;
         pool.connect = originalConnect;

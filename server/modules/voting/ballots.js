@@ -10,7 +10,7 @@ const errors = {
     nominee_mismatch: [422, 'Номинант не относится к этой номинации.'],
     voting_unavailable: [409, 'Голосование в этой номинации сейчас недоступно.'],
     already_voted: [409, 'Вы уже проголосовали в этой номинации.'],
-    jury_required: [404, 'Этот раздел доступен только жюри.'],
+    jury_required: [404, 'Этот раздел доступен только жюри и владельцу.'],
     jury_form_required: [409, 'Сохраните выбор через форму голосования жюри.'],
 };
 
@@ -43,9 +43,10 @@ export async function postVote(req, res) {
 }
 
 export async function saveVote(client, nominationId, nomineeId, userId, juryForm) {
+    const privileged = juryForm === true;
     const { rows: [user] } = await client.query('SELECT role, blocked FROM users WHERE id = $1 FOR UPDATE', [userId]);
     if (!user || user.blocked) return 'login_required';
-    if (juryForm === true && user.role !== 'JURY') return 'jury_required';
+    if (privileged && !['JURY', 'SUPERADMIN'].includes(user.role)) return 'jury_required';
     if (juryForm === false && user.role === 'JURY') return 'jury_form_required';
     // Lock settings before the catalog rows so voting and admin changes use the same order.
     await client.query('SELECT id FROM settings WHERE id = 1 FOR SHARE');
@@ -53,7 +54,7 @@ export async function saveVote(client, nominationId, nomineeId, userId, juryForm
         "SELECT status FROM nominations WHERE id = $1 AND NOT archived AND status <> 'draft' FOR SHARE", [nominationId],
     );
     if (!nomination) return 'nomination_not_found';
-    if (nomination.status !== 'open') return 'voting_unavailable';
+    if (nomination.status !== 'open' && !privileged) return 'voting_unavailable';
     const { rows: [nominee] } = await client.query(
         'SELECT nomination_id FROM nominees WHERE id = $1 AND NOT archived FOR SHARE', [nomineeId],
     );
@@ -63,10 +64,11 @@ export async function saveVote(client, nominationId, nomineeId, userId, juryForm
     const { rows: [settings] } = await client.query(
         `SELECT (${activeVoting}) AS open, jury_weight, allow_vote_changes FROM settings s WHERE id = 1`,
     );
-    if (!settings.open) return 'voting_unavailable';
+    if (!settings.open && !privileged) return 'voting_unavailable';
 
-    // Keep the original weight except when a jury form supersedes an ordinary ballot.
-    const weight = user.role === 'JURY' ? settings.jury_weight : 1;
+    const weight = user.role === 'JURY' || privileged ? settings.jury_weight : 1;
+    const voterRole = privileged ? 'JURY' : user.role;
+    const canChange = privileged || settings.allow_vote_changes;
     const result = await client.query(`
         INSERT INTO votes (user_id, nomination_id, nominee_id, voter_role, weight)
         VALUES ($1, $2, $3, $4, $5)
@@ -78,6 +80,6 @@ export async function saveVote(client, nominationId, nomineeId, userId, juryForm
             weight = CASE WHEN $7::boolean AND votes.voter_role IS DISTINCT FROM 'JURY'
                 THEN EXCLUDED.weight ELSE votes.weight END
         WHERE $6::boolean
-    `, [userId, nominationId, nomineeId, user.role, weight, settings.allow_vote_changes, juryForm === true]);
+    `, [userId, nominationId, nomineeId, voterRole, weight, canChange, privileged]);
     return result.rowCount ? 'saved' : 'already_voted';
 }

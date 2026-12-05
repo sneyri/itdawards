@@ -32,7 +32,7 @@ export function JuryReview({ categoryId, canVote, nominees, nomineeId, onNominee
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    if (auth.user?.role !== 'JURY') return
+    if (auth.user?.role !== 'JURY' && auth.user?.role !== 'SUPERADMIN') return
     const controller = new AbortController()
     request<JuryVote | null>(`/jury/votes/${categoryId}`, { signal: controller.signal })
       .then((savedVote) => {
@@ -50,11 +50,11 @@ export function JuryReview({ categoryId, canVote, nominees, nomineeId, onNominee
     return () => controller.abort()
   }, [auth.user?.role, categoryId, reload, onNomineeChange])
 
-  if (auth.user?.role !== 'JURY') return null
+  if (auth.user?.role !== 'JURY' && auth.user?.role !== 'SUPERADMIN') return null
 
   const selectedNominee = nominees.find((nominee) => nominee.id === nomineeId)
   const savedNomineeName = vote?.nominee_name ?? selectedNominee?.name ?? 'Номинант'
-  const canSubmit = canVote && (!vote || voting.allowVoteChanges)
+  const canSubmit = canVote && (!vote || !voting.open || voting.allowVoteChanges)
 
   async function submitVote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -114,6 +114,11 @@ export function JuryReview({ categoryId, canVote, nominees, nomineeId, onNominee
           <p className="eyebrow">Анонимное голосование</p>
         </div>
         <h2 id="jury-vote-title">Голос жюри</h2>
+        {!voting.open && (
+          <p className="jury-vote__message" role="status">
+            Голосование закрыто, но жюри и владелец могут менять выбор и обоснование.
+          </p>
+        )}
       </div>
 
       {loading && <p className="jury-vote__message" role="status">Загружаем ваш голос…</p>}
