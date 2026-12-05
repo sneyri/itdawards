@@ -87,7 +87,9 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
 
         const longJustification = 'я'.repeat(1000);
         await expect(await send('/jury/votes', 'JURY', { ...ballot(first.id), justification: longJustification }), 200);
-        await expect(await put(second.id), 200);
+        await expect(await send('/jury/votes', 'JURY', {
+            ...ballot(second.id), justification: longJustification,
+        }), 200);
         const ownVote = await expect(await send(`/jury/votes/${nomination.id}`, 'JURY'), 200);
         assert.equal(ownVote.nominee_id, second.id);
         assert.equal(ownVote.justification, longJustification);
