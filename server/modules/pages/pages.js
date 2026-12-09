@@ -10,8 +10,11 @@ const chat = fileURLToPath(new URL('../../../chat/dist/', import.meta.url));
 
 const router = Router();
 
-router.get('/chat', (_req, res) => {
-    res.redirect(302, '/chat/');
+router.get('/chat', (req, res, next) => {
+    if (req.originalUrl.split('?')[0] === '/chat') {
+        return res.redirect(302, '/chat/');
+    }
+    return next();
 });
 router.use('/chat', express.static(chat, { index: 'index.html', fallthrough: false }));
 
