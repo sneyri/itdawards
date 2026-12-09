@@ -30,7 +30,7 @@ const npcDialogues: Record<string, DialogueCatalog> = {
             replies: [{ text: 'Ладно прощу гада [unblock: "player"]', replies: [{ text: 'Ну ладно прощу тебя', replies: [{ text: 'ооо спасибо!', replies: [{ text: 'а не я передумал [block]' }] }] }] }],
         },
     },
-    heroka: {
+    sneyr: {
         herokaWriteSneyr: {
             from: 'heroka',
             text: 'Пламенный привет👋👋👋',
