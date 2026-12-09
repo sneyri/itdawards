@@ -1,0 +1,23 @@
+.winter-shell[data-panel='game'] {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+}
+
+.winter-shell[data-panel='game']::before {
+    content: '';
+    position: absolute;
+    inset: 42px 0 5px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 20% 20%, #39345b 0%, transparent 65%),
+        radial-gradient(ellipse at 80% 80%, #234442 0%, transparent 65%);
+    filter: blur(30px);
+    opacity: .34;
+}
+
+/* Замена обоев: положите своё изображение в public/chat-wallpaper.png. */
+.messenger .thread {
+    background: #030303 url('/chat-wallpaper.png') center / cover no-repeat;
+}
