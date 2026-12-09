@@ -9,7 +9,7 @@ flock -n 9 || exit 1
 repo=/opt/itd-awards
 if [[ $1 == --activate ]]; then
   target=$(realpath -e -- "$2")
-  [[ $target == /opt/itd-awards-releases/* && -f $target/COMMIT && -d $target/client/dist && -x $target/bot/.venv/bin/python ]] || exit 1
+[[ $target == /opt/itd-awards-releases/* && -f $target/COMMIT && -d $target/client/dist && -f $target/chat/dist/index.html && -x $target/bot/.venv/bin/python ]] || exit 1
   [[ -z $(git -C "$repo" status --porcelain) ]] || { echo 'Live changes; aborting' >&2; exit 1; }
   # A schema change requires a separately planned migration and rollback.
   diff -qr "$repo/server/database" "$target/server/database" >/dev/null || { echo 'Database code differs; manual migration review required' >&2; exit 1; }
@@ -55,6 +55,8 @@ git -C "$target" remote set-url origin "$(git -C "$repo" remote get-url origin)"
 npm ci --prefix "$target/server" --omit=dev
 npm ci --prefix "$target/client"
 npm run build --prefix "$target/client"
+npm ci --prefix "$target/chat"
+npm run build --prefix "$target/chat"
 node --check "$target/server/server.js"
 python3 -m venv "$target/bot/.venv"
 "$target/bot/.venv/bin/pip" install -r "$target/bot/requirements.txt"
