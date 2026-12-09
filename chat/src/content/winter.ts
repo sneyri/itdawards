@@ -43,7 +43,7 @@ export function winterConfig(_testPaplinVoice = false): WinterConfig {
         ])),
         player: {
             ...player,
-            contacts: ids,
+            contacts: ['paplin'],
         },
     };
     const config = structuredClone({
