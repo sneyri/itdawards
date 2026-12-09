@@ -26,11 +26,6 @@ export function characterNodes(people: Record<string, { name: string }>, player:
             .filter((entry) => entry.text !== 'как дела?')
             .forEach((entry, index) => add(entry, player, owner, `authored/${owner}/${index}`, owner, true));
     }
-    for (const peer of Object.keys(people).filter((id) => id !== player)) {
-        characterDialogues.sneyr.filter((entry) => entry.text !== 'как дела?').forEach((entry, index) => {
-            add(entry, peer, player, `incoming/newcomer/${peer}/${index}`, player, true);
-        });
-    }
     return nodes;
 
     function add(entry: Entry, from: string, to: string, id: string, owner: string,
@@ -60,7 +55,6 @@ export function characterNodes(people: Record<string, { name: string }>, player:
         if (target && /giveContact:/.test(text)) labels.push('Передача контакта');
         nodes[id] = line(from, to, text === 'ignore' ? '[ignore]' : text, {
             root,
-            repeat: true,
             theme: owner,
             effects,
             when: labels.length ? { characterBranch: JSON.stringify({ labels, owner, target }) } : {},
