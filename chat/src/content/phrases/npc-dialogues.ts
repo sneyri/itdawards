@@ -29,8 +29,6 @@ const npcDialogues: Record<string, DialogueCatalog> = {
             when: { requires: { event: 'ktsuperAskSneyr' } },
             replies: [{ text: 'Ладно прощу гада [unblock: "player"]', replies: [{ text: 'Ну ладно прощу тебя', replies: [{ text: 'ооо спасибо!', replies: [{ text: 'а не я передумал [block]' }] }] }] }],
         },
-    },
-    sneyr: {
         herokaWriteSneyr: {
             from: 'heroka',
             text: 'Пламенный привет👋👋👋',
