@@ -55,8 +55,8 @@ git -C "$target" remote set-url origin "$(git -C "$repo" remote get-url origin)"
 npm ci --prefix "$target/server" --omit=dev
 npm ci --prefix "$target/client"
 npm run build --prefix "$target/client"
-npm ci --prefix "$target/chat"
-npm run build --prefix "$target/chat"
+(cd "$target/chat" && npm ci && npm run build)
+[[ -f "$target/chat/dist/index.html" ]] || { echo 'Chat build is missing dist/index.html' >&2; exit 1; }
 node --check "$target/server/server.js"
 python3 -m venv "$target/bot/.venv"
 "$target/bot/.venv/bin/pip" install -r "$target/bot/requirements.txt"
