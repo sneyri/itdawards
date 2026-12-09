@@ -5,13 +5,19 @@ import { createWinterGame } from '../src/content/scenarios/winter-rules.ts';
 function median(samples) {
     return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
 }
-for (const count of [5, 25, 100]) {
+for (const count of [
+    5,
+    25,
+    100
+]) {
     const b = winterConfig();
     for (let i = 5; i < count; i++) {
         const id = 'guest' + i;
         b.people[id] = {
             ...createCharacterProfile('Гость ' + i),
-            contacts: [i === 5 ? 'paplin' : 'guest' + (i - 1)],
+            contacts: [
+                i === 5 ? 'paplin' : 'guest' + (i - 1)
+            ],
         };
     }
     const start = [],
@@ -21,7 +27,10 @@ for (const count of [5, 25, 100]) {
     let messages = 0;
     for (let n = 0; n < 8; n++) {
         let t = performance.now();
-        const { game: g } = createWinterGame(b, { seed: 17, start: 0 });
+        const { game: g } = createWinterGame(b, {
+            seed: 17,
+            start: 0,
+        });
         const init = performance.now() - t;
         t = performance.now();
         for (let i = 0; i < 600; i++) g.tick();
@@ -48,9 +57,17 @@ for (const count of [5, 25, 100]) {
         count,
         messages,
         ms: Object.fromEntries(
-            Object.entries({ init: start, sim600: ticks, view100: playerView, save }).map(([k, v]) => [
+            Object.entries({
+                init: start,
+                sim600: ticks,
+                view100: playerView,
+                save,
+            }).map(([
                 k,
-                +median(v).toFixed(2),
+                v
+            ]) => [
+                k,
+                +median(v).toFixed(2)
             ]),
         ),
     });

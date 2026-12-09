@@ -1,5 +1,4 @@
 import type { CharacterPhrases } from './phrases.ts';
-
 export type Metric = 'respect' | 'trust' | 'affinity';
 export type Relation = Record<Metric, number>;
 export type Trait = 'curiosity' | 'sociability' | 'patience';
@@ -11,7 +10,10 @@ export interface CharacterProfile {
     traits: Record<Trait, number>;
     relations: Record<string, Partial<Relation>>;
     knowledge: string[];
-    memories: { kind: string; peer: string }[];
+    memories: {
+        kind: string;
+        peer: string;
+    }[];
     voice: 'casual' | 'formal' | 'warm';
 }
 export interface Belief {
@@ -24,7 +26,11 @@ export interface CharacterState {
     contacts: string[];
     relations: Record<string, Relation>;
     beliefs: Record<string, Belief>;
-    memory: { kind: string; peer: string; tick: number }[];
+    memory: {
+        kind: string;
+        peer: string;
+        tick: number;
+    }[];
     energy: number;
     mood: number;
     goal: string;
@@ -37,7 +43,11 @@ export function createCharacterProfile(name: string, avatar = '🙂'): Character
         name,
         avatar,
         contacts: [],
-        traits: { curiosity: 55, sociability: 55, patience: 60 },
+        traits: {
+            curiosity: 55,
+            sociability: 55,
+            patience: 60,
+        },
         relations: {},
         knowledge: [],
         memories: [],

@@ -1,3 +1,7 @@
+import { paplinGreetingEvent } from '../characters/paplin/dialogues.ts';
+import { parseMessage } from '../../engine/dialogues/message-format.ts';
+import { matchesCharacterBranch } from '../phrases/character-nodes.ts';
+import { commonNodes, matchesCommonBranch } from '../characters/sneyr/common-nodes.ts';
 import { createEngine } from '../../engine/index.ts';
 import type { EngineOptions } from '../../engine/index.ts';
 import { isSharedNpcLine } from '../../engine/dialogues/compile.ts';
@@ -7,23 +11,34 @@ import { canonicalJson, note, pairKey } from '../../engine/state/game-state.ts';
 import type { GameState } from '../../engine/state/game-state.ts';
 import { inspect, getReachableDialogues } from '../../engine/validate.ts';
 import type { Issue } from '../../engine/validate.ts';
-
 export interface WinterConfig extends GameConfig {
-    opening: string;
+    sharedDialogueBank?: boolean;
     finale: string;
-    toys: Record<string, { name: string; icon: string; description: string; owner: string }>;
+    toys: Record<
+        string,
+        {
+            name: string;
+            icon: string;
+            description: string;
+            owner: string;
+        }
+    >;
 }
-
 declare module '../../engine/models/dialogue.ts' {
     interface Conditions {
+        characterBranch?: string;
+        commonBranch?: string;
         missingToy?: string;
+        unknownContact?: string;
+        npcRecipient?: 'only';
+        playerSocialEvent?: string;
+        recipientRemembers?: string;
+        recipientKnowsContact?: string;
     }
-
     interface Effects {
         toy?: string;
     }
 }
-
 function getWinterProgress(state: GameState) {
     const { collected, placed } = state.scenario;
     return {
@@ -31,20 +46,20 @@ function getWinterProgress(state: GameState) {
         placed: Array.isArray(placed) ? (placed as string[]) : [],
     };
 }
-
 function restoreWinterProgress(state: GameState) {
-    const previousState = state as GameState & { collected?: string[]; placed?: string[] };
+    const previousState = state as GameState & {
+        collected?: string[];
+        placed?: string[];
+    };
     state.scenario.collected ??= previousState.collected ?? [];
     state.scenario.placed ??= previousState.placed ?? [];
     delete previousState.collected;
     delete previousState.placed;
 }
-
 function getOrnamentMessages(state: GameState) {
     state.scenario.ornamentMessages ??= {};
     return state.scenario.ornamentMessages as Record<number, string>;
 }
-
 function restoreOrnamentMessages(config: WinterConfig, state: GameState) {
     const ornamentMessages = getOrnamentMessages(state);
     const recorded = new Set(Object.values(ornamentMessages));
@@ -53,24 +68,49 @@ function restoreOrnamentMessages(config: WinterConfig, state: GameState) {
         if (!owner || recorded.has(id)) {
             continue;
         }
-
-        const giftLines = new Set(Object.values(config.nodes)
-            .filter(line => line.effects.toy === id && line.from === owner && line.to === config.player)
-            .map(line => line.text));
+        const giftLines = new Set(
+            Object.values(config.nodes)
+                .filter(
+                    (line) =>
+                        line.effects.toy === id && line.from === owner && line.to === config.player,
+                )
+                .map((line) => line.text),
+        );
         const history = state.logs[pairKey(owner, config.player)] ?? [];
-        const matches = history.filter(message =>
-            message.sender === owner && message.target === config.player && giftLines.has(message.text));
+        const matches = history.filter(
+            (message) =>
+                message.sender === owner &&
+                message.target === config.player &&
+                giftLines.has(message.text),
+        );
         // В старых сохранениях связываем подарок только с однозначно найденной репликой.
         if (matches.length === 1 && !ornamentMessages[matches[0].messageId]) {
             ornamentMessages[matches[0].messageId] = id;
         }
     }
 }
-
 function winterRules(config: WinterConfig): ScenarioRules {
     return {
-        conditionFields: ['missingToy'],
-        effectFields: ['toy'],
+        hasToy(state, actor, toy) {
+            return actor === config.player && getWinterProgress(state).collected.includes(toy);
+        },
+        knowsToy: (toy) => Object.hasOwn(config.toys, toy),
+        buildPairDialogues: config.sharedDialogueBank
+            ? (from, to) => commonNodes(config.player, config.people, paplinGreetingEvent, from, to)
+            : undefined,
+        conditionFields: [
+            'characterBranch',
+            'commonBranch',
+            'missingToy',
+            'unknownContact',
+            'npcRecipient',
+            'playerSocialEvent',
+            'recipientRemembers',
+            'recipientKnowsContact',
+        ],
+        effectFields: [
+            'toy'
+        ],
         restoreProgress(state) {
             restoreWinterProgress(state);
             restoreOrnamentMessages(config, state);
@@ -79,12 +119,49 @@ function winterRules(config: WinterConfig): ScenarioRules {
             return matchesPreviousWinterConfig(config, previousConfig);
         },
         checkMessage(state, dialogue) {
+            if (!matchesCharacterBranch(state, dialogue, config.player)) {
+                return 'Условие авторской ветки не выполнено';
+            }
+            if (!matchesCommonBranch(state, dialogue)) {
+                return 'Условие авторской ветки не выполнено';
+            }
+            const sender = state.actors[dialogue.from];
+            const { unknownContact } = dialogue.when;
+            if (dialogue.when.recipientKnowsContact &&
+                !state.actors[dialogue.to].contacts.includes(dialogue.when.recipientKnowsContact)) {
+                return 'Адресат ещё не знает персонажа';
+            }
+            if (unknownContact && sender.contacts.includes(unknownContact)) {
+                return 'Контакт уже известен';
+            }
+            if (dialogue.when.npcRecipient && dialogue.to === config.player) {
+                return 'Знакомство с игроком открывает сюжет';
+            }
+            const playerEvent = dialogue.when.playerSocialEvent;
+            const involvesPlayer = dialogue.from === config.player || dialogue.to === config.player;
+            if (playerEvent && involvesPlayer) {
+                const peer = dialogue.from === config.player ? dialogue.to : dialogue.from;
+                if (!state.actors[config.player].contacts.includes(peer)) {
+                    return 'Сюжетное знакомство с персонажем ещё не состоялось';
+                }
+                const eventOccurred = Object.keys(config.people).some((id) =>
+                    Object.hasOwn(state.occurred?.[pairKey(config.player, id)] ?? {}, playerEvent),
+                );
+                if (!eventOccurred) {
+                    return 'Сначала нужно завершить знакомство';
+                }
+            }
+            if (dialogue.when.recipientRemembers && !state.actors[dialogue.to].memory.some(
+                (entry) => entry.peer === dialogue.from &&
+                    entry.kind === dialogue.when.recipientRemembers,
+            )) {
+                return 'Адресат не помнит события';
+            }
             const progress = getWinterProgress(state);
             const neededToy = dialogue.when.missingToy;
             if (neededToy && progress.collected.includes(neededToy)) {
                 return 'Награда уже получена';
             }
-
             const toyId = dialogue.effects.toy;
             if (toyId) {
                 const canGiveToy =
@@ -98,6 +175,13 @@ function winterRules(config: WinterConfig): ScenarioRules {
             return '';
         },
         applyMessage(state, dialogue) {
+            if (dialogue.effects.event?.startsWith('strangeContact: ')) {
+                state.actors[dialogue.from].memory.push({
+                    kind: dialogue.effects.event,
+                    peer: dialogue.to,
+                    tick: state.tick,
+                });
+            }
             const toyId = dialogue.effects.toy;
             if (toyId) {
                 getWinterProgress(state).collected.push(toyId);
@@ -107,24 +191,37 @@ function winterRules(config: WinterConfig): ScenarioRules {
             }
         },
         validateMessage(dialogue) {
+            const { unknownContact, recipientKnowsContact } = dialogue.when;
+            if ([unknownContact, recipientKnowsContact].some((id) => id && !Object.hasOwn(config.people, id))) {
+                return ['неизвестный персонаж в условиях'];
+            }
             const neededToy = dialogue.when.missingToy;
             if (neededToy && !Object.hasOwn(config.toys, neededToy)) {
-                return ['неизвестная игрушка в условиях'];
+                return [
+                    'неизвестная игрушка в условиях'
+                ];
             }
-            const toyId = dialogue.effects.toy;
             if (
-                toyId &&
-                (config.toys[toyId]?.owner !== dialogue.from || dialogue.to !== config.player)
+                messageEffects(dialogue).some(
+                    ({ toy }) =>
+                        toy &&
+                        (config.toys[toy]?.owner !== dialogue.from ||
+                            dialogue.to !== config.player),
+                )
             ) {
-                return ['награда другого владельца или адресата'];
+                return [
+                    'награда другого владельца или адресата'
+                ];
             }
             return [];
         },
     };
 }
-
 export function createWinterGame(config: WinterConfig, options?: EngineOptions) {
-    const game = createEngine(config, { ...options, scenario: winterRules(config) });
+    const game = createEngine(config, {
+        ...options,
+        scenario: winterRules(config),
+    });
     return {
         game,
         progress: getWinterProgress(game.state),
@@ -138,7 +235,6 @@ export function createWinterGame(config: WinterConfig, options?: EngineOptions) 
         },
     };
 }
-
 function matchesPreviousWinterConfig(config: WinterConfig, previous: unknown) {
     if (
         !previous ||
@@ -152,10 +248,18 @@ function matchesPreviousWinterConfig(config: WinterConfig, previous: unknown) {
     ) {
         return false;
     }
-
     // До появления индивидуальных фраз старые карточки содержали только общий стиль.
     const compatibleConfig = structuredClone(config);
-    for (const [characterId, profile] of Object.entries(previous.people)) {
+    for (const [id, oldNode] of Object.entries(previous.nodes)) {
+        if (oldNode && typeof oldNode === 'object' && !('dialogueGroup' in oldNode) &&
+            compatibleConfig.nodes[id]) {
+            delete compatibleConfig.nodes[id].dialogueGroup;
+        }
+    }
+    for (const [
+        characterId,
+        profile
+    ] of Object.entries(previous.people)) {
         if (
             profile &&
             typeof profile === 'object' &&
@@ -165,7 +269,6 @@ function matchesPreviousWinterConfig(config: WinterConfig, previous: unknown) {
             delete compatibleConfig.people[characterId].phrases;
         }
     }
-
     // В более раннем выпуске общие входящие диалоги ещё не разворачивались для NPC.
     if (!('phrases' in previous) && !Object.keys(previous.nodes).some(isSharedNpcLine)) {
         delete compatibleConfig.phrases;
@@ -177,10 +280,14 @@ function matchesPreviousWinterConfig(config: WinterConfig, previous: unknown) {
     }
     return canonicalJson(previous) === canonicalJson(compatibleConfig);
 }
-
 export function inspectWinterConfig(input: unknown): Issue[] {
     if (!input || typeof input !== 'object') {
-        return [{ level: 'error', message: 'Ожидается конфигурация сценария' }];
+        return [
+            {
+                level: 'error',
+                message: 'Ожидается конфигурация сценария',
+            },
+        ];
     }
     if (
         !('toys' in input) ||
@@ -188,31 +295,44 @@ export function inspectWinterConfig(input: unknown): Issue[] {
         typeof input.toys !== 'object' ||
         Array.isArray(input.toys)
     ) {
-        return [{ level: 'error', message: 'Нужен словарь игрушек' }];
+        return [
+            {
+                level: 'error',
+                message: 'Нужен словарь игрушек',
+            },
+        ];
     }
     if (!('finale' in input) || typeof input.finale !== 'string' || !input.finale.trim()) {
-        return [{ level: 'error', message: 'Нужен текст финала' }];
+        return [
+            {
+                level: 'error',
+                message: 'Нужен текст финала',
+            },
+        ];
     }
-
-    if (!('opening' in input) || typeof input.opening !== 'string' || !input.opening.trim()) {
-        return [{ level: 'error', message: 'Нужна вступительная реплика' }];
-    }
-
     const config = input as WinterConfig;
     const issues = inspect(config, winterRules(config));
     if (issues.some((issue) => issue.level === 'error')) {
         return issues;
     }
-
     const reachableDialogues = getReachableDialogues(config);
     const reachableContacts = getReachableContacts(config, reachableDialogues);
-    for (const [toyId, toy] of Object.entries(config.toys)) {
-        const hasRewardDialogue = [...reachableDialogues].some(
-            (id) => config.nodes[id].effects.toy === toyId,
+    for (const [
+        toyId,
+        toy
+    ] of Object.entries(config.toys)) {
+        const hasRewardDialogue = [
+            ...reachableDialogues
+        ].some((id) =>
+            messageEffects(config.nodes[id]).some((effects) => effects.toy === toyId),
         );
         const validToy =
             toy &&
-            ['icon', 'name', 'description'].every((field) => {
+            [
+                'icon',
+                'name',
+                'description'
+            ].every((field) => {
                 const value = toy[field as 'icon' | 'name' | 'description'];
                 return typeof value === 'string' && value.trim();
             });
@@ -230,28 +350,39 @@ export function inspectWinterConfig(input: unknown): Issue[] {
     }
     return issues;
 }
-
 function getReachableContacts(config: WinterConfig, reachableDialogues: Set<string>) {
-    const reachableContacts = new Set([config.player, ...config.people[config.player].contacts]);
-    const opening = config.nodes[config.opening];
+    const reachableContacts = new Set([
+        config.player,
+        ...config.people[config.player].contacts
+    ]);
+    const opening = config.opening ? config.nodes[config.opening] : undefined;
     if (opening?.to === config.player) {
         reachableContacts.add(opening.from);
     }
-
     let previousSize: number;
     do {
         previousSize = reachableContacts.size;
         for (const dialogueId of reachableDialogues) {
             const dialogue = config.nodes[dialogueId];
-            if (
-                dialogue.effects.contact &&
-                dialogue.to === config.player &&
-                reachableContacts.has(dialogue.from)
-            ) {
-                reachableContacts.add(dialogue.effects.contact);
+            if (dialogue.to === config.player && reachableContacts.has(dialogue.from)) {
+                for (const effects of messageEffects(dialogue)) {
+                    if (effects.contact) {
+                        reachableContacts.add(effects.contact);
+                    }
+                }
             }
         }
     } while (previousSize !== reachableContacts.size);
-
     return reachableContacts;
+}
+
+function messageEffects(dialogue: import('../../engine/models/dialogue.ts').DialogueLine) {
+    return [
+        dialogue.effects,
+        ...parseMessage(dialogue.text).flatMap((part) =>
+            part.type === 'message' && part.effects ? [
+                part.effects
+            ] : [],
+        ),
+    ];
 }

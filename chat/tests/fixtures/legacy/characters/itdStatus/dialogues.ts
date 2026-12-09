@@ -1,5 +1,4 @@
-import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
-
+import type { DialogueCatalog } from '../../../../../src/engine/models/dialogue.ts';
 export const itdStatusDialogue = {
     introduction: {
         text: 'Привет! Чем ты занимаешься?',
@@ -10,12 +9,22 @@ export const itdStatusDialogue = {
                 replies: [
                     {
                         text: 'Здорово, спасибо за работу.',
-                        effects: { respect: 3 },
-                        replies: [{ text: 'Спасибо! Приятно, когда это полезно.' }],
+                        effects: {
+                            respect: 3,
+                        },
+                        replies: [
+                            {
+                                text: 'Спасибо! Приятно, когда это полезно.',
+                            },
+                        ],
                     },
                     {
                         text: 'Понял. А кому можно предложить идею?',
-                        replies: [{ text: 'Смотря какую. Например, с Новки можно связаться напрямую.' }],
+                        replies: [
+                            {
+                                text: 'Смотря какую. Например, с Новки можно связаться напрямую.',
+                            },
+                        ],
                     },
                 ],
             },
@@ -24,7 +33,11 @@ export const itdStatusDialogue = {
     updates: {
         text: 'Как удобнее следить за обновлениями?',
         theme: 'news',
-        replies: [{ text: 'Заглядывай в новости ИТД: там проще всего заметить изменения.' }],
+        replies: [
+            {
+                text: 'Заглядывай в новости ИТД: там проще всего заметить изменения.',
+            },
+        ],
     },
     bugs: {
         text: 'Что делать, если найду ошибку?',
@@ -35,7 +48,11 @@ export const itdStatusDialogue = {
                 replies: [
                     {
                         text: 'Запомню, спасибо.',
-                        replies: [{ text: 'Отлично, подробности действительно помогают.' }],
+                        replies: [
+                            {
+                                text: 'Отлично, подробности действительно помогают.',
+                            },
+                        ],
                     },
                     {
                         text: 'Даже если ошибка появляется не всегда?',
@@ -52,13 +69,22 @@ export const itdStatusDialogue = {
     askNowkie: {
         text: 'Можешь дать контакт Новки?',
         theme: 'contacts',
-        replies: [{ text: 'Да, держи его контакт.', effects: { contact: 'nowkie' } }],
+        replies: [
+            {
+                text: 'Да, держи его контакт.',
+                effects: {
+                    contact: 'nowkie',
+                },
+            },
+        ],
     },
     aboutNowkie: {
         text: 'Кто такой Новки?',
         theme: 'contacts',
         replies: [
-            { text: 'Илья Новки связан с ИТД. Если хочешь узнать больше, лучше спросить его самого.' },
+            {
+                text: 'Илья Новки связан с ИТД. Если хочешь узнать больше, лучше спросить его самого.',
+            },
         ],
     },
     starQuest: {
@@ -67,7 +93,9 @@ export const itdStatusDialogue = {
         theme: 'Полночный эфир',
         priority: 10,
         repeat: true,
-        when: { missingToy: 'star' },
+        when: {
+            missingToy: 'star',
+        },
         replies: [
             {
                 id: 'starTask',
@@ -78,13 +106,19 @@ export const itdStatusDialogue = {
                         id: 'check',
                         text: 'Сверил. Эфир пройдёт в чате.',
                         repeat: true,
-                        effects: { trust: 10, memory: 'проверка' },
+                        effects: {
+                            trust: 10,
+                            memory: 'проверка',
+                        },
                         replies: [
                             {
                                 id: 'starGift',
                                 text: 'Поправка опубликована. Звезда с заставки — твоя. В этом выпуске она заслужила выход в люди.',
                                 repeat: true,
-                                effects: { toy: 'star', fact: 'verified' },
+                                effects: {
+                                    toy: 'star',
+                                    fact: 'verified',
+                                },
                             },
                         ],
                     },
@@ -92,13 +126,18 @@ export const itdStatusDialogue = {
                         id: 'rush',
                         text: 'Сразу ставь отмену!',
                         repeat: true,
-                        effects: { trust: -15, memory: 'спор' },
+                        effects: {
+                            trust: -15,
+                            memory: 'спор',
+                        },
                         replies: [
                             {
                                 id: 'correction',
                                 text: 'Заголовок снят. Успеваем проверить ещё раз. Сверишь с расписанием?',
                                 repeat: true,
-                                replies: ['check'],
+                                replies: [
+                                    'check'
+                                ],
                             },
                         ],
                     },
@@ -112,7 +151,12 @@ export const itdStatusDialogue = {
         theme: 'Полночный эфир',
         priority: 12,
         repeat: true,
-        when: { knows: 'verified', missingToy: 'star' },
-        replies: ['starGift'],
+        when: {
+            knows: 'verified',
+            missingToy: 'star',
+        },
+        replies: [
+            'starGift'
+        ],
     },
 } satisfies DialogueCatalog;

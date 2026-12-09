@@ -1,14 +1,18 @@
 const turn = Math.PI * 2;
-
 export function snowfall() {
-    const flakes = Array.from({ length: 132 }, (_, index) => ({
-        x: Math.random(),
-        y: Math.random(),
-        speed: 13 + Math.random() * 24,
-        phase: Math.random() * turn,
-        opacity: 0.13 + Math.random() * 0.37,
-        size: index % 12 === 0 ? 3 + Math.random() * 3 : 0.5 + Math.random() * 1.35,
-    }));
+    const flakes = Array.from(
+        {
+            length: 132,
+        },
+        (_, index) => ({
+            x: Math.random(),
+            y: Math.random(),
+            speed: 13 + Math.random() * 24,
+            phase: Math.random() * turn,
+            opacity: 0.13 + Math.random() * 0.37,
+            size: index % 12 === 0 ? 3 + Math.random() * 3 : 0.5 + Math.random() * 1.35,
+        }),
+    );
     return (ctx: CanvasRenderingContext2D, width: number, height: number, time: number) => {
         ctx.save();
         ctx.fillStyle = ctx.strokeStyle = '#e6f2fb';
@@ -34,7 +38,10 @@ export function snowfall() {
                 const elbowY = y + dy * flake.size * 0.64;
                 ctx.moveTo(x, y);
                 ctx.lineTo(x + dx * flake.size, y + dy * flake.size);
-                for (const direction of [-1, 1]) {
+                for (const direction of [
+                    -1,
+                    1
+                ]) {
                     const tip = angle + direction * 1.02;
                     ctx.moveTo(elbowX, elbowY);
                     ctx.lineTo(

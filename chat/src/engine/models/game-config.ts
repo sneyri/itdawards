@@ -1,7 +1,6 @@
 import type { CharacterProfile } from './character.ts';
 import type { Conditions, DialogueLine } from './dialogue.ts';
 import type { PhraseOverrides } from './phrases.ts';
-
 export interface Fact {
     topic: string;
     text: string;
@@ -20,5 +19,14 @@ export interface GameConfig {
     social: Partial<Record<Intent, number>>;
     phrases?: PhraseOverrides;
     socialWhen?: Partial<Record<Intent, Conditions>>;
+    authoredSocialOnly?: boolean;
 }
-export const acts: Intent[] = ['news', 'ask', 'help', 'introduce', 'befriend', 'dispute', 'repair'];
+export const acts: Intent[] = [
+    'news',
+    'ask',
+    'help',
+    'introduce',
+    'befriend',
+    'dispute',
+    'repair'
+];

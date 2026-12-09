@@ -1,8 +1,7 @@
 import type { CharacterPhrases } from '../../../engine/models/phrases.ts';
-
 export const phrases = {
-    greeting: 'О, кто в чате! Как жизнь?',
-    helpRequest: 'Есть минутка? Тут без второй пары рук никак.',
+    greeting: 'О, привет! Как тебе праздник?',
+    helpRequest: 'Есть минутка? Нужна помощь.',
     introduction: 'Напиши {name}, вместе разберётесь.',
-    newsThanks: 'Принял. Передам, если у кого спросят.',
+    newsThanks: 'Спасибо, буду знать!',
 } satisfies CharacterPhrases;

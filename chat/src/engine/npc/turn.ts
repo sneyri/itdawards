@@ -4,12 +4,13 @@ import type { DialogueManager } from '../dialogues/conversation.ts';
 import { bound } from '../models/character.ts';
 import { line } from '../models/dialogue.ts';
 import type { GameConfig } from '../models/game-config.ts';
-import { note, roll } from '../state/game-state.ts';
+import { note, pairKey, roll } from '../state/game-state.ts';
 import type { GameState } from '../state/game-state.ts';
 import { availableProposals } from './actions.ts';
 import type { Exchange } from './actions.ts';
+import type { DialogueLine } from '../models/dialogue.ts';
 import { getPhrase } from './speech.ts';
-
+import { acceptsIntent, discussionPriority } from '../dialogues/social-policy.ts';
 export function runNpcTurns(
     config: GameConfig,
     state: GameState,
@@ -20,36 +21,40 @@ export function runNpcTurns(
         if (character.id === config.player || character.state.ready > state.tick) {
             continue;
         }
-
         if (character.state.energy < 30) {
             character.state.energy = bound(character.state.energy + 30);
             setGoal(character, 'Отдохнуть', 'Мало энергии', state.tick + 20);
             continue;
         }
-
         const availablePeers = character.state.contacts.filter((peerId) => {
+            const key = pairKey(character.id, peerId);
+            if ((state.socialPause?.[key] ?? 0) > state.tick) {
+                return false;
+            }
             const conversation = dialogueManager.getConversation(character.id, peerId);
             return (
                 !conversation ||
                 (conversation.phase === 'idle' &&
+                    !dialogueManager.isAuthoredActive(conversation) &&
                     !dialogueManager.getAvailableReplies(conversation.next).length)
             );
         });
         const authoredMessages = getAuthoredMessages(
-            config,
+            dialogueManager.getRoots(character.id, availablePeers),
             state,
             character,
             availablePeers,
             dialogueManager,
         );
-        const storyDialogue = authoredMessages.find(([dialogueId]) => !isSharedNpcLine(dialogueId));
+        const storyDialogue = authoredMessages.find(([
+            dialogueId
+        ]) => !isSharedNpcLine(dialogueId));
         if (
             storyDialogue &&
             sendAuthoredMessage(state, character, dialogueManager, storyDialogue[0], true)
         ) {
             continue;
         }
-
         const bestProposal = findBestProposal(
             config,
             state,
@@ -57,7 +62,9 @@ export function runNpcTurns(
             availablePeers,
             dialogueManager,
         );
-        const sharedDialogue = authoredMessages.find(([dialogueId]) => isSharedNpcLine(dialogueId));
+        const sharedDialogue = authoredMessages.find(([
+            dialogueId
+        ]) => isSharedNpcLine(dialogueId));
         if (sharedDialogue) {
             const sharedScore = (sharedDialogue[1].priority ?? 0) + 45;
             if (
@@ -67,7 +74,6 @@ export function runNpcTurns(
                 continue;
             }
         }
-
         if (!bestProposal) {
             setGoal(
                 character,
@@ -77,32 +83,32 @@ export function runNpcTurns(
             );
             continue;
         }
-
         sendProposal(config, state, character, dialogueManager, bestProposal);
     }
 }
-
 function getAuthoredMessages(
-    config: GameConfig,
+    roots: readonly [string, DialogueLine][],
     state: GameState,
     character: Character,
     peers: string[],
     dialogueManager: DialogueManager,
 ) {
-    return Object.entries(config.nodes)
-        .filter(([dialogueId, dialogue]) => {
-            if (!dialogue.root || dialogue.from !== character.id || !peers.includes(dialogue.to)) {
+    return roots
+        .filter(([
+            dialogueId,
+            dialogue
+        ]) => {
+            if (!peers.includes(dialogue.to)) {
                 return false;
             }
-
             const sentRecently = character.state.memory.some(
                 (memory) => memory.kind === 'сцена ' + dialogueId && state.tick - memory.tick < 180,
             );
             return !sentRecently && !dialogueManager.getBlockedReason(dialogueId);
         })
-        .sort((first, second) => (second[1].priority ?? 0) - (first[1].priority ?? 0));
+        .sort((first, second) => (second[1].priority ?? 0) - (first[1].priority ?? 0) ||
+            discussionPriority(state, second[1]) - discussionPriority(state, first[1]));
 }
-
 function sendAuthoredMessage(
     state: GameState,
     character: Character,
@@ -110,10 +116,9 @@ function sendAuthoredMessage(
     dialogueId: string,
     isStory: boolean,
 ) {
-    if (!dialogueManager.sendMessage(dialogueId)) {
+    if (!dialogueManager.sendMessage(dialogueId, [], true)) {
         return false;
     }
-
     const dialogue = dialogueManager.getDialogue(dialogueId);
     character.remember(dialogue.to, 'сцена ' + dialogueId, state.tick);
     setGoal(character, isStory ? 'Начать сцену' : 'Поговорить', dialogue.theme, state.tick + 40);
@@ -124,7 +129,6 @@ function sendAuthoredMessage(
     }
     return true;
 }
-
 function findBestProposal(
     config: GameConfig,
     state: GameState,
@@ -140,13 +144,15 @@ function findBestProposal(
         for (const proposal of proposals) {
             const score = proposal.score + roll(state) * 6;
             if (!best || score > best.score) {
-                best = { ...proposal, score };
+                best = {
+                    ...proposal,
+                    score,
+                };
             }
         }
     }
     return best;
 }
-
 function sendProposal(
     config: GameConfig,
     state: GameState,
@@ -158,9 +164,10 @@ function sendProposal(
     const replies = proposal.replies.filter((reply) => !dialogueManager.checkConditions(reply));
     if (recipientId === config.player || proposal.kind === 'help') {
         const defer = getPhrase(config, recipientId, 'defer');
-        replies.push(line(recipientId, character.id, defer));
+        if (defer && proposal.first.intent && acceptsIntent(proposal.first.intent, 'acknowledge')) {
+            replies.push(line(recipientId, character.id, defer, { intent: 'acknowledge' }));
+        }
     }
-
     character.state.goal = proposal.kind;
     character.state.reason = proposal.reason;
     if (dialogueManager.sendSocialMessage(proposal.kind, proposal.first, replies)) {
@@ -172,7 +179,6 @@ function sendProposal(
         character.state.ready = state.tick + 40;
     }
 }
-
 function setGoal(character: Character, goal: string, reason: string, readyAt: number) {
     character.state.goal = goal;
     character.state.reason = reason;

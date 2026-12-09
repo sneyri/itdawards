@@ -1,9 +1,10 @@
 import type { CharacterProfile } from '../../../engine/models/character.ts';
-
 export const config = {
-    name: 'Игрок',
+    name: 'новенький',
     avatar: '🙂',
-    contacts: ['paplin'],
+    contacts: [
+        'paplin'
+    ],
     traits: {
         curiosity: 55,
         sociability: 55,

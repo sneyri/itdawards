@@ -1,10 +1,13 @@
-import type { CharacterProfile } from '../../../engine/models/character.ts';
+import type { CharacterProfile } from '../../../../../src/engine/models/character.ts';
 import { phrases } from './phrases.ts';
-
 export const config = {
     name: 'ИТД STATUS | Новости и баги',
     avatar: '👽',
-    contacts: ['nowkie', 'paplin', 'vika'],
+    contacts: [
+        'nowkie',
+        'paplin',
+        'vika'
+    ],
     traits: {
         curiosity: 55,
         sociability: 55,
@@ -22,7 +25,9 @@ export const config = {
             affinity: 35,
         },
     },
-    knowledge: ['verified'],
+    knowledge: [
+        'verified'
+    ],
     memories: [],
     voice: 'formal',
     phrases,

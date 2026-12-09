@@ -1,163 +1,122 @@
 import type { DialogueCatalog } from '../../../engine/models/dialogue.ts';
 
+export const paplinGreetingEvent = 'paplinGreetingWithPlayer';
+
 export const paplinDialogue = {
-    aboutPlace: {
-        text: 'Что здесь обычно происходит?',
-        theme: 'casual',
-        replies: [
-            {
-                text: 'Общаемся, обсуждаем обновления и иногда несём всякую чушь.',
-                replies: [
-                    {
-                        text: 'Звучит неплохо. С чего начать?',
-                        replies: [{ text: 'Можешь спросить про STATUS — он следит за новостями ИТД.' }],
-                    },
-                    {
-                        text: 'А ты чем обычно занимаешься?',
-                        replies: [{ text: 'Заглядываю в чаты и знакомлюсь с людьми.' }],
-                    },
-                ],
-            },
-        ],
-    },
-    howAreYou: {
-        text: 'Как дела, Паплин?',
-        theme: 'casual',
-        effects: { respect: 2 },
-        replies: [
-            {
-                text: 'Нормально, болтаю потихоньку. У тебя как?',
-                replies: [
-                    {
-                        text: 'Тоже хорошо, спасибо.',
-                        effects: { respect: 2 },
-                        replies: [{ text: 'Вот и отлично.' }],
-                    },
-                    {
-                        text: 'Немного устал.',
-                        replies: [{ text: 'Тогда без спешки, отдохни немного.' }],
-                    },
-                ],
-            },
-        ],
-    },
-    joke: {
-        text: 'Расскажешь шутку?',
-        theme: 'humor',
-        replies: [
-            {
-                text: 'Мой план на день был великолепен. Пока я не проснулся.',
-                replies: [
-                    { text: 'Знакомая ситуация.', replies: [{ text: 'Значит, план был общий.' }] },
-                    {
-                        text: 'Слабовато!',
-                        replies: [{ text: 'Ладно, следующую шутку оставлю на потом.' }],
-                    },
-                ],
-            },
-        ],
-    },
-    knowStatus: {
-        text: 'Кто такой STATUS?',
-        theme: 'contacts',
-        replies: [{ text: 'Он следит за новостями и багами ИТД. Если хочешь, познакомлю.' }],
-    },
-    askStatus: {
-        text: 'Можешь дать контакт STATUS?',
-        theme: 'contacts',
-        replies: [{ text: 'Да, держи его контакт.', effects: { contact: 'itdStatus' } }],
-    },
-    knowNowkie: {
-        text: 'Ты знаешь Новки?',
-        theme: 'contacts',
-        replies: [
-            { text: 'Лично почти не общались. Попробуй спросить у STATUS — у него есть контакт.' },
-        ],
-    },
-    music: {
-        text: 'Какую музыку слушаешь?',
-        theme: 'interests',
-        replies: [
-            {
-                text: 'Разную, главное — чтобы настроение поднимала. А ты?',
-                replies: [
-                    {
-                        text: 'Тоже слушаю всё подряд.',
-                        replies: [{ text: 'Тогда плейлист-сюрприз нам обоим знаком.' }],
-                    },
-                    {
-                        text: 'Предпочитаю спокойную музыку.',
-                        replies: [{ text: 'Для вечера самое то.' }],
-                    },
-                ],
-            },
-        ],
-    },
-    bellQuest: {
-        text: 'Проверим праздничный микрофон?',
+    intro: {
+        socialIntent: 'приветствие',
+        text: 'Привет',
         from: 'player',
-        theme: 'Полночный эфир',
-        priority: 10,
-        repeat: true,
-        when: { missingToy: 'bell' },
+        theme: 'Интро',
         replies: [
             {
-                id: 'mic',
-                text: 'Я год хранил этот колокольчик на беззвучном. Что скажем слушателям?',
-                repeat: true,
+                text: 'ку!',
                 replies: [
                     {
-                        id: 'ding',
-                        text: 'Дзынь. Проверка связи, приём!',
-                        repeat: true,
-                        effects: { affinity: 7 },
+                        text: 'А можешь рассказать что вообще ща происходит в итд?',
                         replies: [
                             {
-                                id: 'bellGift',
-                                text: 'Микрофон поймал даже тишину. Забирай колокольчик, пусть теперь звенит на ёлке.',
-                                repeat: true,
-                                effects: { toy: 'bell' },
+                                text: 'Ты про новогодний ивент? |\\ я сам не знаю, хахахах |\\ Какие то игрушки надо собирать для елки',
+                                replies: [
+                                    {
+                                        text: 'А что за игрушки?',
+                                        replies: [
+                                            {
+                                                text: 'Хз |\\ Я что то потыкал и получил игрушку какую то',
+                                                replies: [
+                                                    {
+                                                        text: 'А ты можешь пж мне ее дать?',
+                                                        replies: [
+                                                            {
+                                                        text: 'расскажи шутку и я дам |\\ игрушку',
+                                                        replies: [
+                                                            {
+                                                                text: 'какую?',
+                                                                replies: [
+                                                                    {
+                                                                        text: 'Вообще любую',
+                                                                        replies: [
+                                                                            {
+                                                                                text: '67',
+                                                                                replies: [
+                                                                                    {
+                                                                                        text: 'Бля |\\ полная хуйня🤙 |\\ [giveToy: "paplinToy"]',
+                                                                                        effects: { event: paplinGreetingEvent },
+                                                                                    },
+                                                                                ],
+                                                                            },
+                                                                            {
+                                                                                text: 'Я не умею шутить',
+                                                                                replies: [
+                                                                                    {
+                                                                                        text: 'капец |\\ держи просто так тогда |\\ [giveToy: "paplinToy"]',
+                                                                                        effects: { event: paplinGreetingEvent },
+                                                                                    },
+                                                                                ],
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                ],
+                                                            },
+                                                        ],
+                                                            },
+                                                        ],
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    },
+    question: {
+        text: 'А кто может объяснить про ивент?',
+        from: 'player',
+        theme: 'Вопрос',
+        when: {
+            requires: { event: paplinGreetingEvent },
+        },
+        replies: [
+            {
+                text: 'Могу дать контакт снейра, он вроде бы шарит',
+                replies: [
+                    {
+                        text: 'О, да давай',
+                        replies: [
+                            {
+                                text: '[giveContact: "sneyr"]',
+                                replies: [
+                                    {
+                                        text: 'Спасибо!',
+                                    },
+                                ],
                             },
                         ],
                     },
                     {
-                        id: 'quiet',
-                        text: 'Давай минуту тишины для тех, кто устал.',
-                        repeat: true,
-                        effects: { trust: 9 },
-                        replies: ['bellGift'],
+                        text: 'А кто то другой может?',
+                        replies: [
+                            {
+                                text: 'А только про него знаю |\\ Я редко в итд сижу, не сильно много контактов',
+                                replies: [
+                                    {
+                                        text: 'А ну ладно, давай',
+                                        replies: [
+                                            {
+                                                text: '[giveContact: "sneyr"]',
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
                     },
                 ],
-            },
-        ],
-    },
-    vikaContact: {
-        text: 'Познакомишь с декоратором?',
-        from: 'player',
-        theme: 'Полночный эфир',
-        priority: 9,
-        repeat: true,
-        replies: [
-            {
-                id: 'vikaCard',
-                text: 'Вика чинит снежинки вилкой. Ник на сто процентов профессиональный.',
-                repeat: true,
-                effects: { contact: 'vika' },
-            },
-        ],
-    },
-    statusContact: {
-        text: 'Где редакция эфира?',
-        from: 'player',
-        theme: 'Полночный эфир',
-        priority: 8,
-        repeat: true,
-        replies: [
-            {
-                id: 'statusCard',
-                text: 'Лови редакционный контакт. У них даже чай выходит с исправлениями.',
-                repeat: true,
-                effects: { contact: 'itdStatus' },
             },
         ],
     },

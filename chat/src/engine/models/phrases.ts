@@ -1,10 +1,21 @@
 export interface PhraseOverrides {
-    help?: { message: string; answer: string };
-    befriend?: { message: string; answer: string };
+    help?: {
+        message: string;
+        answer: string;
+    };
+    befriend?: {
+        message: string;
+        answer: string;
+    };
     formalQuestion?: string;
-    topicForms?: Record<string, { with: string; about: string }>;
+    topicForms?: Record<
+        string,
+        {
+            with: string;
+            about: string;
+        }
+    >;
 }
-
 export const characterPhraseKeys = [
     'greeting',
     'question',
@@ -28,6 +39,5 @@ export const characterPhraseKeys = [
     'relationImproved',
     'relationWorsened',
 ] as const;
-
 export type CharacterPhraseKey = (typeof characterPhraseKeys)[number];
 export type CharacterPhrases = Partial<Record<CharacterPhraseKey, string>>;

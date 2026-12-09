@@ -1,23 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { ornamentArt } from './particles/ornaments';
-
-type Subject = { kind: 'title'; label: string } | { kind: 'tree' | 'back' } | { kind: 'ornament'; id: string; lit: boolean };
-
+type Subject =
+    | {
+        kind: 'title';
+        label: string;
+    }
+    | {
+        kind: 'tree' | 'back';
+    }
+    | {
+        kind: 'ornament';
+        id: string;
+        lit: boolean;
+    };
 const controlOutlines = {
     tree: 'M0-18L-6-9H-3L-11 1H-6L-16 12H-2V16H2V12H16L6 1H11L3-9H6Z',
     back: 'M0-12L-13 0 0 12M-13 0H14',
 };
-
 export function LightDrawing(subject: Subject) {
     const canvas = useRef<HTMLCanvasElement>(null);
-    const [ready, setReady] = useState(false);
+    const [
+        ready,
+        setReady
+    ] = useState(false);
     const kind = subject.kind;
     const label = kind === 'title' ? subject.label : '';
     const id = kind === 'ornament' ? subject.id : '';
     const lit = kind !== 'ornament' || subject.lit;
     const width = kind === 'title' ? 278 : 44;
     const height = kind === 'title' ? 52 : 44;
-
     useEffect(() => {
         const output = canvas.current;
         const context = output?.getContext('2d');
@@ -27,11 +38,12 @@ export function LightDrawing(subject: Subject) {
         const mask = document.createElement('canvas');
         mask.width = width;
         mask.height = height;
-        const stencil = mask.getContext('2d', { willReadFrequently: true });
+        const stencil = mask.getContext('2d', {
+            willReadFrequently: true,
+        });
         if (!stencil) {
             return;
         }
-
         if (kind === 'title') {
             stencil.font = '700 39px Arial, sans-serif';
             stencil.textBaseline = 'middle';
@@ -41,26 +53,40 @@ export function LightDrawing(subject: Subject) {
             stencil.lineCap = 'round';
             stencil.lineJoin = 'round';
             stencil.lineWidth = 2.3;
-            const outline = kind === 'ornament' ? ornamentArt(id).path : new Path2D(controlOutlines[kind]);
+            const outline =
+                kind === 'ornament' ? ornamentArt(id).path : new Path2D(controlOutlines[kind]);
             stencil.stroke(outline);
         }
-
         const pixels = stencil.getImageData(0, 0, width, height).data;
         const spacing = kind === 'tree' ? 3 : 2;
-        const dots: { x: number; y: number; variation: number; offsetX: number; offsetY: number }[] = [];
+        const dots: {
+            x: number;
+            y: number;
+            variation: number;
+            offsetX: number;
+            offsetY: number;
+        }[] = [];
         for (let y = 1; y < height; y += spacing) {
             for (let x = 1; x < width; x += spacing) {
                 const coverage = pixels[(width * y + x) * 4 + 3];
                 if (coverage > 88) {
-                    const variation = (x * 53 + y * 97 + x * y * 13) % 101 / 100;
-                    dots.push({ x, y, variation, offsetX: 0, offsetY: 0 });
+                    const variation = ((x * 53 + y * 97 + x * y * 13) % 101) / 100;
+                    dots.push({
+                        x,
+                        y,
+                        variation,
+                        offsetX: 0,
+                        offsetY: 0,
+                    });
                 }
             }
         }
-
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
         context.setTransform(2, 0, 0, 2, 0, 0);
-        let pointer: { x: number; y: number } | null = null;
+        let pointer: {
+            x: number;
+            y: number;
+        } | null = null;
         const influenceRadius = 21;
         const render = (progress: number, elapsed: number, reduceMotion: boolean) => {
             let moving = false;
@@ -78,8 +104,8 @@ export function LightDrawing(subject: Subject) {
                     const distance = Math.hypot(dx, dy);
                     if (distance > 0 && distance < influenceRadius) {
                         const push = 5.6 * (1 - distance / influenceRadius) ** 2;
-                        targetX = dx / distance * push;
-                        targetY = dy / distance * push;
+                        targetX = (dx / distance) * push;
+                        targetY = (dy / distance) * push;
                     }
                 }
                 dot.offsetX = reduceMotion ? 0 : dot.offsetX + (targetX - dot.offsetX) * easing;
@@ -104,7 +130,6 @@ export function LightDrawing(subject: Subject) {
             }
             return moving;
         };
-
         let frame = 0;
         const start = performance.now();
         let lastDraw = start;
@@ -128,8 +153,8 @@ export function LightDrawing(subject: Subject) {
             }
             const bounds = output.getBoundingClientRect();
             pointer = {
-                x: (event.clientX - bounds.left) * width / bounds.width,
-                y: (event.clientY - bounds.top) * height / bounds.height,
+                x: ((event.clientX - bounds.left) * width) / bounds.width,
+                y: ((event.clientY - bounds.top) * height) / bounds.height,
             };
             schedule();
         }
@@ -137,7 +162,6 @@ export function LightDrawing(subject: Subject) {
             pointer = null;
             schedule();
         }
-
         if (kind === 'title') {
             output?.addEventListener('pointermove', movePointer);
             output?.addEventListener('pointerleave', resetPointer);
@@ -157,11 +181,19 @@ export function LightDrawing(subject: Subject) {
             output?.removeEventListener('pointerleave', resetPointer);
             motion.removeEventListener('change', resetPointer);
         };
-    }, [kind, label, id, lit, width, height]);
-
+    }, [
+        kind,
+        label,
+        id,
+        lit,
+        width,
+        height
+    ]);
     return (
         <>
-            {kind === 'title' && <span className={ready ? 'light-title-label' : undefined}>{label}</span>}
+            {kind === 'title' && (
+                <span className={ready ? 'light-title-label' : undefined}>{label}</span>
+            )}
             <canvas
                 ref={canvas}
                 className={`light-drawing light-drawing-${kind}`}

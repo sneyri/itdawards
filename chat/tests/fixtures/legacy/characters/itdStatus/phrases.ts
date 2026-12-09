@@ -1,5 +1,4 @@
-import type { CharacterPhrases } from '../../../engine/models/phrases.ts';
-
+import type { CharacterPhrases } from '../../../../../src/engine/models/phrases.ts';
 export const phrases = {
     question: 'Что стоит добавить в сводку?',
     noNews: 'Пока без обновлений.',
