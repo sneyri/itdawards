@@ -36,7 +36,7 @@ const npcDialogues: Record<string, DialogueCatalog> = {
             replies: [{ text: '❤️❤️❤️', effects: { event: 'WritePlayerBecauseHeMolodec' }, replies: [{ text: 'давай я тебе денег на булочку скину |\\ [wait: 20s] |\\ Ну не хочешь не надо', replies: [{ text: 'ЭЭЭЭ ПОГОДИ СХУЯЛИ' }] }] }],
         },
     },
-    zyska: {
+    heroka: {
         writeHerokaBecauseSheTheBest: {
             from: 'zyska',
             text: 'Херока я тоже тебя сильно люблю❤️❤️❤️',
