@@ -22,10 +22,12 @@ export function characterNodes(people: Record<string, { name: string }>, player:
             : owner === 'itdStatus'
                 ? scenarioCharacterDialogues.itdStatusExtras
                 : [];
-        [...entries, ...extras].forEach((entry, index) => add(entry, player, owner, `authored/${owner}/${index}`, owner, true));
+        [...entries, ...extras]
+            .filter((entry) => entry.text !== 'как дела?')
+            .forEach((entry, index) => add(entry, player, owner, `authored/${owner}/${index}`, owner, true));
     }
     for (const peer of Object.keys(people).filter((id) => id !== player)) {
-        characterDialogues.sneyr.forEach((entry, index) => {
+        characterDialogues.sneyr.filter((entry) => entry.text !== 'как дела?').forEach((entry, index) => {
             add(entry, peer, player, `incoming/newcomer/${peer}/${index}`, player, true);
         });
     }
@@ -80,7 +82,7 @@ export function matchesCharacterBranch(state: GameState, dialogue: DialogueLine,
     const relation = character.relations[peer];
     const targetRelation = target ? character.relations[target] : undefined;
     const histories = state.logs[pairKey(owner, peer)] ?? [];
-    const roots = owner === player ? characterDialogues.sneyr
+    const roots = owner === player ? characterDialogues.sneyr.filter((entry) => entry.text !== 'как дела?')
         : characterDialogues[owner as keyof typeof characterDialogues];
     const opening = histories.findLastIndex(({ text, sender }) =>
         sender === peer && roots.some((entry) => entry.text === text));
