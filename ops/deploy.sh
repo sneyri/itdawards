@@ -9,7 +9,7 @@ flock -n 9 || exit 1
 repo=/opt/itd-awards
 if [[ $1 == --activate ]]; then
   target=$(realpath -e -- "$2")
-[[ $target == /opt/itd-awards-releases/* && -f $target/COMMIT && -d $target/client/dist && -f $target/chat/dist/index.html && -x $target/bot/.venv/bin/python ]] || exit 1
+  [[ $target == /opt/itd-awards-releases/* && -f $target/COMMIT && -d $target/client/dist && -f $target/chat/dist/index.html && -x $target/bot/.venv/bin/python ]] || exit 1
   [[ -z $(git -C "$repo" status --porcelain) ]] || { echo 'Live changes; aborting' >&2; exit 1; }
   # A schema change requires a separately planned migration and rollback.
   diff -qr "$repo/server/database" "$target/server/database" >/dev/null || { echo 'Database code differs; manual migration review required' >&2; exit 1; }
