@@ -10,6 +10,7 @@ import { winterEvent } from './scenarios/winter.ts';
 import { characterNodes } from './phrases/character-nodes.ts';
 import { createCharacterProfile } from '../engine/models/character.ts';
 import { roster } from './characters/roster.ts';
+import { npcDialogueNodes } from './phrases/npc-dialogues.ts';
 export function winterConfig(_testPaplinVoice = false): WinterConfig {
     const npc = {
         paplin,
@@ -62,6 +63,7 @@ export function winterConfig(_testPaplinVoice = false): WinterConfig {
                 Object.keys(characters),
             ),
             ...characterNodes(characters, winterEvent.player),
+            ...npcDialogueNodes(winterEvent.player, Object.keys(characters)),
         },
     });
     return config;

@@ -138,7 +138,9 @@ export function getUnavailableReason(
         }
         if ('event' in condition) {
             return (historyKey === key && previousDialogue?.effects.event === condition.event) ||
-                Object.hasOwn(state.occurred?.[historyKey] ?? {}, condition.event);
+                Object.hasOwn(state.occurred?.[historyKey] ?? {}, condition.event) ||
+                (!condition.peer && Object.values(state.occurred ?? {}).some((events) =>
+                    Object.hasOwn(events, condition.event)));
         }
         if ('tick' in condition) return state.tick >= condition.tick;
         if ('sinceMessage' in condition) {

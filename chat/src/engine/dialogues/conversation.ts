@@ -345,6 +345,9 @@ export class DialogueManager {
             }
             applyEffects(this.config, this.state, message, sender, recipient);
             this.scenario.applyMessage?.(this.state, message);
+            if (effects.unblock) {
+                delete (this.state.blocked ?? {})[key];
+            }
             if (part.text || effects.contact || effects.toy) {
                 this.observeDialogue(key, conversation, !!part.text);
                 recipient.addContact(sender.id);

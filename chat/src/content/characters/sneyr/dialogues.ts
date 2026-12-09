@@ -129,6 +129,7 @@ export const sneyrDialogue = {
                                                                                         replies: [
                                                                                             {
                                                                                                 text: '[block]',
+                                                                                                effects: { event: 'writeKtsuperBecausePlayerHuesos' },
                                                                                             },
                                                                                         ],
                                                                                     },

@@ -1,6 +1,6 @@
 import type { Effects } from '../models/dialogue.ts';
 
-type MessageEffects = Effects & { block?: true; ignore?: true };
+type MessageEffects = Effects & { block?: true; unblock?: true; ignore?: true };
 
 export type MessagePart =
     { type: 'message';
@@ -25,7 +25,7 @@ export function parseMessage(text: string): MessagePart[] {
         const effects: MessageEffects = {};
         const message = token
             .replace(
-                /\[(?:give(Toy|Contact):\s*"([\w-]+)"|(ignore|block))\]/g,
+                /\[(?:give(Toy|Contact):\s*"([\w-]+)"|(ignore|block|unblock)(?:\s*:\s*"[\w-]+")?)\]/g,
                 (_tag, giftType: string | undefined, id: string, action: string | undefined) => {
                     if (giftType === 'Toy') {
                         effects.toy = id;
@@ -33,6 +33,8 @@ export function parseMessage(text: string): MessagePart[] {
                         effects.contact = id;
                     } else if (action === 'block') {
                         effects.block = true;
+                    } else if (action === 'unblock') {
+                        effects.unblock = true;
                     } else if (action === 'ignore') {
                         effects.ignore = true;
                     }

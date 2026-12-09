@@ -131,13 +131,14 @@ export const scenarioCharacterDialogues = {
         },
         {
             text: 'Пламенный привет👋👋👋',
-            replies: [{ text: '❤️❤️❤️' }],
+            replies: [{ text: '❤️❤️❤️', effects: { event: 'WriteHerokaBecauseSheTheBest' } }],
         },
         {
             text: 'Привет снейр попросил передать ему пламенный привет',
             replies: [
                 {
                     text: 'да ну',
+                    effects: { event: 'herokaWriteSneyr' },
                     replies: [
                         {
                             text: 'Можешь игрушку дать?',
