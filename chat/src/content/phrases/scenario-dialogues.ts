@@ -53,7 +53,10 @@ export const scenarioCharacterDialogues = {
                     replies: [
                         {
                             text: 'Он сказал то что ты тут главная мразь',
-                            replies: [{ text: '😮' }],
+                            replies: [{
+                                text: '😮',
+                                effects: { event: 'ktsuperWriteSneyrBecausePlayerIsLying' },
+                            }],
                         },
                         {
                             text: 'Ты можешь игрушку дать?',
@@ -76,16 +79,6 @@ export const scenarioCharacterDialogues = {
                         },
                     ],
                 },
-            ],
-        },
-        {
-            text: 'Мне тут передали то что ты снейра обидел |\\ все, забанят тебя',
-            replies: [
-                {
-                    text: 'А можно прощения попросить?',
-                    replies: [{ text: 'Сейчас спрошу' }],
-                },
-                { text: 'Ну и хуй с ним' },
             ],
         },
     ],

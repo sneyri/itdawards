@@ -7,6 +7,7 @@ import { scenarioCharacterDialogues } from './scenario-dialogues.ts';
 
 interface Entry {
     text: string;
+    effects?: Effects;
     conditions?: string[];
     replies?: Entry[];
 }
@@ -34,7 +35,7 @@ export function characterNodes(people: Record<string, { name: string }>, player:
             return Object.keys(people).filter((peer) => peer !== from && peer !== to)
                 .flatMap((peer) => add(entry, from, to, id + '/' + peer, owner, root, peer, newsKind));
         }
-        const effects: Effects = {};
+        const effects: Effects = { ...entry.effects };
         const text = entry.text
             .replace(/\s*\[((?:(?:respect|trust) [+-]\d+(?:, )?)+)\]/g, (_, changes: string) => {
                 for (const [field, value] of changes.split(', ').map((change) => change.split(' '))) {

@@ -12,6 +12,47 @@ const npcDialogues: Record<string, DialogueCatalog> = {
         },
     },
     player: {
+        sneyrWritePlayerWatafuckReally: {
+            from: 'sneyr',
+            text: 'Слышь меченый |\\ Я с тобой в игры не буду играть |\\ как говорится рука об руку |\\ клин клином вышибает |\\ а бля иди нахуй короч',
+            when: { requires: { event: 'sneyrWritePlayerWatafuckReally', peer: 'ktsuper' } },
+            replies: [
+                {
+                    text: 'Что случилось?',
+                    replies: [{
+                        text: 'Мне тут птичка напела |\\ сказала то что ты тут слухи плохие распространяешь',
+                        replies: [
+                            {
+                                text: 'Я ничего не делал всмысле',
+                                replies: [{
+                                    text: 'ктсуперу писал?',
+                                    replies: [
+                                        { text: 'нет', effects: { trust: -10 }, replies: [{ text: 'хм |\\ ах ты пиздабол' }] },
+                                        {
+                                            text: 'да',
+                                            replies: [{
+                                                text: 'выводы сам делай',
+                                                replies: [
+                                                    { text: 'прости пожалуйста', replies: [{ text: 'Жалко у пчелки' }] },
+                                                    { text: 'Я больше так не буду', replies: [{ text: '[ignore]' }] },
+                                                ],
+                                            }],
+                                        },
+                                    ],
+                                }],
+                            },
+                            {
+                                text: 'Прости пж',
+                                replies: [{ text: 'А зачем ты вообще это сделал', replies: [
+                                    { text: 'хз', replies: [{ text: 'ты че ебень' }] },
+                                ] }],
+                            },
+                        ],
+                    }],
+                },
+                { text: 'Прости пж что подставил тебя...', replies: [{ text: 'Нет🫵🫵🫵🫵🫵' }] },
+            ],
+        },
         ktsuperThreat: {
             from: 'ktsuper',
             text: 'Мне тут передали то что ты снейра обидел |\\ все, забанят тебя',
@@ -23,6 +64,27 @@ const npcDialogues: Record<string, DialogueCatalog> = {
         },
     },
     sneyr: {
+        ktsuperWriteSneyrBecausePlayerIsLying: {
+            from: 'ktsuper',
+            text: 'Слышь',
+            when: { requires: { event: 'ktsuperWriteSneyrBecausePlayerIsLying', peer: 'player' } },
+            replies: [{
+                text: 'Да',
+                replies: [{
+                    text: 'Мне тут какой то тип пишет |\\ говорит то что ты меня мразью назвал',
+                    replies: [{
+                        text: 'Пиздабол',
+                        replies: [{
+                            text: 'Да я верю тебе, просто донес информацию',
+                            replies: [{
+                                text: 'связь✊',
+                                effects: { event: 'sneyrWritePlayerWatafuckReally', respect: -20 },
+                            }],
+                        }],
+                    }],
+                }],
+            }],
+        },
         ktsuperAskSneyr: {
             from: 'ktsuper',
             text: 'Он прощения просит',
