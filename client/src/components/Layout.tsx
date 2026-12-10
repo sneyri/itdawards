@@ -4,12 +4,15 @@ import { Footer } from './Footer'
 import { Header } from './Header'
 import { PageLoadBoundary } from './PageLoadBoundary'
 import { ScrollToTop } from './ScrollToTop'
+import { ceremonyMode } from '../data/event'
 
 export function Layout() {
   const { pathname } = useLocation()
 
+  const isCeremonyHome = ceremonyMode && pathname === '/'
+
   return (
-    <div className="site" id="top">
+    <div className={isCeremonyHome ? 'site site--ceremony-home' : 'site'} id="top">
       <ScrollToTop />
       <a className="skip-link" href="#main">
         Перейти к содержанию

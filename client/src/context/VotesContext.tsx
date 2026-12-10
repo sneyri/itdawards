@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { matchPath, useLocation } from 'react-router-dom'
 import type { Location } from 'react-router-dom'
 import type { Category } from '../data/categories'
+import { ceremonyMode } from '../data/event'
 import { primeRequest, useRequest } from '../hooks/useRequest'
 import { ApiError, fetchAuth, fetchCatalogue, fetchMyVotes, fetchNomination, fetchNominationIndex, submitVote } from '../lib/awardsApi'
 import type { AuthState, MyVote, VotingState } from '../lib/awardsApi'
@@ -30,6 +31,10 @@ function numericId(id?: string) {
 }
 
 export function primeAwards(path: string) {
+  if (ceremonyMode && matchPath('/', path)) {
+    return
+  }
+
   if (matchPath('/nominations', path)) {
     void primeRequest(fetchCatalogue)
     return
@@ -77,7 +82,9 @@ export function VotesProvider({ children }: { children: ReactNode }) {
     ? (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation
     : undefined
   const path = background?.pathname ?? location.pathname
-  const home = Boolean(matchPath('/', path))
+  const isHome = Boolean(matchPath('/', path))
+  const isCeremonyHome = isHome && ceremonyMode
+  const home = isHome && !isCeremonyHome
   const list = Boolean(matchPath('/nominations', path))
   const myVotes = Boolean(matchPath('/my-votes', path))
   const categoryId = matchPath('/nominations/:categoryId', path)?.params.categoryId
@@ -96,7 +103,8 @@ export function VotesProvider({ children }: { children: ReactNode }) {
   const awaitingDetail = Boolean(categoryId && !catalogueCategory && !detail.error
     && (apiId || (!index.data && !index.error && !catalogue.data)))
   const hasEmbeddedAuth = (fromCatalogue && !catalogue.error) || awaitingDetail
-  const authRequest = useRequest(fetchAuth, !hasEmbeddedAuth && (!catalogue.data || Boolean(catalogue.error || detail.error)))
+  const authRequest = useRequest(fetchAuth, !isCeremonyHome && !hasEmbeddedAuth
+    && (!catalogue.data || Boolean(catalogue.error || detail.error)))
   const auth = (fromCatalogue ? catalogue.data?.auth : detailData?.auth)
     ?? authRequest.data ?? catalogue.data?.auth
   const accountId = auth?.user?.id

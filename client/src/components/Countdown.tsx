@@ -2,18 +2,21 @@ import { useCountdown } from '../hooks/useCountdown'
 import { pluralize } from '../lib/format'
 
 const cells = [
-  { key: 'days', label: 'дней' },
-  { key: 'hours', label: 'часов' },
-  { key: 'minutes', label: 'минут' },
-  { key: 'seconds', label: 'секунд' },
+  { key: 'days', label: 'дней', forms: ['день', 'дня', 'дней'] },
+  { key: 'hours', label: 'часов', forms: ['час', 'часа', 'часов'] },
+  { key: 'minutes', label: 'минут', forms: ['минута', 'минуты', 'минут'] },
+  { key: 'seconds', label: 'секунд', forms: ['секунда', 'секунды', 'секунд'] },
 ] as const
 
-export function Countdown({ target }: { target: string }) {
+export function Countdown({ target, label }: { target: string; label?: string }) {
   const timeLeft = useCountdown(target)
-
-  const accessibleLabel = timeLeft.isOver
+  const timeLabel = cells.map(({ key, forms }) => {
+    const value = timeLeft[key]
+    return value + ' ' + pluralize(value, forms[0], forms[1], forms[2])
+  }).join(', ')
+  const accessibleLabel = timeLeft.isOver && !label
     ? 'Голосование завершено'
-    : `До конца голосования ${timeLeft.days} ${pluralize(timeLeft.days, 'день', 'дня', 'дней')}, ${timeLeft.hours} ${pluralize(timeLeft.hours, 'час', 'часа', 'часов')} и ${timeLeft.minutes} ${pluralize(timeLeft.minutes, 'минута', 'минуты', 'минут')}`
+    : (label ?? 'До конца голосования') + ' ' + timeLabel
 
   return (
     <div className="countdown" role="timer" aria-label={accessibleLabel}>

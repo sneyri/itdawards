@@ -18,7 +18,7 @@ function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>) {
 }
 
 const CategoryDetail = lazyPage(() => category().then(({ CategoryDetail }) => CategoryDetail))
-const Home = lazyPage(() => home().then(({ Home }) => Home))
+const Home = lazyPage(home)
 const MyVotes = lazyPage(() => myVotes().then(({ MyVotes }) => MyVotes))
 const Nominations = lazyPage(() => nominations().then(({ Nominations }) => Nominations))
 const Questions = lazyPage(() => questions().then(({ Questions }) => Questions))

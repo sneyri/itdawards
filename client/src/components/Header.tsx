@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, Vote, X } from 'lucide-react'
-import { eventDateLabel } from '../data/event'
+import { ceremonyMode, eventDateLabel } from '../data/event'
 import { useVotes } from '../context/VotesContext'
 import { Logo } from './Logo'
 
@@ -12,6 +12,23 @@ const publicNavItems = [
 ]
 
 export function Header() {
+  return ceremonyMode ? <CeremonyHeader /> : <VotingHeader />
+}
+
+function CeremonyHeader() {
+  return (
+    <header className="site-header ceremony-header">
+      <div className="container header__inner">
+        <Logo compact />
+        <NavLink to="/my-votes" className="button button--ghost button--sm ceremony-header__votes">
+          Мои голоса
+        </NavLink>
+      </div>
+    </header>
+  )
+}
+
+function VotingHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()

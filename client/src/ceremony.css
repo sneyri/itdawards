@@ -1,0 +1,103 @@
+.site--ceremony-home {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+}
+
+.site--ceremony-home main {
+  display: flex;
+  min-height: calc(100svh - 8rem);
+  flex: 1;
+  flex-direction: column;
+}
+
+.ceremony-header {
+  border-color: var(--line);
+}
+
+.ceremony-header .ceremony-header__votes {
+  min-height: 44px;
+}
+
+.ceremony-header__votes[aria-current='page'] {
+  border-color: var(--gold-deep);
+}
+
+.ceremony-hero {
+  min-height: 0;
+  flex: 1;
+}
+
+.ceremony-hero .hero__inner {
+  min-height: 0;
+  justify-content: center;
+  padding-block: clamp(2.5rem, 6svh, 4.25rem);
+  text-align: center;
+}
+
+.ceremony-hero .hero-wordmark__line--itd {
+  font-size: clamp(4.5rem, min(20vw, 16.5svh), 11rem);
+}
+
+.ceremony-hero .hero-wordmark__line--awards {
+  font-size: clamp(3rem, min(15.2vw, 11.5svh), 7.75rem);
+}
+
+.ceremony-hero .hero-wordmark__line--year {
+  font-size: clamp(4rem, min(18vw, 14.5svh), 9rem);
+}
+
+.ceremony-hero__date {
+  margin-top: clamp(1.15rem, 3svh, 1.9rem);
+  color: var(--cream-soft);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-weight: 500;
+}
+
+.ceremony-hero__countdown {
+  margin-top: clamp(1.15rem, 2.8svh, 1.7rem);
+}
+
+.ceremony-hero__countdown-label,
+.ceremony-hero .countdown__unit {
+  color: var(--muted-strong);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.ceremony-hero__countdown-label {
+  margin-bottom: 0.55rem;
+  color: var(--gold);
+}
+
+.ceremony-hero .countdown__cell {
+  min-width: clamp(3rem, 10vw, 4.5rem);
+}
+
+.ceremony-hero .countdown__value,
+.ceremony-hero .countdown__separator {
+  font-size: clamp(2.3rem, 6vw, 3.75rem);
+  line-height: 1;
+}
+
+.ceremony-hero .countdown__value {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ceremony-hero .countdown__unit {
+  margin-top: 0.45rem;
+}
+
+@media (max-width: 480px) {
+  .ceremony-hero .hero__spark--three {
+    bottom: 30%;
+    left: 5%;
+  }
+
+  .ceremony-hero .hero__spark--four {
+    right: 8%;
+  }
+}
