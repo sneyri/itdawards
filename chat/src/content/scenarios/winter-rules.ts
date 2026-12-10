@@ -2,6 +2,7 @@ import { paplinGreetingEvent } from '../characters/paplin/dialogues.ts';
 import { parseMessage } from '../../engine/dialogues/message-format.ts';
 import { matchesCharacterBranch } from '../phrases/character-nodes.ts';
 import { commonNodes, matchesCommonBranch } from '../characters/sneyr/common-nodes.ts';
+import { bound } from '../../engine/models/character.ts';
 import { createEngine } from '../../engine/index.ts';
 import type { EngineOptions } from '../../engine/index.ts';
 import { isSharedNpcLine } from '../../engine/dialogues/compile.ts';
@@ -89,7 +90,60 @@ function restoreOrnamentMessages(config: WinterConfig, state: GameState) {
         }
     }
 }
-function winterRules(config: WinterConfig): ScenarioRules {
+const previousDialogueSignature = [158483, 1248965434, 3885886098];
+
+function restoreDialogueRoutes(config: WinterConfig, state: GameState) {
+    for (const [sender, recipient] of [
+        ['heroka', 'sneyr'],
+        ['heroka', 'zyska'],
+        ['zyska', 'heroka'],
+    ]) {
+        const contacts = state.actors[sender].contacts;
+        if (!contacts.includes(recipient)) {
+            contacts.push(recipient);
+        }
+    }
+    const playerPair = pairKey('sneyr', config.player);
+    const introduction = state.logs[playerPair]?.find((message) =>
+        message.sender === 'sneyr' && message.contact?.id === 'ktsuper');
+    if (introduction) {
+        ((state.occurred ??= {})[playerPair] ??= {}).sneyrIntroduceKtsuper ??=
+            Math.floor((introduction.time - state.start) / 1000);
+    }
+    const introductionThread = state.pairs[playerPair];
+    if (introductionThread?.next.includes('chess.0')) {
+        introductionThread.next = introductionThread.next.filter((id) => id !== 'chess.0');
+        if (!introductionThread.pending && introductionThread.rootId === 'sneyr-event-introduction') {
+            ((state.dialogues ??= {})[playerPair] ??= {})[introductionThread.rootId] = 'complete';
+            delete introductionThread.rootId;
+        }
+    }
+    const npcPair = pairKey('sneyr', 'ktsuper');
+    const conversation = state.pairs[npcPair];
+    if (conversation?.pending?.id === 'ktsuperAskSneyr.0') {
+        for (const part of conversation.pending.parts) {
+            if (part.type === 'message' && part.effects?.unblock === true) {
+                part.effects.unblock = config.player;
+            }
+        }
+    }
+    if (state.logs[npcPair]?.some(({ sender, text }) =>
+        sender === 'sneyr' && text === 'Ладно прощу гада')) {
+        delete state.blocked?.[playerPair];
+        if (state.used['ktsuperAskSneyr.0.0.0.0']) {
+            delete state.blocked?.[npcPair];
+        }
+        ((state.dialogues ??= {})[npcPair] ??= {}).ktsuperAskSneyr = 'complete';
+        if (conversation?.rootId === 'ktsuperAskSneyr') {
+            delete conversation.pending;
+            delete conversation.rootId;
+            conversation.next = [];
+            conversation.phase = 'idle';
+        }
+    }
+}
+
+function winterRules(config: WinterConfig, restoringDialogueRoutes = false): ScenarioRules {
     return {
         hasToy(state, actor, toy) {
             return actor === config.player && getWinterProgress(state).collected.includes(toy);
@@ -112,11 +166,14 @@ function winterRules(config: WinterConfig): ScenarioRules {
             'toy'
         ],
         restoreProgress(state) {
+            if (restoringDialogueRoutes) {
+                restoreDialogueRoutes(config, state);
+            }
             restoreWinterProgress(state);
             restoreOrnamentMessages(config, state);
         },
         matchesPreviousConfig(previousConfig) {
-            return matchesPreviousWinterConfig(config, previousConfig);
+            return restoringDialogueRoutes || matchesPreviousWinterConfig(config, previousConfig);
         },
         checkMessage(state, dialogue) {
             if (!matchesCharacterBranch(state, dialogue, config.player)) {
@@ -175,6 +232,11 @@ function winterRules(config: WinterConfig): ScenarioRules {
             return '';
         },
         applyMessage(state, dialogue) {
+            if (dialogue.from === 'sneyr' && dialogue.to === 'ktsuper' &&
+                dialogue.effects.event === 'sneyrWritePlayerWatafuckReally') {
+                const relation = state.actors.sneyr.relations[config.player];
+                relation.respect = bound(relation.respect - 20);
+            }
             if (dialogue.effects.event?.startsWith('strangeContact: ')) {
                 state.actors[dialogue.from].memory.push({
                     kind: dialogue.effects.event,
@@ -218,9 +280,11 @@ function winterRules(config: WinterConfig): ScenarioRules {
     };
 }
 export function createWinterGame(config: WinterConfig, options?: EngineOptions) {
+    const restoringDialogueRoutes = !!options?.saved && !!config.nodes.sneyrForgivesPlayer &&
+        JSON.parse(options.saved)?.signature === JSON.stringify(previousDialogueSignature);
     const game = createEngine(config, {
         ...options,
-        scenario: winterRules(config),
+        scenario: winterRules(config, restoringDialogueRoutes),
     });
     return {
         game,

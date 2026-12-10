@@ -41,7 +41,7 @@ export class PlayerChoices {
         if (conversation && conversation.phase !== 'idle') {
             return [];
         }
-        const replyIds = this.getCurrentReplies(conversation);
+        const replyIds = this.getCurrentReplies(peerId, conversation);
         if (conversation && this.dialogueManager.isTurnLocked(conversation)) {
             return pageOfChoices(this.toChoices(replyIds), page);
         }
@@ -88,11 +88,15 @@ export class PlayerChoices {
             proposal.replies,
         );
     }
-    private getCurrentReplies(conversation?: Conversation) {
+    private getCurrentReplies(peerId: string, conversation?: Conversation) {
         if (conversation?.to !== this.config.player) {
             return [];
         }
-        return this.onePerIntent(this.dialogueManager.getAvailableReplies(conversation.next));
+        const replyIds = conversation.next.filter((id) => {
+            const reply = this.dialogueManager.getDialogue(id);
+            return reply?.from === this.config.player && reply.to === peerId;
+        });
+        return this.onePerIntent(this.dialogueManager.getAvailableReplies(replyIds));
     }
     private getInitiatives(peerId: string, currentTheme: string | undefined, replyIds: string[]) {
         const initiativeIds: string[] = [];

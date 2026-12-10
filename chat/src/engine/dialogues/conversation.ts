@@ -346,7 +346,8 @@ export class DialogueManager {
             applyEffects(this.config, this.state, message, sender, recipient);
             this.scenario.applyMessage?.(this.state, message);
             if (effects.unblock) {
-                delete (this.state.blocked ?? {})[key];
+                const target = effects.unblock === true ? dialogue.to : effects.unblock;
+                delete (this.state.blocked ?? {})[pairKey(dialogue.from, target)];
             }
             if (part.text || effects.contact || effects.toy) {
                 this.observeDialogue(key, conversation, !!part.text);
@@ -359,10 +360,23 @@ export class DialogueManager {
                 note(this.state, dialogue.from + ' оставил без ответа ' + dialogue.to);
             }
             if (effects.block) {
-                (this.state.blocked ??= {})[key] = true;
-                conversation.next = [];
-                conversation.suspended = [];
-                break;
+                const target = effects.block === true ? dialogue.to : effects.block;
+                const blockedKey = pairKey(dialogue.from, target);
+                (this.state.blocked ??= {})[blockedKey] = true;
+                const blockedConversation = this.state.pairs[blockedKey];
+                if (blockedConversation) {
+                    blockedConversation.next = [];
+                    blockedConversation.suspended = [];
+                    if (blockedKey !== key) {
+                        delete blockedConversation.pending;
+                        blockedConversation.phase = 'idle';
+                        blockedConversation.revision = ++this.state.seq;
+                        this.finishDialogue(blockedKey, blockedConversation);
+                    }
+                }
+                if (blockedKey === key) {
+                    break;
+                }
             }
         }
         this.observeDialogue(key, conversation);
@@ -666,7 +680,11 @@ export class DialogueManager {
     }
     private chooseNpcReply(conversation: Conversation) {
         const available = this.getAvailableReplies(conversation.next).filter(
-            (id) => !conversation.trail?.includes(id),
+            (id) => {
+                const reply = this.getDialogue(id);
+                return reply.from === conversation.to && reply.to === conversation.from &&
+                    !conversation.trail?.includes(id);
+            },
         );
         if (available.some((id) => this.getDialogue(id).intent)) {
             // Для социальных ответов сначала выбираем поведение в рамках разрешённого намерения.

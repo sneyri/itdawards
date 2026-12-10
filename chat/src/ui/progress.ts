@@ -2,8 +2,9 @@ import { winterConfig } from '../content/winter.ts';
 import { createWinterGame, inspectWinterConfig } from '../content/scenarios/winter-rules.ts';
 import type { WinterConfig } from '../content/scenarios/winter-rules.ts';
 export const editionKey = 'itd.winter.edition.1';
-// Ключи сохранений двух предыдущих выпусков встроенного сценария.
+// Ключи сохранений предыдущих выпусков встроенного сценария.
 const previousWinterKeys = [
+    'itd.winter.progress.3137082525',
     'itd.winter.progress.2734841815',
     'itd.winter.progress.1038159921'
 ];

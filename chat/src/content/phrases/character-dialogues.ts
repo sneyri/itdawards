@@ -759,5 +759,5 @@ export const characterDialogues = {
             ]
         }
     ],
-    ...scenarioCharacterDialogues,
+    aero: scenarioCharacterDialogues.aero,
 };

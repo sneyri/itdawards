@@ -339,7 +339,16 @@ function validateDialogues(config: GameConfig, scenario: ScenarioRules, error: R
         validateConditions(config, dialogue.when, scenario, reportField);
         validateEffects(config, dialogue.effects, dialogue.to, scenario, reportField);
         for (const part of parseMessage(dialogue.text)) {
-            if (part.type === 'message' && part.effects?.contact) {
+            if (part.type !== 'message') {
+                continue;
+            }
+            for (const target of [part.effects?.block, part.effects?.unblock]) {
+                if (typeof target === 'string' &&
+                    (!exists(config.people, target) || target === dialogue.from)) {
+                    reportField('неверный адресат блокировки: ' + target);
+                }
+            }
+            if (part.effects?.contact) {
                 validateEffects(
                     config,
                     {

@@ -33,6 +33,16 @@ export const sneyrDialogue = {
             },
         ],
     },
+    chessThanks: {
+        id: 'chess.0',
+        from: 'player',
+        text: 'Спасибо',
+        when: {
+            requires: {
+                visited: 'chess',
+            },
+        },
+    },
     demand: {
         dialogueGroup: 'sneyr-event-introduction',
         text: 'Объясни что за ивент.',
@@ -128,7 +138,7 @@ export const sneyrDialogue = {
                                                                                         },
                                                                                         replies: [
                                                                                             {
-                                                                                                text: '[block]',
+                                                                                                text: 'Молчи если лох ебучий😎 [block]',
                                                                                                 effects: { event: 'writeKtsuperBecausePlayerHuesos' },
                                                                                             },
                                                                                         ],
@@ -179,13 +189,8 @@ export const sneyrDialogue = {
                                                         text: 'Ну а что предложишь?',
                                                         replies: [
                                                             {
-                                                                text: 'хммм |\\ [wait: 5s] |\\ Ща в шахматы доиграю, напиши пока ктсуперу [giveContact: "ktsuper"] |\\ [wait: 30s] |\\ БЛЯЯ |\\ проебал |\\ короче держи игрушку [giveToy: "sneyrToy"] |\\ [wait: 2s] |\\ Но тебе надо попросить хероку передать мне пламенный привет |\\ Смотри мне я проверю [giveContact: "heroka"]',
+                                                                text: 'хммм |\\ [wait: 5s] |\\ Ща в шахматы доиграю, напиши пока ктсуперу [giveContact: "ktsuper"] [event: "sneyrIntroduceKtsuper"] |\\ [wait: 120s] |\\ БЛЯЯ |\\ проебал |\\ короче держи игрушку [giveToy: "sneyrToy"] |\\ [wait: 2s] |\\ Но тебе надо попросить хероку передать мне пламенный привет |\\ Смотри мне я проверю [giveContact: "heroka"]',
                                                                 id: 'chess',
-                                                                replies: [
-                                                                    {
-                                                                        text: 'Спасибо',
-                                                                    },
-                                                                ],
                                                             },
                                                         ],
                                                     },

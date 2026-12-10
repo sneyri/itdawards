@@ -19,13 +19,19 @@ export function winterConfig(_testPaplinVoice = false): WinterConfig {
         ksani: roster.ksani,
         itdStatus: roster.itdStatus,
         aero: roster.aero,
-        heroka: roster.heroka,
+        heroka: {
+            ...roster.heroka,
+            contacts: [...roster.heroka.contacts, 'sneyr', 'zyska'],
+        },
         ktsuper: {
             ...roster.ktsuper,
             contacts: [...roster.ktsuper.contacts, 'sneyr'],
         },
         nowkie: roster.nowkie,
-        zyska: roster.zyska,
+        zyska: {
+            ...roster.zyska,
+            contacts: [...roster.zyska.contacts, 'heroka'],
+        },
         dregrav: roster.dregrav,
         alya: roster.alya,
         olesok: roster.olesok,
