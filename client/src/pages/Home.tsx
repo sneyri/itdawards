@@ -19,6 +19,7 @@ import { CategoryRow } from '../components/CategoryRow'
 import { CatalogueStatus } from '../components/CatalogueStatus'
 import { Countdown } from '../components/Countdown'
 import { DeadlineDate } from '../components/DeadlineDate'
+import { Ceremony } from './Ceremony'
 import { Reveal } from '../components/Reveal'
 
 const featuredIds = [
@@ -62,6 +63,14 @@ export function Home() {
       if (editionTimer.current) clearTimeout(editionTimer.current)
       window.dispatchEvent(new Event('itd:checkers'))
     }
+  }
+
+  if (!votingReady && !index.error) {
+    return <div className="container section" role="status">Загружаем ITD Awards…</div>
+  }
+
+  if (!voting.open) {
+    return <Ceremony published={voting.resultsPublished} onEditionClick={handleEditionClick} />
   }
 
   const ceremony = eventDateLabel(EVENT.ceremonyAt)

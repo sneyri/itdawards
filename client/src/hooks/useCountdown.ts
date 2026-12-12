@@ -8,32 +8,37 @@ export type TimeLeft = {
   isOver: boolean
 }
 
-function calculate(target: string): TimeLeft {
-  const difference = new Date(target).getTime() - Date.now()
-  if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isOver: true }
-  }
+function calculate(remaining: number): TimeLeft {
+  const seconds = Math.ceil(Math.max(0, remaining) / 1000)
 
   return {
-    days: Math.floor(difference / 86_400_000),
-    hours: Math.floor((difference / 3_600_000) % 24),
-    minutes: Math.floor((difference / 60_000) % 60),
-    seconds: Math.floor((difference / 1000) % 60),
-    isOver: false,
+    days: Math.floor(seconds / 86_400),
+    hours: Math.floor(seconds / 3_600) % 24,
+    minutes: Math.floor(seconds / 60) % 60,
+    seconds: seconds % 60,
+    isOver: seconds === 0,
   }
 }
 
 export function useCountdown(target: string): TimeLeft {
-  const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculate(target))
+  const timestamp = Date.parse(target) || 0
+  const [timeLeft, setTimeLeft] = useState(() => calculate(timestamp - Date.now()))
 
   useEffect(() => {
-    setTimeLeft(calculate(target))
-    const interval = window.setInterval(() => {
-      setTimeLeft(calculate(target))
-    }, 1000)
+    let timeout: number | undefined
 
-    return () => window.clearInterval(interval)
-  }, [target])
+    function update() {
+      const remaining = timestamp - Date.now()
+      setTimeLeft(calculate(remaining))
+
+      if (remaining > 0) {
+        timeout = window.setTimeout(update, remaining % 1000 || 1000)
+      }
+    }
+
+    update()
+    return () => window.clearTimeout(timeout)
+  }, [timestamp])
 
   return timeLeft
 }

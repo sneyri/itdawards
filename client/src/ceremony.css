@@ -1,0 +1,145 @@
+:root {
+  --ink: #06070b;
+  --ink-2: #0c0d12;
+  --cream: #fff8e9;
+  --gold: #e7c186;
+  --gold-bright: #ffe2aa;
+}
+
+body { background-image: none; }
+.site-header { background: #07070aed; border-color: var(--line); }
+.brand .brand__mark { font-family: var(--font-display); font-weight: 600; transform: none; }
+.ceremony { text-align: center; padding-bottom: 1px; }
+.ceremony-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: max(680px, calc(100svh - 80px));
+  padding: 4vh 16px max(190px, 26svh);
+  background: linear-gradient(transparent 88%, var(--ink)), url('/main-stage.webp') center / 100% 100% no-repeat;
+}
+.ceremony-year {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px;
+  background: transparent;
+  border: 0;
+  font: 500 21px var(--font-display);
+  letter-spacing: .24em;
+  color: var(--gold);
+}
+.ceremony-year::before, .ceremony-year::after {
+  content: '';
+  width: 65px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.ceremony-year::after { transform: rotate(180deg); }
+.ceremony h1 { width: min(56vw, 820px); }
+.ceremony h1 img { display: block; width: 100%; }
+.ceremony time, .broadcast-title {
+  font: 500 clamp(23px, 2.3vw, 36px) var(--font-display);
+  margin: 8px 0 30px;
+}
+.ceremony time + p, .award-results > p { font-size: 14px; color: var(--cream-soft); }
+.broadcast-clock, .broadcast-actions { display: flex; justify-content: center; }
+.broadcast-clock { margin: 8px 0 32px; }
+.broadcast-clock span {
+  position: relative;
+  width: clamp(70px, 8vw, 114px);
+  color: var(--cream-soft);
+  font-size: 13px;
+}
+.broadcast-clock strong {
+  display: block;
+  font: 500 clamp(44px, 5vw, 76px)/1.1 var(--font-display);
+  color: var(--gold-bright);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.broadcast-clock span + span::before {
+  content: '·';
+  position: absolute;
+  left: -3px;
+  top: 12%;
+  font: 32px var(--font-display);
+  color: var(--gold);
+}
+.broadcast-actions { gap: 14px; }
+.broadcast-actions > * {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 1px solid #e7c18688;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #090807b8;
+  transition: background-color .2s, color .2s;
+}
+.broadcast-actions a { background: var(--gold); color: var(--ink); }
+.broadcast-actions > :hover { background: var(--cream); color: var(--ink); }
+.ceremony iframe {
+  margin: 20px 0;
+  width: min(100%, 960px, max(400px, 110vh));
+  min-height: 300px;
+  aspect-ratio: 16/9;
+  border: 1px solid var(--line-strong);
+  background: #000;
+}
+.ceremony-stage:has(iframe), .published .ceremony-stage {
+  padding: 32px 16px;
+  min-height: auto;
+  background-image: linear-gradient(transparent, var(--ink) 85%), url('/main-stage.webp');
+  background-size: cover;
+  background-position: center top;
+}
+.ceremony-stage:has(iframe) h1, .published h1 { width: min(70vw, 540px); }
+.ceremony h2 { font: 500 clamp(36px, 4vw, 60px)/1 var(--font-display); margin-top: 20px; }
+.results-error button { background: transparent; border: 0; color: var(--gold); text-decoration: underline; padding: 12px; }
+.award-results { width: min(880px, 92%); margin: 0 auto 80px; }
+.award-results > p { margin-bottom: 40px; }
+.award-results section { padding: 30px 0; border-top: 1px solid var(--line-strong); overflow-wrap: anywhere; }
+.award-results h3 { font: 500 20px var(--font-sans); color: var(--gold); }
+.award-winner { font: 600 clamp(34px, 4vw, 54px)/1.12 var(--font-display); margin: 12px auto; }
+.award-winner small { display: block; margin-top: 10px; font: 500 16px var(--font-sans); }
+.award-results summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  margin: auto;
+  cursor: pointer;
+  color: var(--cream-soft);
+}
+.award-results summary:hover, .award-results .is-winner { color: var(--gold-bright); }
+.award-results details[open] svg { transform: rotate(180deg); }
+.award-results table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
+.award-results :is(th, td) { padding: 12px 8px; border-bottom: 1px solid var(--line); font-weight: 500; white-space: nowrap; }
+.award-results th:first-child { text-align: left; width: 55%; white-space: normal; }
+.award-results thead { color: var(--cream-soft); font-size: .9em; }
+
+@media (max-width: 760px) {
+  .ceremony-stage {
+    min-height: max(650px, calc(100svh - 68px));
+    padding-bottom: 165px;
+    background-size: 100% 100%, 155% 100%;
+  }
+  .ceremony h1 { width: 87vw; }
+  .broadcast-actions { flex-direction: column; width: min(270px, 100%); gap: 10px; }
+  .award-results table { font-size: 13px; }
+  .award-results :is(th, td) { padding: 10px 4px; }
+  .award-results h3 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ceremony h1, .award-results, .ceremony iframe { animation: stage-arrival .55s ease-out; }
+  @keyframes stage-arrival {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+}

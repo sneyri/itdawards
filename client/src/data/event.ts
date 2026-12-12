@@ -1,5 +1,5 @@
 export const EVENT = {
-  ceremonyAt: import.meta.env.VITE_CEREMONY_AT as string | undefined,
+  ceremonyAt: import.meta.env.VITE_CEREMONY_AT || '2026-12-12T20:00:00+03:00',
   edition: 'VOL. 01',
   year: 2026,
 }

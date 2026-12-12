@@ -23,7 +23,7 @@ export function Footer() {
           <div className="footer__brand">
             <Logo />
             <p className="footer__tagline">
-              Первая премия сообщества ITD. Голосуем за тех, кто сделал этот год громче.
+              Первая премия сообщества ITD. Для тех, кто сделал этот год громче.
             </p>
             <p className="footer__edition">
               {EVENT.edition} · {EVENT.year}

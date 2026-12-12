@@ -15,7 +15,7 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
-  const { auth, voting, votingReady } = useVotes()
+  const { auth, voting } = useVotes()
   const role = auth.user?.role
   const navItems = role === 'SUPERADMIN' || role === 'MANAGER'
     ? [...publicNavItems, { to: '/admin', label: 'Админка' }]
@@ -77,11 +77,11 @@ export function Header() {
 
   return (
     <>
-      <div className="status-bar">
+      {votingOpen && <div className="status-bar">
         <div className="container status-bar__inner">
           <span className="status-bar__main">
-            {votingOpen && <span className="status-dot" aria-hidden="true" />}
-            {votingReady ? (votingOpen ? 'Голосование открыто' : 'Голосование сейчас закрыто') : 'ITD Awards 2026'}
+            <span className="status-dot" aria-hidden="true" />
+            Голосование открыто
           </span>
           <span className="status-bar__details">
             {votingOpen && deadline && <span className="status-bar__date">до {deadline}</span>}
@@ -91,7 +91,7 @@ export function Header() {
             </Link>
           </span>
         </div>
-      </div>
+      </div>}
 
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header__inner">
@@ -112,10 +112,10 @@ export function Header() {
           </nav>
 
           <div className="header__actions">
-            <Link to="/nominations" className="button button--gold button--sm header__cta">
+            {votingOpen && <Link to="/nominations" className="button button--gold button--sm header__cta">
               <Vote size={16} aria-hidden="true" />
               Голосовать
-            </Link>
+            </Link>}
 
             <button
               type="button"
@@ -191,7 +191,7 @@ export function Header() {
                   className="button button--gold mobile-menu__cta"
                   onClick={() => setMenuOpen(false)}
                 >
-                  Выбрать победителей
+                  {votingOpen ? 'Выбрать победителей' : 'Смотреть номинации'}
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
                 {votingOpen && deadline && <p className="mobile-menu__deadline">Голосование до {deadline}</p>}

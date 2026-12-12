@@ -84,8 +84,30 @@ export function VotesProvider({ children }: { children: ReactNode }) {
   const questions = Boolean(matchPath('/questions', path))
 
   const catalogue = useRequest(fetchCatalogue, list)
-  const index = useRequest(fetchNominationIndex, !catalogue.data && (home || myVotes || questions || Boolean(categoryId)))
-  const categories = catalogue.data?.categories ?? index.data?.categories ?? emptyCategories
+  const index = useRequest(fetchNominationIndex, home || (!catalogue.data && (myVotes || questions || Boolean(categoryId))))
+  const reloadIndex = index.reload
+  useEffect(() => {
+    if (!home) {
+      return
+    }
+
+    function refresh() {
+      if (!document.hidden) {
+        void reloadIndex()
+      }
+    }
+
+    refresh()
+    const timer = window.setInterval(refresh, 20000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [home, reloadIndex])
+
+  const categories = home ? index.data?.categories ?? emptyCategories
+    : catalogue.data?.categories ?? index.data?.categories ?? emptyCategories
   const matching = findNomination(categories, categoryId)
   const apiId = matching?.apiId ?? numericId(categoryId)
   const loadDetail = apiId ? nominationLoader(apiId) : emptyDetail
@@ -154,7 +176,7 @@ export function VotesProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const voting = detailData?.voting ?? catalogue.data?.voting ?? index.data?.voting
+  const voting = home ? index.data?.voting : detailData?.voting ?? catalogue.data?.voting ?? index.data?.voting
   return (
     <VotesContext.Provider value={{
       auth: auth ?? emptyAuth, authReady: Boolean(auth), authError: authRequest.error, retryAuth: authRequest.reload,

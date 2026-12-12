@@ -223,14 +223,23 @@ async function loadVoting(operator, signal) {
         owner ? request('/admin/results', { signal }) : [],
     ]);
     const publication = settings.results_published;
-    const label = publication ? 'Снять с публикации' : 'Опубликовать итоги';
-    const changePublication = button(label, () => confirmAction(label,
-        publication ? 'Посетители сайта перестанут видеть результаты.' : 'Посетители сайта увидят итоговые баллы по номинантам.',
-        label, async () => {
+    const label = publication ? 'Скрыть итоги' : 'Опубликовать итоги';
+    const changePublication = toggle('Показывать итоги', 'results_published', publication,
+        !publication && settings.voting_open);
+    changePublication.querySelector('input').addEventListener('click', event => {
+        // Отображаем только подтверждённое сервером состояние.
+        event.preventDefault();
+        const message = publication
+            ? 'Посетители сайта перестанут видеть результаты.'
+            : 'Вместо трансляции на главной появятся победители, баллы и голоса всех номинантов.';
+        confirmAction(label, message, label, async () => {
             await request('/admin/settings', { method: 'PATCH', data: { results_published: !publication, confirmed: true } });
-            if (!signal.aborted) showPanel();
+            if (!signal.aborted) {
+                showPanel();
+            }
             toast(publication ? 'Итоги сняты с публикации.' : 'Итоги опубликованы.');
-        }), publication ? 'danger' : 'primary', { disabled: !publication && settings.voting_open });
+        });
+    }, { signal });
     const voteRows = stats.nomination_votes.map(row => [row.title, rowStatus(row), numeric(row.vote_count)]);
     const statistics = owner ? el('div', {}, resultTables(results)) : null;
     const ledger = owner ? el('div', {}, resultTables(results, true)) : null;
@@ -240,7 +249,7 @@ async function loadVoting(operator, signal) {
         el('div', { class: 'toolbar voting-actions' },
             el('a', { class: 'button subtle', href: '/api/admin/results.csv' }, 'Скачать CSV'),
             el('a', { class: 'button subtle', href: '/api/admin/results', download: 'itd-awards-results.json' }, 'Скачать JSON'),
-            changePublication),
+        ),
         el('details', {}, el('summary', {}, 'Как посчитаны баллы'),
             el('p', { class: 'muted' }, 'Коэффициент жюри в каждой номинации равен 7 × число обычных голосов ÷ (3 × число голосов жюри). Если голосовала только одна группа, каждый её голос даёт один балл.'),
             !publication && settings.voting_open ? el('p', {}, 'Закройте голосование, чтобы опубликовать итоги.') : null),
@@ -273,6 +282,11 @@ async function loadVoting(operator, signal) {
         void showWinners();
     }, { signal });
     return el('section', { class: 'page-stack' }, heading('Голосование', 'Расписание, динамика голосования и статистика.'),
+        owner ? panel('Итоги на главной', el('p', { class: 'muted' },
+            publication ? 'На сайте видны победители и все голоса.' :
+                settings.voting_open ? 'Для публикации сначала закройте голосование.' :
+                    'Сейчас на главной трансляция. После публикации её заменят результаты всех номинаций.'),
+            changePublication) : null,
         panel('Динамика голосования', activityChart(stats.trends ?? [], signal), null, 'Последние 30 дней, UTC'),
         panel('Период и правила', settingsForm(settings, owner, signal),
             stats.voting_open ? status('Приём голосов открыт', 'ok') : status('Приём голосов закрыт', 'warn')),

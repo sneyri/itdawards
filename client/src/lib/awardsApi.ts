@@ -212,6 +212,10 @@ export function submitVote(categoryId: number, nomineeId: string) {
   return post<typeof data>('/votes', data)
 }
 
+export function fetchPublishedResults() {
+  return request<{ id: number; title: string; entries: ResultEntry[] }[]>('/nominations/results')
+}
+
 export function fetchResults(categoryId: number, signal: AbortSignal) {
   return request<ResultEntry[]>(`/nominations/${categoryId}/results`, { signal })
 }

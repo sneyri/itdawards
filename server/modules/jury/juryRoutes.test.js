@@ -137,6 +137,7 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
 
         const publicPath = `/nominations/${nomination.id}/results`;
         await expect(await send(publicPath), 409, 'results_hidden');
+        await expect(await send('/nominations/results'), 409, 'results_hidden');
         await testPool.query(`
             WITH accounts AS (
                 INSERT INTO users (telegram_id) VALUES (205), (206) RETURNING id
@@ -162,6 +163,10 @@ test('jury ballots, the admin profile and official tallies share one recorded vo
         const publicResults = await expect(await send(publicPath), 200);
         assert.deepEqual(publicResults.map(row => [row.id, row.vote_count, row.weighted_score]),
             [[second.id, 1, 7], [first.id, 3, 3]]);
+        const published = await expect(await send('/nominations/results'), 200);
+        assert.deepEqual(published.find(group => group.id === nomination.id).entries, publicResults);
+        await expect(await updateSettings({ results_published: false }), 200);
+        await expect(await send('/nominations/results'), 409, 'results_hidden');
     } finally {
         pool.query = originalQuery;
         pool.connect = originalConnect;

@@ -20,6 +20,7 @@ export const securityHeaders = helmet({
     contentSecurityPolicy: {
         directives: {
             imgSrc: ["'self'", 'https:'],
+            frameSrc: ["'self'", 'https://player.twitch.tv'],
             mediaSrc: ["'self'", 'https:'],
             upgradeInsecureRequests: publicOrigin?.startsWith('https:') ? [] : null,
         },

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 -22 800 144" fill="url(#title-gold)" stroke="#fff0bd" stroke-width=".36" stroke-linejoin="round">
+      <linearGradient id="title-gold" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="3" y2="111">
+        <stop stop-color="#a36a32"/>
+        <stop offset=".14" stop-color="#ffe2a2"/>
+        <stop offset=".36" stop-color="#fff7df"/>
+        <stop offset=".53" stop-color="#edc381"/>
+        <stop offset=".62" stop-color="#c88e47"/>
+        <stop offset=".84" stop-color="#ffebb4"/>
+        <stop offset="1" stop-color="#bb7a37"/>
+      </linearGradient>
+          <defs>
+            <path id="letter-d" d="M0 0 H36 C71 0 91 19 91 49 C91 81 70 100 35 100 H0 V98 Q10 97 10 88 V12 Q10 3 0 2 Z
+              M26 5 V94 Q30 95 36 95 C62 95 73 78 73 49 C73 21 59 5 35 5 Z"/>
+            <path id="letter-a" d="M0 100 V98 Q7 97 12 86 L48 -7 L84 86 Q89 97 96 98 V100 H60 V98 Q70 97 66 87 L57 63
+              Q44 64 41 74 Q39 64 27 63 L18 87 Q14 97 25 98 V100 Z
+              M29 58 Q39 58 41 45 Q44 58 55 58 L42 23 Z"/>
+          </defs>
+          <g id="title-letters" fill-rule="evenodd">
+            <path transform="translate(7)" d="M0 0 H37 V2 Q27 3 27 13 V87 Q27 97 37 98 V100 H0 V98 Q10 97 10 87 V13 Q10 3 0 2 Z"/>
+            <path transform="translate(50)" d="M0 21 L3 -3 Q7 0 16 0 H66 Q75 0 79 -3 L82 21 H80 Q75 5 62 5 H49 V87 Q49 97 61 98 V100 H21 V98 Q33 97 33 87 V5 H20 Q7 5 2 21 Z"/>
+            <use href="#letter-d" transform="translate(138)"/>
+            <use href="#letter-a" transform="translate(254)"/>
+            <path transform="translate(331)" d="M0 0 H36 V2 Q26 3 30 14 L49 74 L69 -6 L94 74 L112 14 Q115 3 104 2 V0 H131 V2 Q122 3 118 15 L88 107 L63 29 L43 107 L12 15 Q8 3 0 2 Z"/>
+            <use href="#letter-a" transform="translate(441)"/>
+            <path transform="translate(545)" d="M0 0 H39 C62 0 75 10 75 27 Q75 49 50 55 C66 65 68 111 126 119 C64 122 58 87 40 62 Q36 57 26 57 V87 Q26 97 37 98 V100 H0 V98 Q10 97 10 87 V13 Q10 3 0 2 Z
+              M26 5 V52 H34 C51 52 58 43 58 28 Q58 5 35 5 Z"/>
+            <use href="#letter-d" transform="translate(634)"/>
+            <path transform="translate(735)" d="M59 -1 V24 H57 Q53 3 33 3 C12 3 6 22 21 33 L50 53 C78 72 61 103 31 103 Q16 103 1 97 L0 72 H2 Q9 98 31 98 C52 98 59 79 42 67 L14 47 C-10 30 2 -2 34 -2 Q45 -2 55 1 Z"/>
+          </g>
+</svg>
