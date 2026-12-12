@@ -1,0 +1,315 @@
+'use strict';
+
+function createObservatory(orbit, preference, notify) {
+  const canvas = orbit.querySelector('.universe');
+  const quality = orbit.querySelector('.space-quality');
+  const world = createUniverse();
+  const saved = readLocalState('itd-awards:graphics');
+  if (['auto','eco','max'].includes(saved)) { quality.value = saved; }
+
+  const camera = {
+    origin:[0,0,0],yaw:.075,tilt:0,
+    basis:new Float32Array(9),focal:1.75,quality:1,width:1,height:1,time:0,exposure:1,
+  };
+  let pointer = null;
+  let journey = null;
+  let targetYaw = camera.yaw;
+  let targetTilt = camera.tilt;
+
+  let renderer = null;
+  let running = false;
+  let flight = null;
+  let markers = [];
+  let frame = 0;
+  let lastTime = 0;
+  let baseFocal = 1.75;
+  let entryTime = 0;
+  let slowFrames = 0;
+  let fastFrames = 0;
+  let scale = 1;
+  let lowMemory = false;
+
+  function updateBasis() {
+    const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+    const cp = Math.cos(camera.tilt), sp = Math.sin(camera.tilt);
+    camera.basis.set([cy,0,sy, -sy*sp,cp,cy*sp, sy*cp,sp,-cy*cp]);
+  }
+  function resize() {
+    const maxPixels = {auto:2350000,eco:840000,max:8294400}[quality.value];
+    const area = Math.max(1,orbit.clientWidth*orbit.clientHeight);
+    const limit = lowMemory ? 480000 : maxPixels;
+    const density = Math.min(devicePixelRatio,Math.sqrt(limit/area),8192/Math.max(1,orbit.clientWidth,orbit.clientHeight))*scale;
+    camera.width = Math.max(1,Math.round(orbit.clientWidth*density));
+    camera.height = Math.max(1,Math.round(orbit.clientHeight*density));
+    baseFocal = Math.min(1.75,1.12+camera.width/camera.height*.5);
+    camera.focal = baseFocal;
+    camera.quality = quality.value === 'max' ? 2 : 1;
+    if (quality.value === 'eco' || scale < .72 || lowMemory) { camera.quality = 0; }
+  }
+
+  function adapt(elapsed) {
+    if (quality.value !== 'auto' || lowMemory) { return; }
+    slowFrames = elapsed > 31 ? slowFrames+1 : Math.max(0,slowFrames-1);
+    fastFrames = elapsed < 20 ? fastFrames+1 : 0;
+    if (slowFrames >= 12 && scale > .5) {
+      scale = Math.max(.5,scale-.14);
+    } else if (fastFrames >= 180 && scale < 1) {
+      scale = Math.min(1,scale+.07);
+    } else { return; }
+    slowFrames = fastFrames = 0;
+    resize();
+  }
+
+  function flyTo(index,done) {
+    const {center,radius} = world.stops[index];
+    const distance = Math.hypot(...center);
+    const direction = center.map(value=>value/distance);
+    const yaw = Math.atan2(direction[0],-direction[2]);
+    const pitch = Math.asin(direction[1]);
+    const shortest = delta=>Math.atan2(Math.sin(delta),Math.cos(delta));
+    // Промежуточная точка в плоскости колец или диска, на видимой стороне.
+    const axis = [world.bodies[0].axis,world.holes[0].axis,world.galaxies[0].axis][index];
+    let offset = [0,0,0];
+    if (axis) {
+      const projection = direction.reduce((sum,v,i)=>sum+v*axis[i],0)/Math.hypot(...axis)**2;
+      const tangent = axis.map((v,i)=>v*projection-direction[i]);
+      const reach = [1.73,2.1,.55][index]*radius/Math.hypot(...tangent);
+      offset = tangent.map(v=>v*reach);
+    }
+    journey = {
+      disk:Boolean(axis),center,offset,yaw:camera.yaw,turn:shortest(yaw-camera.yaw),
+      tilt:camera.tilt,rise:shortest(pitch-camera.tilt),
+    };
+    beginFlight(false,done);
+  }
+
+  function beginFlight(reverse,done) {
+    clearInput();
+    flight = {start:performance.now(),duration:reverse ? 2100 : 2950,reverse,done};
+    orbit.classList.add('flying');
+    if (preference.matches || !renderer) {
+      advanceFlight(1);
+      if (renderer) { render(); }
+      completeFlight();
+    } else { wake(); }
+  }
+
+  function advanceFlight(fraction) {
+    const t = flight.reverse ? 1-fraction : fraction;
+    const turn = ease(0,.51,t);
+    const move = Math.pow(Math.max(0,(t-.24)/.76),2.5);
+    // На 78% пути пересекаем плоскость диска, затем ныряем к центру.
+    const approach = journey.disk ? Math.min(1,move/.78) : move;
+    const bend = Math.pow(approach,5)*(1-ease(.78,1,move));
+    camera.yaw = journey.yaw+journey.turn*turn;
+    camera.tilt = journey.tilt+journey.rise*turn;
+    targetYaw = camera.yaw;
+    targetTilt = camera.tilt;
+    for (let i=0;i<3;i++) {
+      camera.origin[i] = journey.center[i]*approach+journey.offset[i]*bend;
+    }
+    camera.warp = ease(.48,1,t);
+    camera.focal = baseFocal*(1-.28*camera.warp);
+  }
+
+  function completeFlight() {
+    const done = flight.done;
+    flight = null;
+    done();
+  }
+
+  function rotate(dt) {
+    const turn = preference.matches ? 1 : 1-Math.exp(-dt*12);
+    camera.yaw += (targetYaw-camera.yaw)*turn;
+    camera.tilt += (targetTilt-camera.tilt)*turn;
+  }
+
+  function projectMarkers() {
+    const {basis,origin,focal} = camera;
+    const height = orbit.clientHeight;
+    const width = orbit.clientWidth;
+    const footer = height > 490 && width <= 760 ? 165 : Math.max(85,height*.066+88);
+    for (const {node,index} of markers) {
+      const stop = world.stops[index];
+      const delta = stop.center.map((v,i)=>v-origin[i]);
+      const dot = offset=>delta[0]*basis[offset]+delta[1]*basis[offset+1]+delta[2]*basis[offset+2];
+      const depth = dot(6);
+      if (depth < .1) { node.hidden = true; continue; }
+      const pixels = height*.5*focal/depth;
+      const x = width*.5+dot(0)*pixels;
+      const y = height*.5-dot(3)*pixels;
+      const clearance = index === 1 ? 1.77 : 1.13;
+      const below = y+stop.radius*pixels*clearance+24;
+      node.hidden = x<23 || x>width-23 || y<58 || below>height-footer;
+      if (!node.hidden) {
+        node.style.transform = 'translate3d('+x+'px,'+below+'px,0) translate(-50%,-50%)';
+      }
+    }
+  }
+
+  function render() {
+    updateBasis();
+    try {
+      renderer.draw(camera);
+    } catch (reason) {
+      // Нехватка видеопамяти возможна и после входа, например при переходе
+      // на большой внешний дисплей. Не оставляем плеер ждать сорванный полёт.
+      if (!lowMemory) {
+        lowMemory = true;
+        resize();
+        notify('Снижено разрешение космоса из-за нехватки ресурсов');
+        render();
+        return;
+      }
+      console.error(reason);
+      renderer.dispose();
+      renderer = null;
+      canvas.classList.add('unsupported');
+      markers.forEach(({node})=>{ node.hidden = true; });
+      notify('Не удалось отрисовать космос. Видео доступны внизу.');
+      return;
+    }
+    projectMarkers();
+  }
+  function tick(now) {
+    frame = 0;
+    if (!running || document.hidden || !renderer) { return; }
+    const elapsed = Math.max(0,now-lastTime);
+    const dt = Math.min(.065,elapsed/1000);
+    lastTime = now;
+    adapt(elapsed);
+    if (!preference.matches) { camera.time += dt; }
+    let arrived = false;
+    if (flight) {
+      const fraction = Math.min(1,(now-flight.start)/flight.duration);
+      advanceFlight(fraction);
+      arrived = fraction === 1;
+    } else {
+      rotate(dt);
+    }
+    const exposure = .16+.84*ease(0,2100,now-entryTime);
+    camera.exposure = preference.matches ? 1 : exposure*(1-ease(.993,1,camera.warp || 0));
+    render();
+    if (flight && (arrived || !renderer)) { completeFlight(); }
+    if (running && (!preference.matches || flight)) { frame = requestAnimationFrame(tick); }
+  }
+
+  function wake() {
+
+    if (running && !document.hidden && !frame && renderer) {
+      lastTime = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  function clearInput() {
+    pointer = null;
+    orbit.classList.remove('is-dragging');
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    if (event.button !== 0 || flight || pointer) { return; }
+    canvas.setPointerCapture(event.pointerId);
+    pointer = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    orbit.classList.add('is-dragging');
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if (event.pointerId !== pointer?.id) { return; }
+    const radians = 2.85/Math.max(300,Math.min(orbit.clientWidth,orbit.clientHeight));
+    targetYaw -= (event.clientX-pointer.x)*radians;
+    targetTilt += (event.clientY-pointer.y)*radians;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    wake();
+  });
+  canvas.addEventListener('lostpointercapture',clearInput);
+  window.addEventListener('blur',clearInput);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      clearInput();
+    } else { wake(); }
+  });
+
+  function prepare() {
+    if (renderer || canvas.classList.contains('unsupported')) { return; }
+    try {
+      renderer = createSpaceRenderer(canvas,world);
+    } catch (reason) {
+      console.error(reason);
+      canvas.classList.add('unsupported');
+    }
+  }
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    renderer = null;
+    if (running) { notify('WebGL приостановлен. Видео доступны внизу.'); }
+    markers.forEach(({node})=>{ node.hidden = true; });
+    if (flight) { completeFlight(); }
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    if (running) { prepare(); wake(); }
+  });
+  quality.addEventListener('change',()=>{
+    writeLocalState('itd-awards:graphics',quality.value);
+    scale = 1;
+    lowMemory = false;
+    slowFrames = fastFrames = 0;
+    resize();
+    wake();
+  });
+  preference.addEventListener('change',wake);
+  new ResizeObserver(()=>{
+    if (running) { resize(); wake(); }
+  }).observe(orbit);
+
+  function pause() {
+    running = false;
+    clearInput();
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function resume() {
+    prepare();
+    running = true;
+    orbit.classList.remove('flying');
+    resize();
+    wake();
+  }
+  return {
+    prepare,flyTo,pause,
+    returnHome() {
+      resume();
+      beginFlight(true,()=>{
+        journey = null;
+        orbit.classList.remove('flying');
+      });
+    },
+    enter() {
+      entryTime = performance.now();
+      resume();
+      if (renderer) { tickFirstFrame(); }
+      return Boolean(renderer);
+    },
+    setMarkers(next) { markers = next; wake(); },
+    cancelFlight() {
+      advanceFlight(0);
+      journey = flight = null;
+      orbit.classList.remove('flying');
+      wake();
+    },
+    leave() {
+      pause();
+      camera.origin.fill(0);
+      camera.warp = 0;
+      journey = flight = null;
+      renderer?.dispose();
+      renderer = null;
+      orbit.classList.remove('flying');
+    },
+  };
+
+  function tickFirstFrame() {
+    camera.exposure = preference.matches ? 1 : .16;
+    render();
+  }
+}
