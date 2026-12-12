@@ -2,25 +2,16 @@
 
 // Одна система координат для геометрии, газа, гравитации и навигации.
 function createUniverse() {
-  const giant = [30,-9,-167];
-  const hole = [-151,32,-32];
-  const spiral = [58,72,285];
-  const ice = [188,19,17];
+  const galaxies = [
+    {center:[24,-6,-252],radius:82,axis:[.27,.64,.78]},
+    {center:[267,72,-12],radius:74,axis:[.2,.92,.35]},
+    {center:[48,-78,285],radius:86,axis:[-.7,.32,.65]},
+    {center:[-197,123,136],radius:72,axis:[-.85,.41,.19]},
+  ];
   return {
-    lightPosition:[-310,180,-25],
-    bodies:[
-      {center:giant,radius:19,axis:[-.29,.91,.26],kind:0},
-      {center:ice,radius:17,axis:[-.3,.9,.2],kind:2},
-    ],
-    holes:[{center:hole,radius:12,axis:[.42,.96,.20]}],
-    galaxies:[{center:spiral,radius:66,axis:[.27,.83,.49]}],
-    belts:[],
-    stops:[
-      {center:giant,radius:19},
-      {center:hole,radius:12},
-      {center:spiral,radius:66},
-      {center:ice,radius:17},
-    ],
+    galaxies,stops:galaxies,
+    holes:[{center:[-162,-37,-94],radius:13,axis:[.42,.96,.20]}],
+    belts:[],lightPosition:[-310,180,-25],
   };
 }
 
@@ -49,35 +40,11 @@ vec3 cameraRay(){
 }
 `;
 
-function spaceSurfaceShader(count) {
-  return spaceUniforms + planetsGLSL + `
-    uniform vec4 uBody[${count}];
-    uniform vec4 uAxis[${count}];
-    uniform vec3 uLight;
-    void main() {
-      vec3 ray = cameraRay();
-      vec3 color = vec3(.0019,.0038,.009);
-      float nearest = 1e5;
-      for(int i=0; i<${count}; i++) {
-        vec3 center = uBody[i].xyz;
-        vec3 relative = center-uOrigin;
-        float projection = max(0.,dot(ray,relative));
-        vec3 offset = relative-projection*ray;
-        int kind = int(uAxis[i].w);
-        float bound = uBody[i].w*(kind==3 ? 5. : 2.45);
-        if(dot(offset,offset) > bound*bound) continue;
-        vec3 light = normalize(uLight-center+vec3(.001));
-        shadeBody(color,nearest,uOrigin,ray,center,uBody[i].w,normalize(uAxis[i].xyz),light,kind);
-      }
-      outColor = vec4(color,1.);
-      gl_FragDepth = nearest >= 1e5 ? 1. : clamp(1.-.1/max(.1,nearest*dot(ray,uBasis[2])),0.,1.);
-    }`;
-}
-
 function spaceLensShader() {
   return spaceUniforms + `
     uniform sampler2D uScene;
     uniform sampler2D uDepth;
+    uniform float uHighlight;
     uniform vec4 uHole[1];
     uniform vec3 uPole[1];
   ` + gravityGLSL + `
@@ -91,6 +58,7 @@ function spaceLensShader() {
         vec3 diff = relative-ray*projection;
         if(projection>0. && dot(diff,diff)<radius*radius*64.) {
           color = lens(color,uOrigin,ray,uHole[i].xyz,radius,normalize(uPole[i]));
+          color *= 1.+.38*uHighlight*(1.-smoothstep(2.,5.,length(diff)/radius));
         }
       }
       outColor = vec4(color,1.);
@@ -130,7 +98,7 @@ void main(){
   }
   vec3 light = linear+.17*glow;
   light = mix(light,vec3(dot(light,vec3(.2126,.7152,.0722))),.22);
-  vec3 x = max(vec3(0.),light*uExposure*(1.-.48*dot(p,p)));
+  vec3 x = max(vec3(0.),light*.82*uExposure*(1.-.48*dot(p,p)));
   vec3 film = x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);
   float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
   outColor = vec4(pow(clamp(film,0.,1.),vec3(.4545))+dither/255.,1.);

@@ -25,7 +25,15 @@
 }
 .video-orbit { touch-action: none; }
 .universe { cursor: grab; touch-action: none; }
+.universe.selectable { cursor: pointer; }
 .is-dragging .universe { cursor: grabbing; }
+.space-header .break-brand { display: none; }
+.space-header { justify-content: flex-end; }
+.space-hud .flight-routes .flight-link { padding: 0 6px; min-height: 40px; }
+.flight-routes .flight-link :is(span), .flight-routes .flight-link::before,
+.flight-routes .flight-link::after { display: none; }
+.flight-routes .flight-link small { font-size: 11px; opacity: .76; }
+.flight-routes .flight-link:is(:hover,:focus-visible) small { opacity: 1; color: white; }
 @keyframes space-reveal {
   from { opacity: 0; transform: translateY(9px); }
   to { opacity: 1; transform: none; }

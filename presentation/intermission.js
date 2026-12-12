@@ -177,20 +177,7 @@ const intermission = (() => {
       picker.append(button);
       if (position >= intermissionRoutes.length) { continue; }
 
-      const node = document.createElement('button');
-      node.type = 'button';
-      node.className = 'flight-marker';
-      node.hidden = true;
-      node.tabIndex = -1;
-      node.title = route.name + ' · ' + clipName(entry);
-      node.setAttribute('aria-label',node.title);
-      node.addEventListener('click',()=>openVideo(entry,button,index));
-      for (const [source,other] of [[node,button],[button,node]]) {
-        source.addEventListener('pointerenter',()=>other.classList.add('highlight'));
-        source.addEventListener('pointerleave',()=>other.classList.remove('highlight'));
-      }
-      targets.append(node);
-      markers.push({node,index});
+      markers.push({node:button,index});
     }
     galaxy.setMarkers(markers);
   }

@@ -109,6 +109,7 @@ function createStardust(gl, program, world) {
     uniform vec2 viewport;
     uniform int samples;
     uniform float variant;
+    uniform float highlight;
     uniform vec3 morphology;
     out vec4 color;
     float hash(vec2 p) {
@@ -168,7 +169,9 @@ function createStardust(gl, program, world) {
       }
       float forward = dot(ray,basis[2])*radius*nearT;
       gl_FragDepth = clamp(1.-.1/max(.1,forward),0.,1.);
-      color = vec4(emitted,1.-transmission);
+      vec3 tint = variant < .5 ? vec3(.91,.97,1.14) : vec3(1.13,.91,.72);
+      if (variant > 1.5) tint = variant < 2.5 ? vec3(1.07,.77,.94) : vec3(.64,.94,1.21);
+      color = vec4(emitted*tint*(1.+.42*highlight),1.-transmission);
     }`);
 
   const rockProgram = program(`#version 300 es
@@ -231,7 +234,7 @@ function createStardust(gl, program, world) {
   }
   const shared = ['basis','origin','projection','disk','center','radius','phase'];
   const sprites = locations(spriteProgram, [...shared, 'viewport','densityGain','galaxy','morphology']);
-  const gas = locations(gasProgram, [...shared, 'viewport','samples','variant','morphology']);
+  const gas = locations(gasProgram, [...shared, 'viewport','samples','variant','morphology','highlight']);
   const rocks = locations(rockProgram, [...shared, 'age','lamp']);
   function newArray() {
     const array = gl.createVertexArray();
@@ -401,11 +404,11 @@ function createStardust(gl, program, world) {
       gl.useProgram(spriteProgram);
       setCamera(sprites,frame);
       gl.uniform2f(sprites.viewport,frame.width,frame.height);
-      function drawSprites(batch, angle) {
+      function drawSprites(batch, angle, gain = 1) {
         setDisk(sprites,batch,angle);
         gl.uniform1i(sprites.galaxy,batch.galactic ? 1 : 0);
         if (batch.galactic) { gl.uniform3fv(sprites.morphology,batch.morphology); }
-        gl.uniform1f(sprites.densityGain,batch.galactic ? 1./particleLevels[lod] : 1.);
+        gl.uniform1f(sprites.densityGain,batch.galactic ? gain/particleLevels[lod] : .78);
         gl.bindVertexArray(batch.array);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.floor(batch.count*particleLevels[lod]));
       }
@@ -419,13 +422,15 @@ function createStardust(gl, program, world) {
         gl.uniform2f(gas.viewport,frame.width,frame.height);
         gl.uniform1i(gas.samples,volumeSamples[lod]);
         gl.uniform1f(gas.variant,index);
+        const highlight = world.galaxies[index].highlight || 0;
+        gl.uniform1f(gas.highlight,highlight);
         gl.uniform3fv(gas.morphology,batch.morphology);
         gl.bindVertexArray(null);
         gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
         gl.blendFunc(gl.ONE,gl.ONE);
         gl.useProgram(spriteProgram);
-        drawSprites(batch,angle);
+        drawSprites(batch,angle,1+.42*highlight);
       }
       gl.bindVertexArray(null);
       gl.useProgram(null);

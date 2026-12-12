@@ -93,9 +93,8 @@ function createSpaceRenderer(canvas,world) {
     gl.useProgram(null);
     canvas.width = canvas.height = 1;
   }
-  let planet,lens,blur,grade;
+  let lens,blur,grade;
   try {
-    planet = pass(spaceSurfaceShader(world.bodies.length));
     lens = pass(spaceLensShader());
     blur = pass(lightFragment);
     grade = pass(gradeFragment);
@@ -138,30 +137,23 @@ function createSpaceRenderer(canvas,world) {
 
   const holes = world.holes.flatMap(hole=>[...hole.center,hole.radius]);
   const poles = world.holes.flatMap(hole=>hole.axis);
-  const bodies = [...world.bodies];
+
   const quad = ()=>gl.drawArrays(gl.TRIANGLES,0,3);
   function draw(frame) {
     resize(frame);
     gl.disable(gl.BLEND);
-    let params = use(planet,scene,frame);
-    gl.enable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,scene.buffer);
+    gl.viewport(0,0,scene.width,scene.height);
     gl.depthMask(true);
-    gl.depthFunc(gl.ALWAYS);
-    gl.uniform3fv(params.uLight,world.lightPosition);
-    for (const body of bodies) {
-      body.distance = Math.hypot(...body.center.map((v,i)=>v-frame.origin[i]));
-    }
-    bodies.sort((a,b)=>b.distance-a.distance);
-    gl.uniform4fv(params.uBody,bodies.flatMap(body=>[...body.center,body.radius]));
-    gl.uniform4fv(params.uAxis,bodies.flatMap(body=>[...body.axis,body.kind]));
-    quad();
-    gl.depthFunc(gl.LESS);
+    gl.clearColor(.0004,.0007,.0016,1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     stars.draw(frame);
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
 
-    params = use(lens,lensed,frame);
+    let params = use(lens,lensed,frame);
+    gl.uniform1f(params.uHighlight,world.holes[0].highlight || 0);
     bind(params.uScene,0,scene.color);
     bind(params.uDepth,1,scene.depth);
     gl.uniform4fv(params.uHole,holes);

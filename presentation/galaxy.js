@@ -68,12 +68,12 @@ function createObservatory(orbit, preference, notify) {
     const pitch = Math.asin(direction[1]);
     const shortest = delta=>Math.atan2(Math.sin(delta),Math.cos(delta));
     // Промежуточная точка в плоскости колец или диска, на видимой стороне.
-    const axis = [world.bodies[0].axis,world.holes[0].axis,world.galaxies[0].axis][index];
+    const axis = world.galaxies[index].axis;
     let offset = [0,0,0];
     if (axis) {
       const projection = direction.reduce((sum,v,i)=>sum+v*axis[i],0)/Math.hypot(...axis)**2;
       const tangent = axis.map((v,i)=>v*projection-direction[i]);
-      const reach = [1.73,2.1,.55][index]*radius/Math.hypot(...tangent);
+      const reach = .55*radius/Math.hypot(...tangent);
       offset = tangent.map(v=>v*reach);
     }
     journey = {
@@ -124,31 +124,41 @@ function createObservatory(orbit, preference, notify) {
     camera.tilt += (targetTilt-camera.tilt)*turn;
   }
 
-  function projectMarkers() {
-    const {basis,origin,focal} = camera;
-    const height = orbit.clientHeight;
-    const width = orbit.clientWidth;
-    const footer = height > 490 && width <= 760 ? 165 : Math.max(85,height*.066+88);
-    for (const {node,index} of markers) {
-      const stop = world.stops[index];
-      const delta = stop.center.map((v,i)=>v-origin[i]);
-      const dot = offset=>delta[0]*basis[offset]+delta[1]*basis[offset+1]+delta[2]*basis[offset+2];
-      const depth = dot(6);
-      if (depth < .1) { node.hidden = true; continue; }
-      const pixels = height*.5*focal/depth;
-      const x = width*.5+dot(0)*pixels;
-      const y = height*.5-dot(3)*pixels;
-      const clearance = index === 1 ? 1.77 : 1.13;
-      const below = y+stop.radius*pixels*clearance+24;
-      node.hidden = x<23 || x>width-23 || y<58 || below>height-footer;
-      if (!node.hidden) {
-        node.style.transform = 'translate3d('+x+'px,'+below+'px,0) translate(-50%,-50%)';
-      }
-    }
+  const targets = [...world.galaxies,...world.holes];
+  let cursor = null;
+  let hovered = -1;
+
+  // Пересекаем луч мыши с объёмом наклонного диска в мировых координатах.
+  function hitTest() {
+    if (!cursor || flight || pointer) { return -1; }
+    const {basis,focal} = camera;
+    const x = (2*cursor.x-canvas.clientWidth)/canvas.clientHeight;
+    const y = 1-2*cursor.y/canvas.clientHeight;
+    const ray = [0,1,2].map(i=>basis[i]*x+basis[i+3]*y+basis[i+6]*focal);
+    const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    return targets.findIndex(({center,axis,radius},index)=>{
+      const hole = index === world.galaxies.length;
+      const weight = (hole ? 3 : 20)/dot(axis,axis);
+      const metric = (a,b)=>dot(a,b)+weight*dot(a,axis)*dot(b,axis);
+      const t = metric(center,ray)/metric(ray,ray);
+      const delta = center.map((v,i)=>v-t*ray[i]);
+      return t>0 && metric(delta,delta)<radius*radius*(hole ? 8 : .88);
+    });
+  }
+
+  function updateHover() {
+    hovered = hitTest();
+    targets.forEach((target,index)=>{
+      const current = target.highlight || 0;
+      const goal = Number(index === hovered);
+      target.highlight = preference.matches ? goal : current+(goal-current)*.15;
+    });
+    canvas.classList.toggle('selectable',markers.some(item=>item.index===hovered));
   }
 
   function render() {
     updateBasis();
+    updateHover();
     try {
       renderer.draw(camera);
     } catch (reason) {
@@ -165,11 +175,11 @@ function createObservatory(orbit, preference, notify) {
       renderer.dispose();
       renderer = null;
       canvas.classList.add('unsupported');
-      markers.forEach(({node})=>{ node.hidden = true; });
+
       notify('Не удалось отрисовать космос. Видео доступны внизу.');
       return;
     }
-    projectMarkers();
+
   }
   function tick(now) {
     frame = 0;
@@ -208,17 +218,29 @@ function createObservatory(orbit, preference, notify) {
   canvas.addEventListener('pointerdown',event=>{
     if (event.button !== 0 || flight || pointer) { return; }
     canvas.setPointerCapture(event.pointerId);
-    pointer = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    pointer = {id:event.pointerId,x:event.clientX,y:event.clientY,travel:0};
     orbit.classList.add('is-dragging');
   });
   canvas.addEventListener('pointermove',event=>{
-    if (event.pointerId !== pointer?.id) { return; }
+    cursor = {x:event.offsetX,y:event.offsetY};
+    if (event.pointerId !== pointer?.id) { wake(); return; }
+    pointer.travel += Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y);
     const radians = 2.85/Math.max(300,Math.min(orbit.clientWidth,orbit.clientHeight));
     targetYaw -= (event.clientX-pointer.x)*radians;
     targetTilt += (event.clientY-pointer.y)*radians;
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     wake();
+  });
+  canvas.addEventListener('pointerleave',()=>{ cursor = null; wake(); });
+  canvas.addEventListener('pointerup',event=>{
+    if (pointer?.id !== event.pointerId || pointer.travel>5) { return; }
+    clearInput();
+    cursor = {x:event.offsetX,y:event.offsetY};
+    const index = hitTest();
+    if (!orbit.classList.contains('immersive')) {
+      markers.find(item=>item.index===index)?.node.click();
+    }
   });
   canvas.addEventListener('lostpointercapture',clearInput);
   window.addEventListener('blur',clearInput);
@@ -243,7 +265,7 @@ function createObservatory(orbit, preference, notify) {
     event.preventDefault();
     renderer = null;
     if (running) { notify('WebGL приостановлен. Видео доступны внизу.'); }
-    markers.forEach(({node})=>{ node.hidden = true; });
+
     if (flight) { completeFlight(); }
   });
   canvas.addEventListener('webglcontextrestored',()=>{
