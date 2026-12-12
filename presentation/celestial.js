@@ -64,7 +64,7 @@ function spaceLensShader() {
       vec2 face = vec2(.56,.49)+offset*8.;
       vec3 photo = texture(uPilot,face).rgb;
       float outline = length((face-vec2(.56,.49))/vec2(.31,.38));
-      float opacity = .16*(1.-smoothstep(.59,.96,outline));
+      float opacity = .26*(1.-smoothstep(.59,.96,outline));
       float detail = dot(photo,vec3(.23,.66,.11));
       return sky+vec3(.021,.048,.036)*detail*detail*opacity;
     }
