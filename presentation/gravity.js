@@ -97,8 +97,8 @@ vec4 gravPlasma(vec3 radial, vec3 axis, vec3 toObserver, float r, float footprin
     (1.0 - .88 * dot(velocity, toObserver) / sqrt(max(r - 2.0, 1.0)));
   float dissipated = inner * pow(7.0 / r, 2.8);
   float heat = clamp(.13 + dissipated * .85 + .21 * (shift - .82), 0.0, 1.0);
-  vec3 spectrum = mix(vec3(1.0, .34, .095), vec3(1.0, .95, .86), heat);
-  vec3 radiance = spectrum * (6.6 * dissipated * turbulence) *
+  vec3 spectrum = mix(vec3(1.0, .40, .15), vec3(1.0, .95, .86), heat);
+  vec3 radiance = spectrum * (8.1 * dissipated * turbulence) *
                   vec3(shift * shift, pow(shift, 3.2), pow(shift, 4.1));
   float opacity = outer * inner * (.87 + .11 * turbulent);
   return vec4(radiance, opacity);
@@ -255,8 +255,10 @@ vec3 lens(vec3 color, vec3 origin, vec3 ray, vec3 center, float radius, vec3 axi
   float height = abs(dot(fromHole-ray*dot(ray,fromHole),axis))/radius;
   float haze = exp(-.95*height-.45*b)*exp(-.28*height*height);
   float halo = exp(-2.8*abs(b-1.23));
-  float visibility = smoothstep(.91,1.14,b)*(1.-smoothstep(3.1,4.55,b));
-  emission += vec3(1.,.51,.21)*(.21*haze+.067*halo)*visibility;
+  float visibility = smoothstep(.76,1.12,b)*(1.-smoothstep(3.1,4.55,b));
+  emission += vec3(1.,.60,.31)*(.41*haze+.13*halo)*visibility;
+  float veil = exp(-2.6*height)*exp(-.51*b*b);
+  emission += vec3(.24,.21,.17)*veil*smoothstep(2.2,6.,observerRadius/radius*3.);
   return emission + transmission * background;
 }
 `;

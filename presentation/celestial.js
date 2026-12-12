@@ -10,7 +10,7 @@ function createUniverse() {
   ];
   return {
     galaxies,stops:galaxies,
-    holes:[{center:[-162,-37,-94],radius:16,axis:[.02,.98,-.20]}],
+    holes:[{center:[-162,-37,-94],radius:19,axis:[-.23,.94,.24]}],
     belts:[],lightPosition:[-310,180,-25],
   };
 }

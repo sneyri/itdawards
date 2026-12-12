@@ -85,7 +85,7 @@ function createObservatory(orbit, preference, notify) {
 
   function beginFlight(reverse,done) {
     clearInput();
-    flight = {start:performance.now(),duration:reverse ? 2300 : 3500,reverse,done};
+    flight = {start:performance.now(),duration:reverse ? 2900 : 4300,reverse,done};
     orbit.classList.add('flying');
     if (preference.matches || !renderer) {
       advanceFlight(1);
@@ -103,7 +103,7 @@ function createObservatory(orbit, preference, notify) {
     const approach = journey.capture ? .71*ease(.08,.72,t)+.29*plunge : Math.min(1,move/.78);
     const bend = journey.capture ? Math.sin(Math.PI*plunge) : Math.pow(approach,5)*(1-ease(.78,1,move));
     camera.target = journey.index;
-    camera.vortex = journey.capture ? 0 : ease(.52,1,t);
+    camera.vortex = journey.capture ? 0 : ease(.36,1,t);
     camera.capture = journey.capture ? plunge : 0;
     camera.yaw = journey.yaw+journey.turn*turn;
     camera.tilt = journey.tilt+journey.rise*turn;
@@ -113,7 +113,14 @@ function createObservatory(orbit, preference, notify) {
       camera.origin[i] = journey.center[i]*approach+journey.offset[i]*bend;
     }
     camera.warp = ease(.48,1,t)*(1-.83*camera.vortex);
-    camera.focal = baseFocal*(1-.28*camera.warp);
+    camera.focal = baseFocal*(1-.18*camera.warp);
+    if (journey.capture) {
+      // Сначала видим светлый край диска сбоку, затем пересекаем тень.
+      const sweep = ease(.38,.82,t)*(1-ease(.82,.97,t));
+      camera.yaw -= .41*sweep;
+      camera.tilt -= .14*sweep;
+      camera.focal *= 1+.72*sweep;
+    }
   }
 
   function completeFlight() {
@@ -242,18 +249,8 @@ function createObservatory(orbit, preference, notify) {
     clearInput();
     cursor = {x:event.offsetX,y:event.offsetY};
     const index = hitTest();
-    if (index === world.galaxies.length) {
-      flyTo(index,()=>{
-        camera.origin.fill(0);
-        camera.warp = camera.capture = 0;
-        camera.focal = baseFocal;
-        entryTime = performance.now();
-        journey = null;
-        orbit.classList.remove('flying');
-        if (preference.matches && renderer) { render(); }
-      });
-    } else if (!orbit.classList.contains('immersive')) {
-      markers.find(item=>item.index===index)?.node.click();
+    if (!orbit.classList.contains('immersive')) {
+      markers.find(item=>item.index===index)?.activate();
     }
   });
   canvas.addEventListener('lostpointercapture',clearInput);

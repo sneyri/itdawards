@@ -59,12 +59,12 @@ function createStardust(gl, program, world) {
       vec3 worldPoint = center + disk * local * radius;
       // Те же звёзды рукавов переходят на винтовые траектории перед камерой.
       float seed = fract(float(gl_InstanceID)*.618034);
-      float spin = vortex*vortex;
+      float spin = vortex*(.65+.35*vortex);
       if (vortex > 0.) {
         float r = length(local.xz);
-        float angle = atan(local.z,local.x)+spin*(6.+5./(.55+r))+seed*.38;
+        float angle = atan(local.z,local.x)+spin*(2.25+1.6/(.72+r))+seed*.23;
         float depth = radius*(.21+.84*seed);
-        float orbit = (.08+1.6*r)*(1.-smoothstep(.47,1.,vortex));
+        float orbit = (.08+1.6*r)*(1.-smoothstep(.38,1.,vortex));
         vec3 stream = vec3(cos(angle)*orbit,sin(angle)*orbit,1.)*depth;
         worldPoint = mix(worldPoint,origin+basis*stream,smoothstep(.0,.68,vortex));
       }
@@ -80,7 +80,7 @@ function createStardust(gl, program, world) {
         diameter = mix(diameter,1.8+3.*seed,blend);
         vec2 radial = normalize(clip.xy*viewport+vec2(.0001));
         vec2 tangent = vec2(-radial.y,radial.x);
-        extent = diameter*(uv.x*radial+uv.y*tangent*(1.+spin*9.*seed));
+        extent = diameter*(uv.x*radial+uv.y*tangent*(1.+spin*3.5*seed));
       }
       gl_Position = clip + vec4(extent / viewport * clip.w, 0., 0.);
       float coverage = min(1., pixels*pixels / (diameter*diameter));
@@ -88,7 +88,7 @@ function createStardust(gl, program, world) {
       if (vortex > 0.) {
         float blend = smoothstep(.02,.53,vortex);
         radiance = mix(radiance,normalize(flux+.001)*(.06+.86*pow(seed,7.)),blend);
-        radiance *= (1.-mist*blend)*(1.-smoothstep(.79,.98,vortex));
+        radiance *= (1.-mist*blend)*(1.-smoothstep(.42+.21*seed,.93+.06*seed,vortex));
       }
       if (galaxy) {
         // Плотная холодная пыль лежит на внутренней кромке рукава.

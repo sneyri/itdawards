@@ -135,6 +135,7 @@ const intermission = (() => {
     return entry.title || entry.name.replace(/\.[^.]+$/,'');
   }
 
+  let nextClip = 0;
   function populatePicker() {
     // Сохраняем привязку штатных роликов и даём импортированным файлам
     // свободные точки. Дополнительные записи остаются в списке полётов.
@@ -149,6 +150,7 @@ const intermission = (() => {
       slots.push({index,route:intermissionRoutes[index],entry});
     });
     const markers = [];
+    const clips = [];
     targets.replaceChildren();
     picker.replaceChildren();
     for (const [position,slot] of slots.entries()) {
@@ -167,7 +169,16 @@ const intermission = (() => {
       picker.append(button);
       if (position >= intermissionRoutes.length) { continue; }
 
-      markers.push({node:button,index});
+      clips.push({entry,button});
+      markers.push({index,activate:()=>button.click()});
+    }
+    if (clips.length) {
+      const index = intermissionRoutes.length;
+      markers.push({index,activate:()=>{
+        const {entry,button} = clips[nextClip % clips.length];
+        nextClip++;
+        openVideo(entry,button,index);
+      }});
     }
     galaxy.setMarkers(markers);
   }
