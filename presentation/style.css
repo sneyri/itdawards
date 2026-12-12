@@ -154,12 +154,17 @@ body { display:grid; place-items:center; font-family:Show,sans-serif; }
 }
 .composition { display:grid; place-items:center; }
 .inscription {
-  margin:0; white-space:nowrap; font:660 13.45cqw/1.26 Show,sans-serif;
-  letter-spacing:-.043em; padding:0 .06em .07em;
-  color:transparent; background-clip:text;
-  background-image:linear-gradient(110deg,transparent calc(var(--sweep) - 9%),#fffdf9 var(--sweep),transparent calc(var(--sweep) + 10%)),
-    linear-gradient(176deg,#aa8044 8%,#ffdfa1 27%,#fff5d8 45%,#daa968 56%,#ffe8b6 70%,#985b27 94%);
+  margin:0; white-space:nowrap; font:600 10cqw/1.26 var(--display);
+  color:var(--champagne);
   mask-image:linear-gradient(90deg,black calc(var(--wipe) - 14%),transparent var(--wipe));
+}
+.inscription svg {
+  display:block; width:80cqw; fill:url(#title-gold);
+  filter:drop-shadow(0 .22cqw .24cqw #000b);
+}
+#title-letters { stroke:#fff0bd; stroke-width:.36; stroke-linejoin:round; }
+.title-shine {
+  mask-image:linear-gradient(110deg,transparent calc(var(--sweep) - 9%),black var(--sweep),transparent calc(var(--sweep) + 10%));
 }
 
 .award {

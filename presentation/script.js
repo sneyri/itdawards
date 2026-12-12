@@ -30,7 +30,12 @@ for (let index = 0; index < 36; index++) {
 const nameplate = year ? opening.title.slice(0, -year.length).trim() : opening.title;
 
 document.title = opening.title;
-title.querySelector('.inscription').textContent = nameplate;
+const inscription = title.querySelector('.inscription');
+if (nameplate === 'ITD AWARDS') {
+  inscription.setAttribute('aria-label',nameplate);
+} else {
+  inscription.textContent = nameplate;
+}
 // Разные скорости и глубина дают мягкие передние планы в паузах ведущего.
 const embers = stage.querySelector('.embers');
 for (let index = 0; index < 58; index++) {

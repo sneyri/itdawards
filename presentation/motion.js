@@ -46,6 +46,25 @@ function createMotionLayer(stage, surface, reducedMotion) {
     brush.fillStyle = 'white';
     let left = atlas.width, top = atlas.height, right = 0, bottom = 0;
     for (const label of labels) {
+      // Искры повторяют контуры логотипа, включая звёзды и росчерк R.
+      const letters = label.querySelector('#title-letters');
+      if (letters) {
+        const box = label.getBoundingClientRect();
+        left = Math.floor((box.left-bounds.left)*ratio);
+        top = Math.floor((box.top-bounds.top)*verticalRatio);
+        right = Math.ceil((box.right-bounds.left)*ratio);
+        bottom = Math.ceil((box.bottom-bounds.top)*verticalRatio);
+        for (const letter of letters.children) {
+          const path = letter.href ? document.querySelector(letter.href.baseVal) : letter;
+          const matrix = letter.getScreenCTM();
+          brush.save();
+          brush.translate(-bounds.left,-bounds.top);
+          brush.transform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f);
+          brush.fill(new Path2D(path.getAttribute('d')),'evenodd');
+          brush.restore();
+        }
+        continue;
+      }
       const style = getComputedStyle(label);
       brush.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
       const walker = document.createTreeWalker(label,NodeFilter.SHOW_TEXT);
