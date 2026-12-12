@@ -129,14 +129,6 @@ function nomineeImage(name, step) {
   const image = document.createElement('img');
   const id = step.ranked.find(row => row.name === name)?.id;
   const path = step.isRehearsal ? rehearsalPortraits[name] : (catalogPortraits[id] ?? portraits[name]);
-  // Сохранить края афиш, скриншотов и обложек с надписями.
-  image.addEventListener('load',() => {
-    const ratio = image.naturalWidth/image.naturalHeight;
-    image.classList.toggle('uncropped',Math.abs(ratio-1) > .01);
-    if (image.classList.contains('uncropped')) {
-      picture.style.setProperty('--poster','url("'+image.currentSrc+'")');
-    }
-  });
   image.src = testCards.enabled ? testCards.image : (path ?? defaultPortrait);
   image.alt = '';
   image.addEventListener('error', () => { image.src = defaultPortrait; }, {once:true});

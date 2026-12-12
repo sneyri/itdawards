@@ -57,15 +57,13 @@ body { display:grid; place-items:center; font-family:Show,sans-serif; }
 }
 .waiting video { width:100%; height:min(72dvh,78vw); object-fit:contain; pointer-events:none; }
 .waiting span {
-  display:flex; align-items:center; gap:.68em;
-  font:500 clamp(29px,min(7.5vw,7.2dvh),104px)/1.2 var(--display);
-  color:#ffe9bf;
+  position:absolute;
+  left:50%;
+  top:calc((100% - min(72dvh, 78vw) - 4dvh) / 2);
+  transform:translate(-50%,-50%);
+  font:400 clamp(26px,4vw,58px)/1.2 Arial,sans-serif;
+  color:#fff;
 }
-.waiting span::before,.waiting span::after {
-  content:""; height:1px; width:min(11vw,2.2em);
-  background:linear-gradient(90deg,transparent,var(--champagne));
-}
-.waiting span::after { transform:scaleX(-1); }
 .waiting:focus-visible { outline:2px solid #aa8753; outline-offset:-4px; }
 .motion-layer { z-index:6; }
 .scene-veil { z-index:8; opacity:0; background:#030305; overflow:hidden; }
@@ -339,16 +337,6 @@ body { display:grid; place-items:center; font-family:Show,sans-serif; }
   display:block; width:100%; aspect-ratio:1; object-fit:cover; background:#121012;
 }
 .award picture,.encore picture { position:relative; display:block; margin:auto; border-radius:inherit; }
-/* Цвет полей берётся из самой фотографии. Читаемая середина остаётся в исходных пропорциях. */
-picture:has(.uncropped) { overflow:hidden; background:#09090d; }
-picture:has(.uncropped)::before {
-  content:""; position:absolute; inset:-12%;
-  background:var(--poster) center / cover no-repeat;
-  filter:blur(1.2cqw) brightness(.43) saturate(.75);
-}
-.award picture img.uncropped,.encore picture img.uncropped {
-  position:relative; background:none; object-fit:contain;
-}
 .nominee img {
   padding:1px;
   background:linear-gradient(125deg,#f6dcab,transparent 31%,#44372c 59%,#eac58b);
