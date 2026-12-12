@@ -2,6 +2,8 @@
 
 const stage = document.querySelector('#stage');
 const waiting = stage.querySelector('.waiting');
+const waitingVideo = waiting.querySelector('video');
+let curtain = null;
 const title = stage.querySelector('.composition');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motion = createMotionLayer(stage,stage.querySelector('.motion-layer'),reducedMotion);
@@ -146,6 +148,8 @@ function setTitle(visible, offset=0) {
   illuminateChapter(steps[stepIndex]);
   title.setAttribute('aria-hidden', String(!visible));
   waiting.inert = visible;
+  if (visible) { waitingVideo.pause(); }
+  else { waitingVideo.play().catch(()=>{}); }
   showControls.update(steps[stepIndex]);
   const now = performance.now();
   startedAt = now-offset*1000;
@@ -168,7 +172,14 @@ function start() {
     if (steps.length) { showStep(0); }
     return;
   }
-  setTitle(true, 2.6);
+  if (curtain) { return; }
+  if (reducedMotion.matches) { setTitle(true,2.6); return; }
+  curtain = waiting.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-in',fill:'forwards'});
+  curtain.onfinish = ()=>{
+    curtain.cancel();
+    curtain = null;
+    if (stage.dataset.scene === 'waiting') { setTitle(true,2.6); }
+  };
 }
 
 function rewind() {
@@ -242,7 +253,10 @@ function saveCeremonyProgress(scene) {
 }
 
 function restoreCeremonyProgress() {
-  if (!savedProgress) { return; }
+  // При новом показе встречаем зрителей, при обновлении продолжаем церемонию.
+  if (!savedProgress || performance.getEntriesByType('navigation')[0]?.type !== 'reload') { return; }
+  if (savedProgress.phase === 'waiting') { return; }
+  waitingVideo.pause();
   if (savedProgress.phase === 'opening') { setTitle(true,logoRevealTime+2.25); return; }
   if (savedProgress.phase === 'finale') { enterStep(steps.length); return; }
   const index = steps.findIndex(step => step.phase === savedProgress.phase

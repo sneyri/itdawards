@@ -132,8 +132,7 @@ function nomineeImage(name, step) {
   // Сохранить края афиш, скриншотов и обложек с надписями.
   image.addEventListener('load',() => {
     const ratio = image.naturalWidth/image.naturalHeight;
-    image.classList.toggle('uncropped',ratio > 1.21 || ratio < .8);
-    picture.classList.toggle('panorama',ratio > 1.21);
+    image.classList.toggle('uncropped',Math.abs(ratio-1) > .01);
     if (image.classList.contains('uncropped')) {
       picture.style.setProperty('--poster','url("'+image.currentSrc+'")');
     }

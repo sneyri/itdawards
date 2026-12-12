@@ -49,7 +49,23 @@ body { display:grid; place-items:center; font-family:Show,sans-serif; }
 [data-scene="waiting"] .vacuum-field,
 #stage:not([data-scene="title"]) .composition,
 #stage:not(:is([data-scene="title"],[data-scene="finale"])) .scenery { display:none; }
-.waiting { border:0; padding:0; background:none; cursor:pointer; }
+#stage[data-scene="waiting"] { width:100vw; height:100dvh; }
+.waiting {
+  border:0; padding:0; background:black; cursor:pointer;
+  display:grid; justify-items:center; align-content:center;
+  gap:4dvh; color:var(--ivory);
+}
+.waiting video { width:100%; height:min(72dvh,78vw); object-fit:contain; pointer-events:none; }
+.waiting span {
+  display:flex; align-items:center; gap:.68em;
+  font:500 clamp(29px,min(7.5vw,7.2dvh),104px)/1.2 var(--display);
+  color:#ffe9bf;
+}
+.waiting span::before,.waiting span::after {
+  content:""; height:1px; width:min(11vw,2.2em);
+  background:linear-gradient(90deg,transparent,var(--champagne));
+}
+.waiting span::after { transform:scaleX(-1); }
 .waiting:focus-visible { outline:2px solid #aa8753; outline-offset:-4px; }
 .motion-layer { z-index:6; }
 .scene-veil { z-index:8; opacity:0; background:#030305; overflow:hidden; }
@@ -331,7 +347,7 @@ picture:has(.uncropped)::before {
   filter:blur(1.2cqw) brightness(.43) saturate(.75);
 }
 .award picture img.uncropped,.encore picture img.uncropped {
-  position:relative; background:none; object-fit:contain; border-radius:0; clip-path:none;
+  position:relative; background:none; object-fit:contain;
 }
 .nominee img {
   padding:1px;
@@ -348,19 +364,6 @@ picture:has(.uncropped)::before {
   text-wrap:balance; overflow-wrap:anywhere; color:var(--ivory);
 }
 [data-count="1"] .nm { font-size:calc(min(3.35, 54 / var(--length,1) + .7) * 1cqw); }
-[data-theme="optic"] .nominee img,[data-theme="royal"] .nominee img { border-radius:50%; }
-:is([data-theme="optic"],[data-theme="royal"]) .nominee::after {
-  inset:.42cqw .42cqw auto; width:calc(100% - .84cqw); border:1px solid #dcb9878c; border-radius:50%;
-  mask-image:linear-gradient(115deg,black,transparent 50%,black);
-}
-:is([data-theme="silk"],[data-motif="crown"],[data-motif="tiara"]) .nominee img { border-radius:50% 50% 0 0; }
-:is([data-theme="silk"],[data-motif="crown"],[data-motif="tiara"]) .nominee::after {
-  inset:.42cqw .42cqw auto; width:calc(100% - .84cqw); border:1px solid var(--gold); border-bottom:0;
-  border-radius:50% 50% 0 0; mask-image:linear-gradient(black,transparent);
-}
-:is([data-theme="draft"],[data-theme="signal"]) .nominee img {
-  clip-path:polygon(0 10%,10% 0,100% 0,100% 90%,90% 100%,0 100%);
-}
 .orbit-shade { inset:0; z-index:4; opacity:0; background:radial-gradient(ellipse at 50% 46%,#0b0706d9,#050405fa 58%,#020203); }
 .winner-orbit .contenders { z-index:5; }
 .winner-orbit .nominee { transform-origin:50% 50%; will-change:transform,opacity; }
@@ -405,29 +408,6 @@ picture:has(.uncropped)::before {
   transform:translate(-50%,-50%); background:url("assets/corona.webp") center / cover;
   mix-blend-mode:screen; opacity:.84;
   mask-image:linear-gradient(transparent 27%,black 37%,transparent 73%);
-}
-.award[data-phase="winner"] .winner-portrait { border-radius:50%; }
-.winner-portrait img { border-radius:inherit; }
-.nominee:has(.uncropped)::after { display:none; }
-.award[data-phase="winner"] .winner-portrait:has(.uncropped) { border-radius:0; }
-/* Раздвигаем ветви под широкую работу, не сдвигая титр и центр вспышки. */
-@media (aspect-ratio > 1/1) {
-  .winner-card:has(.panorama) {
-    grid-template-rows:var(--portrait) auto;
-    align-items:center;
-  }
-  .winner-portrait:has(.panorama) {
-    width:calc(var(--portrait) * 1.54);
-    aspect-ratio:auto;
-  }
-  .winner-portrait .panorama img {
-    aspect-ratio:auto;
-    max-height:calc(var(--portrait) - .34cqw);
-  }
-  .winner-card:has(.panorama) .laurel use:first-of-type { translate:calc(var(--portrait) * -.27) 0; }
-  .winner-card:has(.panorama) .laurel use:last-of-type { translate:calc(var(--portrait) * .27) 0; }
-  .encore-portrait:has(.panorama) { width:32cqw; }
-  .encore .panorama img { aspect-ratio:auto; max-height:21cqw; }
 }
 .awarded .winner-portrait:after {
   content:""; position:absolute; inset:-20% -60%;
