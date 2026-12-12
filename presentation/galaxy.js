@@ -61,23 +61,23 @@ function createObservatory(orbit, preference, notify) {
   }
 
   function flyTo(index,done) {
-    const {center,radius} = world.stops[index];
+    const {center,radius,axis} = targets[index];
     const distance = Math.hypot(...center);
     const direction = center.map(value=>value/distance);
     const yaw = Math.atan2(direction[0],-direction[2]);
     const pitch = Math.asin(direction[1]);
     const shortest = delta=>Math.atan2(Math.sin(delta),Math.cos(delta));
     // Промежуточная точка в плоскости колец или диска, на видимой стороне.
-    const axis = world.galaxies[index].axis;
+    const capture = index === world.galaxies.length;
     let offset = [0,0,0];
     if (axis) {
       const projection = direction.reduce((sum,v,i)=>sum+v*axis[i],0)/Math.hypot(...axis)**2;
       const tangent = axis.map((v,i)=>v*projection-direction[i]);
-      const reach = .55*radius/Math.hypot(...tangent);
+      const reach = (capture ? 1.65 : .55)*radius/Math.hypot(...tangent);
       offset = tangent.map(v=>v*reach);
     }
     journey = {
-      disk:Boolean(axis),center,offset,yaw:camera.yaw,turn:shortest(yaw-camera.yaw),
+      index,capture,center,offset,yaw:camera.yaw,turn:shortest(yaw-camera.yaw),
       tilt:camera.tilt,rise:shortest(pitch-camera.tilt),
     };
     beginFlight(false,done);
@@ -85,7 +85,7 @@ function createObservatory(orbit, preference, notify) {
 
   function beginFlight(reverse,done) {
     clearInput();
-    flight = {start:performance.now(),duration:reverse ? 2100 : 2950,reverse,done};
+    flight = {start:performance.now(),duration:reverse ? 2300 : 3500,reverse,done};
     orbit.classList.add('flying');
     if (preference.matches || !renderer) {
       advanceFlight(1);
@@ -98,9 +98,13 @@ function createObservatory(orbit, preference, notify) {
     const t = flight.reverse ? 1-fraction : fraction;
     const turn = ease(0,.51,t);
     const move = Math.pow(Math.max(0,(t-.24)/.76),2.5);
-    // На 78% пути пересекаем плоскость диска, затем ныряем к центру.
-    const approach = journey.disk ? Math.min(1,move/.78) : move;
-    const bend = Math.pow(approach,5)*(1-ease(.78,1,move));
+    // Для чёрной дыры растягиваем последние радиусы пути во времени.
+    const plunge = ease(.65,1,t);
+    const approach = journey.capture ? .71*ease(.08,.72,t)+.29*plunge : Math.min(1,move/.78);
+    const bend = journey.capture ? Math.sin(Math.PI*plunge) : Math.pow(approach,5)*(1-ease(.78,1,move));
+    camera.target = journey.index;
+    camera.vortex = journey.capture ? 0 : ease(.52,1,t);
+    camera.capture = journey.capture ? plunge : 0;
     camera.yaw = journey.yaw+journey.turn*turn;
     camera.tilt = journey.tilt+journey.rise*turn;
     targetYaw = camera.yaw;
@@ -108,7 +112,7 @@ function createObservatory(orbit, preference, notify) {
     for (let i=0;i<3;i++) {
       camera.origin[i] = journey.center[i]*approach+journey.offset[i]*bend;
     }
-    camera.warp = ease(.48,1,t);
+    camera.warp = ease(.48,1,t)*(1-.83*camera.vortex);
     camera.focal = baseFocal*(1-.28*camera.warp);
   }
 
@@ -153,7 +157,7 @@ function createObservatory(orbit, preference, notify) {
       const goal = Number(index === hovered);
       target.highlight = preference.matches ? goal : current+(goal-current)*.15;
     });
-    canvas.classList.toggle('selectable',markers.some(item=>item.index===hovered));
+    canvas.classList.toggle('selectable',hovered >= 0);
   }
 
   function render() {
@@ -198,7 +202,7 @@ function createObservatory(orbit, preference, notify) {
       rotate(dt);
     }
     const exposure = .16+.84*ease(0,2100,now-entryTime);
-    camera.exposure = preference.matches ? 1 : exposure*(1-ease(.993,1,camera.warp || 0));
+    camera.exposure = preference.matches ? 1 : exposure*(1-ease(.953,1,Math.max(camera.vortex || 0,camera.capture || 0)));
     render();
     if (flight && (arrived || !renderer)) { completeFlight(); }
     if (running && (!preference.matches || flight)) { frame = requestAnimationFrame(tick); }
@@ -238,7 +242,17 @@ function createObservatory(orbit, preference, notify) {
     clearInput();
     cursor = {x:event.offsetX,y:event.offsetY};
     const index = hitTest();
-    if (!orbit.classList.contains('immersive')) {
+    if (index === world.galaxies.length) {
+      flyTo(index,()=>{
+        camera.origin.fill(0);
+        camera.warp = camera.capture = 0;
+        camera.focal = baseFocal;
+        entryTime = performance.now();
+        journey = null;
+        orbit.classList.remove('flying');
+        if (preference.matches && renderer) { render(); }
+      });
+    } else if (!orbit.classList.contains('immersive')) {
       markers.find(item=>item.index===index)?.node.click();
     }
   });
@@ -322,7 +336,7 @@ function createObservatory(orbit, preference, notify) {
     leave() {
       pause();
       camera.origin.fill(0);
-      camera.warp = 0;
+      camera.warp = camera.capture = camera.vortex = 0;
       journey = flight = null;
       renderer?.dispose();
       renderer = null;

@@ -48,6 +48,7 @@ function createStardust(gl, program, world) {
     ${camera}
     uniform vec2 viewport;
     uniform float densityGain;
+    uniform float vortex;
     uniform bool galaxy;
     uniform vec3 morphology;
     out vec2 uv;
@@ -56,15 +57,39 @@ function createStardust(gl, program, world) {
     void main() {
       vec3 local = rotateDisk(pointSize.xyz);
       vec3 worldPoint = center + disk * local * radius;
+      // Те же звёзды рукавов переходят на винтовые траектории перед камерой.
+      float seed = fract(float(gl_InstanceID)*.618034);
+      float spin = vortex*vortex;
+      if (vortex > 0.) {
+        float r = length(local.xz);
+        float angle = atan(local.z,local.x)+spin*(6.+5./(.55+r))+seed*.38;
+        float depth = radius*(.21+.84*seed);
+        float orbit = (.08+1.6*r)*(1.-smoothstep(.47,1.,vortex));
+        vec3 stream = vec3(cos(angle)*orbit,sin(angle)*orbit,1.)*depth;
+        worldPoint = mix(worldPoint,origin+basis*stream,smoothstep(.0,.68,vortex));
+      }
       vec4 clip = clipPosition(worldPoint);
       mist = float(pointSize.w < 0.);
       float physicalSize = abs(pointSize.w) * radius;
       float pixels = physicalSize * projection.y * viewport.y / max(.1, clip.w);
       float diameter = clamp(pixels, mix(2.2, 1., mist), mix(64., viewport.y*1.6, mist));
       uv = vec2((gl_VertexID & 1)*2-1, (gl_VertexID >> 1)*2-1);
-      gl_Position = clip + vec4(uv * diameter / viewport * clip.w, 0., 0.);
+      vec2 extent = uv*diameter;
+      if (vortex > 0.) {
+        float blend = smoothstep(.02,.53,vortex);
+        diameter = mix(diameter,1.8+3.*seed,blend);
+        vec2 radial = normalize(clip.xy*viewport+vec2(.0001));
+        vec2 tangent = vec2(-radial.y,radial.x);
+        extent = diameter*(uv.x*radial+uv.y*tangent*(1.+spin*9.*seed));
+      }
+      gl_Position = clip + vec4(extent / viewport * clip.w, 0., 0.);
       float coverage = min(1., pixels*pixels / (diameter*diameter));
       radiance = flux * coverage * densityGain;
+      if (vortex > 0.) {
+        float blend = smoothstep(.02,.53,vortex);
+        radiance = mix(radiance,normalize(flux+.001)*(.06+.86*pow(seed,7.)),blend);
+        radiance *= (1.-mist*blend)*(1.-smoothstep(.79,.98,vortex));
+      }
       if (galaxy) {
         // Плотная холодная пыль лежит на внутренней кромке рукава.
         // Луч к наблюдателю может пересечь этот слой, в том числе при взгляде с ребра.
@@ -110,6 +135,7 @@ function createStardust(gl, program, world) {
     uniform int samples;
     uniform float variant;
     uniform float highlight;
+    uniform float vortex;
     uniform vec3 morphology;
     out vec4 color;
     float hash(vec2 p) {
@@ -171,7 +197,7 @@ function createStardust(gl, program, world) {
       gl_FragDepth = clamp(1.-.1/max(.1,forward),0.,1.);
       vec3 tint = variant < .5 ? vec3(.91,.97,1.14) : vec3(1.13,.91,.72);
       if (variant > 1.5) tint = variant < 2.5 ? vec3(1.07,.77,.94) : vec3(.64,.94,1.21);
-      color = vec4(emitted*tint*(1.+.42*highlight),1.-transmission);
+      color = (1.-smoothstep(.04,.54,vortex))*vec4(emitted*tint*(1.+.42*highlight),1.-transmission);
     }`);
 
   const rockProgram = program(`#version 300 es
@@ -233,8 +259,8 @@ function createStardust(gl, program, world) {
     return Object.fromEntries(names.map(name => [name, gl.getUniformLocation(shader, name)]));
   }
   const shared = ['basis','origin','projection','disk','center','radius','phase'];
-  const sprites = locations(spriteProgram, [...shared, 'viewport','densityGain','galaxy','morphology']);
-  const gas = locations(gasProgram, [...shared, 'viewport','samples','variant','morphology','highlight']);
+  const sprites = locations(spriteProgram, [...shared, 'viewport','densityGain','vortex','galaxy','morphology']);
+  const gas = locations(gasProgram, [...shared, 'viewport','samples','variant','morphology','highlight','vortex']);
   const rocks = locations(rockProgram, [...shared, 'age','lamp']);
   function newArray() {
     const array = gl.createVertexArray();
@@ -404,8 +430,9 @@ function createStardust(gl, program, world) {
       gl.useProgram(spriteProgram);
       setCamera(sprites,frame);
       gl.uniform2f(sprites.viewport,frame.width,frame.height);
-      function drawSprites(batch, angle, gain = 1) {
+      function drawSprites(batch, angle, gain = 1, vortex = 0) {
         setDisk(sprites,batch,angle);
+        gl.uniform1f(sprites.vortex,vortex);
         gl.uniform1i(sprites.galaxy,batch.galactic ? 1 : 0);
         if (batch.galactic) { gl.uniform3fv(sprites.morphology,batch.morphology); }
         gl.uniform1f(sprites.densityGain,batch.galactic ? gain/particleLevels[lod] : .78);
@@ -423,14 +450,16 @@ function createStardust(gl, program, world) {
         gl.uniform1i(gas.samples,volumeSamples[lod]);
         gl.uniform1f(gas.variant,index);
         const highlight = world.galaxies[index].highlight || 0;
+        const vortex = frame.target === index ? frame.vortex : 0;
         gl.uniform1f(gas.highlight,highlight);
+        gl.uniform1f(gas.vortex,vortex);
         gl.uniform3fv(gas.morphology,batch.morphology);
         gl.bindVertexArray(null);
         gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
         gl.blendFunc(gl.ONE,gl.ONE);
         gl.useProgram(spriteProgram);
-        drawSprites(batch,angle,1+.42*highlight);
+        drawSprites(batch,angle,1+.42*highlight,vortex);
       }
       gl.bindVertexArray(null);
       gl.useProgram(null);
