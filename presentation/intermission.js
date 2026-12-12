@@ -49,12 +49,12 @@ const intermission = (() => {
     fullscreenButton.textContent = document.fullscreenElement ? 'Выйти из полноэкранного режима' : 'На весь экран';
   });
   fullscreenButton.addEventListener('click',()=>{
-    stage.querySelector('.transport .fullscreen').click();
+    showControls.toggleFullscreen();
     showSettings(false);
   });
   orbit.querySelector('.space-program').addEventListener('click',()=>{
     showSettings(false);
-    stage.querySelector('.transport .contents').click();
+    showControls.toggleProgram();
   });
 
   function showSettings(open) {

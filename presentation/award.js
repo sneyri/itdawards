@@ -3,8 +3,6 @@
 
 const EASE_OUT = 'cubic-bezier(.16,.8,.2,1)';
 const categoryIndex = panel.querySelector('.category-index');
-const brand = panel.querySelector('.hud-brand b');
-const phaseLabel = panel.querySelector('.hud-phase');
 const engravingSvg = panel.querySelector('.engraving');
 const laureateName = laureate.querySelector('strong');
 const laureateLabel = laureate.querySelector('small');
@@ -51,13 +49,15 @@ function dressCategory(step) {
   }
 }
 
-brand.textContent = opening.title;
 
 // Листья идут по касательной к ветке. Обе стороны венка используют один рисунок.
 function buildLaurel() {
-  const branch = panel.querySelector('#sprig');
+  const branches = panel.querySelector('.branches');
   const svg = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const branch = svg('g');
   const stem = svg('path');
+  stem.setAttribute('pathLength','1');
+  stem.classList.add('stem');
   stem.setAttribute('d','M217 378 C82 346 27 188 131 67');
   stem.setAttribute('fill','none');
   stem.setAttribute('stroke','url(#leaf)');
@@ -71,14 +71,20 @@ function buildLaurel() {
     const tangent = Math.atan2(nextPoint.y-point.y,nextPoint.x-point.x)*180/Math.PI;
     const size = .64 + .35 * Math.sin(Math.PI*index/17);
     for (const side of [-1,1]) {
+      const twig = svg('g');
       const leaf = svg('path');
+      leaf.style.setProperty('--sprout',(240+index*49+(side+1)*32)+'ms');
       leaf.setAttribute('d','M0 0 Q17 -17 55 -4 Q22 10 0 0');
       leaf.setAttribute('fill','url(#leaf)');
       const angle = tangent + side * (index===16 ? 12 : 32);
-      leaf.setAttribute('transform','translate('+point.x+' '+point.y+') rotate('+angle+') scale('+size+' '+side*size+')');
-      branch.append(leaf);
+      twig.setAttribute('transform','translate('+point.x+' '+point.y+') rotate('+angle+') scale('+size+' '+side*size+')');
+      twig.append(leaf);
+      branch.append(twig);
     }
   }
+  const mirrored = branch.cloneNode(true);
+  mirrored.setAttribute('transform','translate(640 0) scale(-1 1)');
+  branches.append(branch,mirrored);
 }
 buildLaurel();
 
@@ -165,9 +171,9 @@ function revealNominee(card, first) {
     {clipPath:'inset(48% 5% 48% 5%)',filter:'brightness(.52)'},
     {clipPath:'inset(0% 0% 0% 0%)',filter:'brightness(1)'},
   ],entrance);
-  play(label,[{opacity:0,translate:'0 .52em',filter:'blur(5px)'},
+  play(label,[{opacity:0,translate:'0 .1em',filter:'blur(2px)'},
     {opacity:1,translate:'0 0',filter:'blur(0px)'}],
-    {...entrance,duration:740,delay:delay+470});
+    {...entrance,duration:450,delay:delay+640});
 }
 
 // Новая расстановка считается один раз. Между позициями движутся только слои композитора.
@@ -219,8 +225,7 @@ function introduceCategory() {
   const tilt = panel.dataset.theme === 'print' ? 8 : 3.5;
   const words = heading.querySelectorAll('.word');
   const dust = motion.glyphDust(words);
-  const stride = Math.max(1,Math.ceil(dust.length/580));
-  motion.begin('category',stageToLogical(object),dust.filter((_,index)=>index%stride===0));
+  motion.begin('category',stageToLogical(object),dust);
   const mask = {
     optic:'circle(0% at 50% 50%)',
     signal:'inset(48% 0)',
@@ -241,12 +246,8 @@ function introduceCategory() {
     {opacity:0,letterSpacing:'.7em'},{opacity:1,letterSpacing:'.26em'}
   ],{duration:1100,easing:EASE_OUT,delay:180,fill:'backwards'});
   const chars = heading.querySelectorAll('.ch');
-  animateChars(chars,{transform:'translateY(.58em) skewX(-5deg)',opacity:0},
-    {duration:990,delay:180,stagger:Math.min(46,540/chars.length)});
-  for (const [index,word] of words.entries()) {
-    play(word,[{clipPath:'inset(-20% -16% 95%)'},{clipPath:'inset(-20% -16% -34%)'}],
-      {duration:860,delay:180+index*215,easing:EASE_OUT,fill:'backwards'});
-  }
+  animateChars(chars,{opacity:0,filter:'blur(1.5px)'},
+    {duration:420,delay:920,stagger:Math.min(32,340/chars.length)});
 }
 
 /* ───────── Победитель ───────── */
@@ -254,14 +255,8 @@ function revealWinner(chars) {
   const incoming = motion.glyphDust([laureateName]);
   laureate.style.visibility = '';
   panel.classList.add('awarded');
-  for (const element of [heading,panel.querySelector('.hud')]) {
-    play(element,[{opacity:0,translate:'0 -1cqh'},{opacity:1,translate:'0 0'}],
-      {duration:840,delay:260,fill:'backwards',easing:EASE_OUT});
-  }
-  play(laureate.querySelector('.laurel'),[
-    {clipPath:'inset(100% -20% 0)',opacity:0},
-    {clipPath:'inset(0 -20% 0)',opacity:1}
-  ],{duration:1300,delay:310,easing:EASE_OUT,fill:'backwards'});
+  play(heading,[{opacity:0,translate:'0 -1cqh'},{opacity:1,translate:'0 0'}],
+    {duration:840,delay:260,fill:'backwards',easing:EASE_OUT});
   motion.begin('winner',stageToLogical(winnerPortrait),incoming);
   play(winnerPortrait,[
     {opacity:0,transform:'scale(.68)',offset:0,easing:EASE_OUT},
@@ -272,7 +267,7 @@ function revealWinner(chars) {
     {duration:540,delay:670,easing:EASE_OUT,fill:'backwards'});
   const stagger = Math.min(24,240/Math.max(1,chars.length));
   animateChars(chars,{transform:'translateY(.12em)',opacity:0},
-    {duration:630,stagger,delay:860});
+    {duration:450,stagger,delay:1210});
 }
 
 let pendingStep = null;
@@ -430,6 +425,7 @@ function enterStep(index, announce = false) {
   credits.hidden = index !== steps.length;
   title.setAttribute('aria-hidden','true');
   waiting.inert = true;
+  finishCountdown();
   if (stage.dataset.scene === 'break' && step?.phase !== 'break') { intermission.leave(); }
   if (index >= 0) { saveCeremonyProgress('finale'); }
   if (step?.phase === 'home' || step?.phase === 'break') {
@@ -462,8 +458,6 @@ function enterStep(index, announce = false) {
   panel.style.setProperty('--gold',category.gold);
   showControls.update(step);
   categoryIndex.textContent = 'Номинация ' + pad(step.catIndex+1);
-  phaseLabel.textContent = phase === 'names' ? 'Номинанты   ' + pad(count) + ' / ' + pad(step.finalists.length) : '';
-
   if (heading.dataset.title !== category.title) {
     heading.dataset.title = category.title;
     heading.setAttribute('aria-label', category.title);
@@ -500,7 +494,6 @@ function enterStep(index, announce = false) {
     introduceCategory();
   } else if (phase === 'names') {
     for (const card of added) { revealNominee(card,count === 1); }
-    play(phaseLabel,[{opacity:0},{opacity:1}],{duration:480,easing:EASE_OUT});
   } else if (phase === 'winner') {
     winnerPortrait.replaceChildren(readyPortraits.get(step.winner) ?? nomineeImage(step.winner,step));
     const winnerLabel = testCards.enabled ? testCards.text : step.winner;

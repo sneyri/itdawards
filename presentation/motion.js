@@ -74,10 +74,13 @@ function createMotionLayer(stage, surface, reducedMotion) {
     if (width <= 0 || height <= 0) { return []; }
     const rgba = brush.getImageData(x0,y0,width,height).data;
     const points = [];
-    for (let y=1; y<height; y+=2) {
-      for (let x=1; x<width; x+=2) {
+    for (let y=0; y<height; y++) {
+      for (let x=0; x<width; x++) {
         if (rgba[(y*width+x)*4+3] > 45) {
-          points.push({x:(x0+x)*2,y:(y0+y)*2,seed:Math.random(),spin:Math.random()-.5});
+          points.push({
+            x:(x0+x)*2+1,y:(y0+y)*2+1,
+            along:x/width,seed:Math.random(),spin:Math.random()-.5,
+          });
         }
       }
     }
@@ -247,26 +250,68 @@ function createMotionLayer(stage, surface, reducedMotion) {
     ink.restore();
   }
 
-  function gatherLetters(points, time, source) {
+  // Пыль оседает на штрихах букв. Несколько кадров она держит форму,
+  // пока на том же месте набирает яркость чистый шрифт.
+  function gatherLetters(points, progress, welding = false) {
+    if (progress <= 0 || progress >= 1) { return; }
     ink.save();
-    for (const grain of points) {
-      const phase=clamp((time-grain.seed*.24)/.76);
-      const distance=(1-phase)**2;
-      const curl=Math.sin(phase*Math.PI)*(grain.spin*65);
-      const x=grain.x+(source.x-grain.x+grain.spin*95)*distance+curl;
-      const y=grain.y+(source.y-grain.y)*distance+curl*(1-phase);
-      ink.globalAlpha=clamp(phase*7)*clamp((1-phase)*6);
-      ink.fillStyle=grain.seed>.7 ? '#fff0cc' : '#c99f68';
-      ink.fillRect(x,y,1.6+distance*3,1.6);
+    ink.globalCompositeOperation = 'lighter';
+    const stride = Math.max(1,Math.ceil(points.length/11000));
+    for (let index=0;index<points.length;index+=stride) {
+      const grain = points[index];
+      const delay = grain.along*(welding ? .59 : .22)+grain.seed*.12;
+      const phase = (progress-delay)/(welding ? .29 : .66);
+      if (phase<=0 || phase>=1) { continue; }
+      const drift = 1-ease(.03,.61,phase);
+      const arc = Math.sin(drift*Math.PI)*grain.spin;
+      const x = grain.x+drift*(grain.spin*285-56)+arc*71;
+      const y = grain.y+drift*(grain.seed-.5)*410-arc*110;
+      const size = 1.15+grain.seed*1.35;
+      ink.globalAlpha = ease(0,.35,phase)*(1-ease(.71,1,phase));
+      ink.fillStyle = grain.seed>.64 ? '#fff1be' : '#da8d3d';
+      ink.fillRect(x-size*.5,y-size*.5,size,size);
+      if (grain.seed>.94) { ink.drawImage(speckGlow,x-5,y-5,10,10); }
+    }
+    ink.restore();
+  }
+
+  // Дуга движется по буквам. Искры отстают от неё и падают под действием тяжести.
+  function weldingArc(time, left, width, baseline) {
+    const progress = ease(4.16,logoRevealTime+.14,time);
+    const strength = ease(0,.15,progress)*(1-ease(.83,1,progress));
+    const front = left+width*(progress*1.34-.23);
+    const y = baseline+Math.sin(time*29)*12+Math.sin(time*17)*21;
+    const power = strength*(.84+.16*Math.sin(time*82));
+    flare(front,y,power,.44);
+    ink.save();
+    ink.globalCompositeOperation = 'lighter';
+    ink.globalAlpha = power;
+    ink.drawImage(bloom,front-92,y-92,184,184);
+    ink.strokeStyle = '#ffd485';
+    for (const grain of debris) {
+      const age = (time+grain.spread*.47)%.47;
+      const born = time-age;
+      const origin = left+width*(ease(4.16,logoRevealTime+.14,born)*1.34-.23);
+      const vx = Math.cos(grain.angle)*grain.velocity*.57;
+      const vy = Math.sin(grain.angle)*grain.velocity*.52;
+      const x = origin+vx*age;
+      const height = baseline+Math.sin(born*29)*12+Math.sin(born*17)*21+vy*age+460*age*age;
+      ink.globalAlpha = strength*(1-age/.47)**2;
+      ink.lineWidth = .55+grain.spread*1.35;
+      ink.beginPath();
+      ink.moveTo(x,height);
+      ink.lineTo(x-vx*.026,height-(vy+920*age)*.026);
+      ink.stroke();
     }
     ink.restore();
   }
 
   function sizeSurface() {
-    const width = Math.min(960,Math.max(2,Math.round(stage.clientWidth)));
-    if (surface.width !== width) {
+    const width = Math.min(1920,Math.round(stage.clientWidth*devicePixelRatio));
+    const height = Math.min(1440,Math.round(stage.clientHeight*devicePixelRatio));
+    if (surface.width !== width || surface.height !== height) {
       surface.width = width;
-      surface.height = Math.round(width*9/16);
+      surface.height = height;
     }
     ink.setTransform(width/1280,0,0,surface.height/720,0,0);
     dirty = true;
@@ -281,7 +326,7 @@ function createMotionLayer(stage, surface, reducedMotion) {
     const time = Math.max(0,(now-shot.start)/1000);
     const winner = shot.kind === 'winner';
     const orbit = shot.kind === 'orbit';
-    const duration = {orbit:winnerOrbitDuration/1000+.12,winner:3.55,category:1.55,nominee:1.38}[shot.kind];
+    const duration = {orbit:winnerOrbitDuration/1000+.12,winner:3.55,category:1.86,nominee:1.51}[shot.kind];
     if (time > duration) {
       cancel();
       return false;
@@ -294,19 +339,20 @@ function createMotionLayer(stage, surface, reducedMotion) {
       drawWinnerOrbit(time,shot.point.cardCount);
     } else if (winner) {
       winnerBurst(time,shot.point);
-      gatherLetters(shot.fragments,ease(.60,1.58,time),shot.point);
+      gatherLetters(shot.fragments,clamp((time-.54)/1.27));
     } else if (shot.kind === 'category') {
       const progress = ease(.12,1.42,time);
       flare(shot.point.x,shot.point.y,.26 * Math.sin(progress * Math.PI),.56);
-      gatherLetters(shot.fragments,progress,shot.point);
+      gatherLetters(shot.fragments,clamp((time-.13)/1.56));
     } else {
-      gatherLetters(shot.fragments,ease(.26,1.18,time),shot.point);
+      gatherLetters(shot.fragments,clamp((time-.24)/1.14));
     }
     return true;
   }
 
   let titleDust = [];
   let titleDustSize = '';
+  let titleBox;
   function drawOpening(time) {
     clear();
     if (!ink || reducedMotion.matches || time < 2.8 || time > 7.3) { return; }
@@ -324,29 +370,30 @@ function createMotionLayer(stage, surface, reducedMotion) {
     ink.beginPath();
     ink.arc(640,360,radius,0,Math.PI*2);
     ink.fill();
-    const spread = 38+120*build**4+1560*flash**2;
+    const spread = 80+910*build**2+980*flash**2;
     ink.drawImage(bloom,640-spread/2,360-spread/2,spread,spread);
     if (flash > 0) {
       ink.globalAlpha = flash;
       ink.drawImage(bloom,-270,300,1820,120);
     }
     ink.restore();
-    flare(640,360,flash+.21*build**5*(1-ease(3.94,4.6,time)),.16+flash);
-    if (time < 3.8) { return; }
-    const travel = ease(3.8, logoRevealTime + .2, time);
-    if (travel > 0 && travel < 1) {
+    flare(640,360,flash+.67*build**3*(1-ease(3.94,4.6,time)),.16+flash);
+    if (time < 3.02) { return; }
+    if (time > 3.98 && time < 5.96) {
       if (titleDustSize !== size) {
-        const samples = glyphDust([stage.querySelector('.inscription')]);
-        const stride = Math.max(1,Math.ceil(samples.length/1000));
-        titleDust = samples.filter((_,index)=>index%stride===0);
+        const label = stage.querySelector('.inscription');
+        titleDust = glyphDust([label]);
+        titleBox = label.getBoundingClientRect();
         titleDustSize = size;
       }
-      gatherLetters(titleDust, travel, {x:640,y:220});
+      gatherLetters(titleDust,clamp((time-3.98)/1.98),true);
+      weldingArc(time,(titleBox.left-bounds.left)*1280/bounds.width,
+        titleBox.width*1280/bounds.width,350);
     }
     ink.save();
     ink.globalCompositeOperation = 'lighter';
     for (const grain of burstDust) {
-      const age = Math.max(0,time-3.81-grain.delay*.42);
+      const age = Math.max(0,time-3.12-grain.delay*1.46);
       const distance = grain.speed*(1-Math.exp(-age*1.6));
       const x = Math.cos(grain.angle);
       const y = Math.sin(grain.angle)*.75;

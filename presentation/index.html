@@ -85,7 +85,6 @@
     <div class="scene-veil" aria-hidden="true"><i></i></div>
     <section class="composition" aria-hidden="true">
       <h1 class="inscription"></h1>
-      <div class="edition"><i></i><span></span><i></i></div>
     </section>
     <div class="constellation" aria-label="Итоги по номинациям" role="group"></div>
     <section class="credits" hidden>
@@ -120,17 +119,12 @@
                 <stop offset=".52" stop-color="#fff3cf"/><stop offset=".55" stop-color="#c58e46"/>
                 <stop offset="1" stop-color="#523115"/>
               </linearGradient>
-              <g id="sprig"></g>
             </defs>
-            <use href="#sprig"/><use href="#sprig" transform="translate(640 0) scale(-1 1)"/>
+            <g class="branches"></g>
           </svg>
           <div class="winner-portrait"></div>
           <figcaption><small>Победитель</small><strong></strong></figcaption>
         </figure>
-      </div>
-      <div class="hud" aria-hidden="true">
-        <span class="hud-brand"><i class="star"></i><b></b></span>
-        <span class="hud-phase"></span>
       </div>
       <i class="vignette"></i>
       <i class="grain"></i>
@@ -140,19 +134,8 @@
       <span>Ща начнём</span>
     </button>
     <canvas class="motion-layer" aria-hidden="true"></canvas>
-    <nav class="transport" aria-label="Управление показом" hidden>
-      <button type="button" class="program-toggle" title="Программа (M)" aria-haspopup="dialog" aria-controls="program">
-        <span class="hud-bar" aria-hidden="true"></span>
-      </button>
-      <div class="tools">
-        <button type="button" class="contents" title="Программа (M)" aria-label="Программа" aria-haspopup="dialog" aria-controls="program">
-          <svg viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>
-        </button>
-        <button type="button" class="fullscreen" title="На весь экран (F)" aria-label="На весь экран">
-          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m12-6v6h6m0 6h-6v6M9 21v-6H3"/></svg>
-        </button>
-      </div>
-    </nav>
+    <div class="embers" aria-hidden="true"></div>
+    <button class="program-toggle" type="button" aria-haspopup="dialog" aria-controls="program" aria-keyshortcuts="M">Программа</button>
     <span class="show-status" role="status"></span>
     <dialog id="program" aria-labelledby="program-title">
       <header>

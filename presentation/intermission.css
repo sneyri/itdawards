@@ -4,7 +4,7 @@
   background: #020409;
   cursor: auto;
 }
-#stage[data-scene="break"] :is(.vacuum-field,.motion-layer,.transport) { display: none; }
+#stage[data-scene="break"] :is(.vacuum-field,.motion-layer,.program-toggle) { display: none; }
 .intermission { display: none; }
 [data-scene="break"] .intermission {
   --edge: clamp(24px, 4vw, 112px);

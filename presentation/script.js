@@ -3,7 +3,6 @@
 const stage = document.querySelector('#stage');
 const waiting = stage.querySelector('.waiting');
 const waitingVideo = waiting.querySelector('video');
-let curtain = null;
 const title = stage.querySelector('.composition');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motion = createMotionLayer(stage,stage.querySelector('.motion-layer'),reducedMotion);
@@ -32,8 +31,20 @@ const nameplate = year ? opening.title.slice(0, -year.length).trim() : opening.t
 
 document.title = opening.title;
 title.querySelector('.inscription').textContent = nameplate;
-title.querySelector('.edition span').textContent = year;
-title.querySelector('.edition').hidden = !year;
+// Разные скорости и глубина дают мягкие передние планы в паузах ведущего.
+const embers = stage.querySelector('.embers');
+for (let index = 0; index < 58; index++) {
+  const mote = document.createElement('i');
+  const depth = Math.random() ** 3;
+  const seconds = 22 - depth * 14 + Math.random() * 6;
+  mote.style.left = (Math.random()*106-3)+'%';
+  mote.style.setProperty('--diameter',(1.4+depth*7)+'px');
+  mote.style.setProperty('--drift',(Math.random()*24-12)+'cqw');
+  mote.style.setProperty('--glow',(.26+Math.random()*.54)*(1-depth*.48));
+  mote.style.animationDuration = seconds+'s';
+  mote.style.animationDelay = -Math.random()*seconds+'s';
+  embers.append(mote);
+}
 const credits = stage.querySelector('.credits');
 const seal = credits.querySelector('.seal');
 seal.src = opening.mark;
@@ -124,20 +135,23 @@ function render(now) {
   if (!reducedMotion.matches && (time < logoRevealTime+2 || returnTrip || pendingStep !== null)) { frame = requestAnimationFrame(render); }
 }
 function renderTitleFrame(time) {
-  const beat = logoRevealTime;
-  const wipe = 1-(1-ease(3.88,beat+.28,time))**2;
-  const settle = (1 - wipe) ** 2;
-  const edition = ease(beat - .05, beat + .94, time);
-  stage.style.setProperty('--settle', settle);
-  stage.style.setProperty('--rule', ease(beat + .14, beat + 1.22, time));
-  stage.style.setProperty('--year-cut', (100 * (1 - edition)) + '%');
-  stage.style.setProperty('--edition', ease(beat - .08, beat + .75, time));
-  stage.style.setProperty('--wipe', (-5 + wipe * 118) + '%');
-  stage.style.setProperty('--sweep', (-12 + wipe * 125) + '%');
-  stage.style.setProperty('--lift', ((1 - wipe) * .7) + 'cqw');
-  stage.style.setProperty('--soft', ((1 - wipe) * 1.7) + 'px');
-  stage.style.setProperty('--opening-light', ease(3.76, 5.34, time));
+  const reveal = ease(4.16,logoRevealTime+.14,time);
+  stage.style.setProperty('--settle',1-ease(3.66,6.6,time));
+  stage.style.setProperty('--wipe',(-16+reveal*134)+'%');
+  stage.style.setProperty('--sweep',(-12+ease(4.38,6.8,time)*134)+'%');
+  stage.style.setProperty('--opening-light',ease(3.49,4.87,time));
+  if (waiting.classList.contains('igniting')) {
+    waiting.style.setProperty('--ignite',ease(2.6,3.8,time));
+    waiting.style.setProperty('--vanish',ease(3.38,3.93,time));
+    if (time >= 3.93 || returnTrip) { finishCountdown(); }
+  }
 }
+
+function finishCountdown() {
+  waiting.classList.remove('igniting');
+  waitingVideo.pause();
+}
+
 document.addEventListener('visibilitychange', () => render(performance.now()));
 reducedMotion.addEventListener('change', () => render(performance.now()));
 new ResizeObserver(() => render(performance.now())).observe(stage);
@@ -148,8 +162,10 @@ function setTitle(visible, offset=0) {
   illuminateChapter(steps[stepIndex]);
   title.setAttribute('aria-hidden', String(!visible));
   waiting.inert = visible;
-  if (visible) { waitingVideo.pause(); }
-  else { waitingVideo.play().catch(()=>{}); }
+  const launching = visible && offset === 2.6 && !reducedMotion.matches;
+  waiting.classList.toggle('igniting',launching);
+  if (visible && !launching) { finishCountdown(); }
+  if (!visible) { waitingVideo.play().catch(()=>{}); }
   showControls.update(steps[stepIndex]);
   const now = performance.now();
   startedAt = now-offset*1000;
@@ -172,14 +188,7 @@ function start() {
     if (steps.length) { showStep(0); }
     return;
   }
-  if (curtain) { return; }
-  if (reducedMotion.matches) { setTitle(true,2.6); return; }
-  curtain = waiting.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-in',fill:'forwards'});
-  curtain.onfinish = ()=>{
-    curtain.cancel();
-    curtain = null;
-    if (stage.dataset.scene === 'waiting') { setTitle(true,2.6); }
-  };
+  setTitle(true,2.6);
 }
 
 function rewind() {

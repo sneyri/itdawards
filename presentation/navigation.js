@@ -1,18 +1,14 @@
 'use strict';
 
-// Панель ведущего не перехватывает мышь, пока скрыта. В плеере клавиши остаются у видео.
+// Во время показа программа доступна с клавиатуры или долгим касанием.
 const showControls = (() => {
-  const bar = stage.querySelector('.transport');
   const program = stage.querySelector('#program');
   const list = program.querySelector('.chapters');
   const shortcuts = program.querySelector('footer');
-  const progress = bar.querySelector('.program-toggle');
-  const line = progress.querySelector('.hud-bar');
-  const fullscreen = bar.querySelector('.fullscreen');
+  const trigger = stage.querySelector('.program-toggle');
   const status = stage.querySelector('.show-status');
   const numbers = value => String(value).padStart(2,'0');
   const launchers = [];
-  let hideTimer;
   let lastAdvance = -Infinity;
 
   function movieActive() {
@@ -26,6 +22,14 @@ const showControls = (() => {
       const prefix = document.createElement('span');
       prefix.textContent = numbers(order);
       item.append(prefix);
+      const artwork = steps[index].category.art;
+      if (artwork) {
+        const emblem = new Image();
+        emblem.src = artwork;
+        emblem.alt = '';
+        item.append(emblem);
+      }
+      item.style.setProperty('--delay', ((order-1)%9)*26+'ms');
     }
     item.append(label);
     item.addEventListener('click',() => {
@@ -40,9 +44,6 @@ const showControls = (() => {
   steps.forEach((step,index) => {
     if (step.phase === 'category') {
       addChapter(list,index,step.chapter,step.catIndex+1);
-      const segment = document.createElement('i');
-      if (step.category.intermissionAfter) { segment.className = 'interval'; }
-      line.append(segment);
     }
     if (step.phase === 'break') { addChapter(shortcuts,index,'Перерыв'); }
   });
@@ -50,25 +51,6 @@ const showControls = (() => {
   list.style.setProperty('--rows',Math.ceil(categories.length/2));
 
   function update(step) {
-    const scene = stage.dataset.scene;
-    bar.hidden = scene === 'waiting';
-    const category = categories.findIndex(entry => entry.title === step?.chapter);
-    bar.classList.toggle('has-progress',category >= 0);
-    bar.classList.remove('awake');
-    let fraction = 1;
-    if (step?.category) {
-      const chapterLength = steps.filter(part => part.category === step.category).length;
-      fraction = (step.count + 1) / chapterLength;
-      if (step.phase === 'winner') { fraction = 1; }
-    }
-    Array.from(line.children).forEach((section,index) => {
-      const amount = index === category ? fraction : Number(index < category);
-      section.style.setProperty('--fill',amount);
-      section.classList.toggle('current',index === category);
-    });
-    let label = 'Программа';
-    if (category >= 0) { label += ', номинация ' + (category + 1) + ' из ' + categories.length; }
-    progress.setAttribute('aria-label',label);
     for (const {item,index} of launchers) {
       const sameChapter = steps[index]?.phase === 'category' && steps[index].chapter === step?.chapter;
       const active = stepIndex === index || (sameChapter && step.phase !== 'break');
@@ -90,39 +72,48 @@ const showControls = (() => {
   }
 
   async function toggleFullscreen() {
-    if (fullscreen.hidden) { return; }
+    if (!document.fullscreenEnabled) { return; }
     try {
       if (document.fullscreenElement) { await document.exitFullscreen(); }
       else { await document.documentElement.requestFullscreen(); }
     } catch {
-      fullscreen.title = 'Браузер не разрешил полноэкранный режим';
-      status.textContent = fullscreen.title;
+      status.textContent = 'Браузер не разрешил полноэкранный режим';
     }
   }
 
-  fullscreen.hidden = !document.fullscreenEnabled;
-  document.addEventListener('fullscreenchange',() => {
-    const active = document.fullscreenElement === document.documentElement;
-    const label = active ? 'Выйти из полноэкранного режима' : 'На весь экран';
-    fullscreen.setAttribute('aria-label',label);
-    fullscreen.title = label + ' (F)';
-    fullscreen.classList.toggle('expanded',active);
+  let holdTimer;
+  let holdOrigin;
+  let heldPointer = null;
+  stage.addEventListener('pointerdown',event=>{
+    heldPointer = null;
+    if (event.pointerType !== 'touch' || !event.isPrimary || movieActive() || program.open ||
+        event.target.closest('.intermission,.constellation')) { return; }
+    holdOrigin = {x:event.clientX,y:event.clientY};
+    holdTimer = setTimeout(()=>{
+      toggleProgram();
+      if (program.open) { heldPointer = event.pointerId; }
+    },650);
   });
-
-  function wake() {
-    bar.classList.add('awake');
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(()=>bar.classList.remove('awake'),2400);
+  // Отпускание после долгого касания может нажать пункт только что открытого меню.
+  stage.addEventListener('click',event=>{
+    if (heldPointer !== null && event.pointerId === heldPointer) {
+      heldPointer = null;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },true);
+  function cancelHold() {
+    holdOrigin = null;
+    clearTimeout(holdTimer);
   }
-  stage.addEventListener('pointermove',event => {
-    if (event.buttons || bar.hidden || program.open || stage.dataset.scene === 'break') { return; }
-    if (event.target.closest('.constellation')) { return; }
-    const bounds = stage.getBoundingClientRect();
-    if (bounds.bottom - event.clientY < Math.max(62,bounds.height*.13)) { wake(); }
+  stage.addEventListener('pointermove',event=>{
+    if (holdOrigin && Math.hypot(event.clientX-holdOrigin.x,event.clientY-holdOrigin.y)>12) {
+      cancelHold();
+    }
   });
-  stage.addEventListener('pointerdown',event => {
-    if (event.pointerType === 'touch' && !bar.hidden) { wake(); }
-  });
+  for (const type of ['pointerup','pointercancel']) {
+    stage.addEventListener(type,cancelHold);
+  }
 
   function advance() {
     if (performance.now() - lastAdvance < 230 || pendingStep !== null) { return; }
@@ -130,9 +121,7 @@ const showControls = (() => {
     start();
   }
 
-  fullscreen.addEventListener('click',toggleFullscreen);
-  bar.querySelector('.contents').addEventListener('click',toggleProgram);
-  progress.addEventListener('click',toggleProgram);
+  trigger.addEventListener('click',toggleProgram);
   program.querySelector('.dismiss').addEventListener('click',toggleProgram);
   program.addEventListener('keydown',event => {
     if (event.code !== 'KeyM') { event.stopPropagation(); }
@@ -142,15 +131,16 @@ const showControls = (() => {
   });
 
   document.addEventListener('click',event => {
-    if (program.open || event.target.closest('.transport,dialog,.intermission,.constellation')) { return; }
+    if (program.open || event.target.closest('.program-toggle,dialog,.intermission,.constellation')) { return; }
     if (closeEncore()) { return; }
     if (stage.dataset.scene === 'break' || event.detail > 1) { return; }
     advance();
   });
   document.addEventListener('contextmenu',event => {
     event.preventDefault();
+    if (event.pointerType === 'touch' || holdOrigin) { return; }
     if (program.open) { program.close(); return; }
-    if (event.target.closest('.transport')) { return; }
+    if (event.target.closest('.program-toggle')) { return; }
     if (stage.dataset.scene === 'break' && intermission.closePlayer()) { return; }
     rewind();
   });
@@ -170,5 +160,5 @@ const showControls = (() => {
     }
   });
 
-  return {update};
+  return {update,toggleFullscreen,toggleProgram};
 })();
