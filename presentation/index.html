@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ITD Awards</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="intermission.css">
+  <link rel="stylesheet" href="navigation.css">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="data.js"></script>
+
+  <script defer src="motion.js"></script>
+  <script defer src="script.js"></script>
+  <script defer src="celestial.js"></script>
+  <script defer src="gravity.js"></script>
+  <script defer src="stardust.js"></script>
+  <script defer src="space-renderer.js"></script>
+  <script defer src="galaxy.js"></script>
+  <script defer src="intermission.js"></script>
+  <script defer src="navigation.js"></script>
+  <script defer src="award.js"></script>
+</head>
+<body>
+  <main id="stage" data-scene="waiting">
+    <div class="vacuum-field" aria-hidden="true"></div>
+    <div class="scenery" aria-hidden="true">
+      <div class="sunrise"></div>
+      <div class="podium"></div>
+      <div class="petal-orbit"></div>
+    </div>
+    <section class="intermission" aria-label="Перерыв">
+      <div class="video-orbit">
+        <canvas class="universe" aria-label="Свободный полёт в космосе"></canvas>
+        <div class="space-hud" hidden>
+          <div class="orbit-targets"></div>
+          <div class="space-header">
+            <div class="break-brand">ITD Awards <span>Перерыв</span></div>
+            <button type="button" class="immerse-button" aria-label="Скрыть интерфейс" title="Скрыть интерфейс (H)" aria-keyshortcuts="H">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -2 22 12Q12 26 2 12ZM4 3l16 18"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </button>
+            <button type="button" class="quality-button" aria-label="Настройки графики" aria-expanded="false" aria-controls="space-settings" title="Настройки графики">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+            </button>
+            <button type="button" class="continue-show">К церемонии
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
+            </button>
+            <div id="space-settings" hidden>
+              <label>Качество графики
+                <select class="space-quality">
+                  <option value="auto">Авто</option>
+                  <option value="eco">Экономное</option>
+                  <option value="max">Максимальное</option>
+                </select>
+              </label>
+              <button type="button" class="pick-videos">Выбрать папку с видео</button>
+              <button type="button" class="space-fullscreen">На весь экран</button>
+              <button type="button" class="space-program">Программа церемонии</button>
+              <p>Потяни, чтобы осмотреться. H — скрыть или вернуть интерфейс. На сенсорном экране коснись фона дважды для возврата.</p>
+            </div>
+          </div>
+          <nav class="flight-routes" aria-label="Перелёт к видео"></nav>
+        </div>
+      </div>
+      <input class="galaxy-folder" type="file" webkitdirectory multiple hidden>
+      <p class="galaxy-notice" role="status" hidden></p>
+      <div class="intermission-player" role="dialog" aria-modal="true" aria-label="Видео" tabindex="-1" hidden>
+        <div class="player-panel">
+          <video playsinline disablepictureinpicture disableremoteplayback></video>
+          <div class="player-controls">
+            <div class="player-actions">
+              <button type="button" class="close-video" aria-label="Стоп">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></svg>
+              </button>
+              <button type="button" class="player-sound" aria-label="Выключить звук">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="silence-icon" d="m16 9 5 6m0-6-5 6"/></svg>
+              </button>
+              <input class="player-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Громкость">
+            </div>
+          </div>
+          <p class="player-error" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+    <div class="scene-veil" aria-hidden="true"><i></i></div>
+    <section class="composition" aria-hidden="true">
+      <h1 class="inscription"></h1>
+      <div class="edition"><i></i><span></span><i></i></div>
+    </section>
+    <div class="constellation" aria-label="Итоги по номинациям" role="group"></div>
+    <section class="credits" hidden>
+      <img class="seal" alt="">
+      <p></p>
+      <figure class="encore" aria-live="polite" hidden>
+        <h2></h2>
+        <div class="encore-portrait"></div>
+        <figcaption></figcaption>
+      </figure>
+    </section>
+    <section class="award" hidden>
+      <div class="theme-field" aria-hidden="true">
+        <div class="fold"></div>
+        <svg class="engraving" viewBox="0 0 1280 720" preserveAspectRatio="none"><g></g></svg>
+        <div class="theme-emblem">
+          <svg class="theme-traces" viewBox="0 0 360 360"><g></g></svg>
+          <img alt="">
+          <div class="reflection"></div>
+        </div>
+      </div>
+      <div class="category-index"></div>
+      <h2></h2>
+      <div class="orbit-shade" aria-hidden="true"></div>
+      <div class="contenders"></div>
+      <div class="laureate">
+        <figure class="winner-card">
+          <svg class="laurel" viewBox="0 0 640 400" aria-hidden="true">
+            <defs>
+              <linearGradient id="leaf" x1="0" x2="1" y1="0" y2=".38">
+                <stop stop-color="#685034"/><stop offset=".34" stop-color="#edbf77"/>
+                <stop offset=".52" stop-color="#fff3cf"/><stop offset=".55" stop-color="#c58e46"/>
+                <stop offset="1" stop-color="#523115"/>
+              </linearGradient>
+              <g id="sprig"></g>
+            </defs>
+            <use href="#sprig"/><use href="#sprig" transform="translate(640 0) scale(-1 1)"/>
+          </svg>
+          <div class="winner-portrait"></div>
+          <figcaption><small>Победитель</small><strong></strong></figcaption>
+        </figure>
+      </div>
+      <div class="hud" aria-hidden="true">
+        <span class="hud-brand"><i class="star"></i><b></b></span>
+        <span class="hud-phase"></span>
+      </div>
+      <i class="vignette"></i>
+      <i class="grain"></i>
+    </section>
+    <button class="waiting" type="button" aria-label="Начать церемонию"></button>
+    <canvas class="motion-layer" aria-hidden="true"></canvas>
+    <nav class="transport" aria-label="Управление показом" hidden>
+      <button type="button" class="program-toggle" title="Программа (M)" aria-haspopup="dialog" aria-controls="program">
+        <span class="hud-bar" aria-hidden="true"></span>
+      </button>
+      <div class="tools">
+        <button type="button" class="contents" title="Программа (M)" aria-label="Программа" aria-haspopup="dialog" aria-controls="program">
+          <svg viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>
+        </button>
+        <button type="button" class="fullscreen" title="На весь экран (F)" aria-label="На весь экран">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m12-6v6h6m0 6h-6v6M9 21v-6H3"/></svg>
+        </button>
+      </div>
+    </nav>
+    <span class="show-status" role="status"></span>
+    <dialog id="program" aria-labelledby="program-title">
+      <header>
+        <h2 id="program-title">Программа</h2>
+        <button type="button" class="dismiss" aria-label="Закрыть" title="Закрыть (Esc)" autofocus><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+      </header>
+      <div class="chapters"></div>
+      <footer></footer>
+    </dialog>
+  </main>
+</body>
+</html>
