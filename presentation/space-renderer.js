@@ -64,6 +64,10 @@ function createSpaceRenderer(canvas,world) {
   const lensed = target();
   const streak = target();
   const glow = target();
+  const portrait = new Image();
+  portrait.src = pilotPortrait;
+  const pilot = texture(gl.TEXTURE_2D,gl.LINEAR);
+  let uploaded = false;
   function allocate(layer,width,height) {
     layer.width = Math.max(1,Math.round(width));
     layer.height = Math.max(1,Math.round(height));
@@ -153,6 +157,15 @@ function createSpaceRenderer(canvas,world) {
     gl.disable(gl.BLEND);
 
     let params = use(lens,lensed,frame);
+    if (!uploaded && portrait.complete && portrait.naturalWidth) {
+      gl.bindTexture(gl.TEXTURE_2D,pilot);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,portrait);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      uploaded = true;
+    }
+    gl.uniform1f(params.uVisitor,uploaded ? frame.visitor : 0);
+    bind(params.uPilot,2,uploaded ? pilot : scene.color);
     gl.uniform1f(params.uHighlight,world.holes[0].highlight || 0);
     bind(params.uScene,0,scene.color);
     bind(params.uDepth,1,scene.depth);

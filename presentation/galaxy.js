@@ -28,6 +28,7 @@ function createObservatory(orbit, preference, notify) {
   let fastFrames = 0;
   let scale = 1;
   let lowMemory = false;
+  let gazeTime = 0;
 
   function updateBasis() {
     const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
@@ -67,13 +68,13 @@ function createObservatory(orbit, preference, notify) {
     const yaw = Math.atan2(direction[0],-direction[2]);
     const pitch = Math.asin(direction[1]);
     const shortest = delta=>Math.atan2(Math.sin(delta),Math.cos(delta));
-    // Промежуточная точка в плоскости колец или диска, на видимой стороне.
+    // В галактике пересекаем рукав, в чёрную дыру летим прямо по лучу.
     const capture = index === world.galaxies.length;
     let offset = [0,0,0];
-    if (axis) {
+    if (!capture && axis) {
       const projection = direction.reduce((sum,v,i)=>sum+v*axis[i],0)/Math.hypot(...axis)**2;
       const tangent = axis.map((v,i)=>v*projection-direction[i]);
-      const reach = (capture ? 1.65 : .55)*radius/Math.hypot(...tangent);
+      const reach = .55*radius/Math.hypot(...tangent);
       offset = tangent.map(v=>v*reach);
     }
     journey = {
@@ -85,7 +86,9 @@ function createObservatory(orbit, preference, notify) {
 
   function beginFlight(reverse,done) {
     clearInput();
-    flight = {start:performance.now(),duration:reverse ? 2900 : 4300,reverse,done};
+    const galaxyDuration = reverse ? 2900 : 4300;
+    const duration = journey.capture ? 2150 : galaxyDuration;
+    flight = {start:performance.now(),duration,reverse,done};
     orbit.classList.add('flying');
     if (preference.matches || !renderer) {
       advanceFlight(1);
@@ -96,15 +99,14 @@ function createObservatory(orbit, preference, notify) {
 
   function advanceFlight(fraction) {
     const t = flight.reverse ? 1-fraction : fraction;
-    const turn = ease(0,.51,t);
+    const turn = ease(0,journey.capture ? .43 : .51,t);
     const move = Math.pow(Math.max(0,(t-.24)/.76),2.5);
-    // Для чёрной дыры растягиваем последние радиусы пути во времени.
-    const plunge = ease(.65,1,t);
-    const approach = journey.capture ? .71*ease(.08,.72,t)+.29*plunge : Math.min(1,move/.78);
-    const bend = journey.capture ? Math.sin(Math.PI*plunge) : Math.pow(approach,5)*(1-ease(.78,1,move));
+    // Непрерывное ускорение до горизонта без торможения и обратного зума.
+    const approach = journey.capture ? t**1.55 : Math.min(1,move/.78);
+    const bend = journey.capture ? 0 : approach**5*(1-ease(.78,1,move));
     camera.target = journey.index;
     camera.vortex = journey.capture ? 0 : ease(.36,1,t);
-    camera.capture = journey.capture ? plunge : 0;
+    camera.capture = journey.capture ? approach : 0;
     camera.yaw = journey.yaw+journey.turn*turn;
     camera.tilt = journey.tilt+journey.rise*turn;
     targetYaw = camera.yaw;
@@ -112,15 +114,8 @@ function createObservatory(orbit, preference, notify) {
     for (let i=0;i<3;i++) {
       camera.origin[i] = journey.center[i]*approach+journey.offset[i]*bend;
     }
-    camera.warp = ease(.48,1,t)*(1-.83*camera.vortex);
-    camera.focal = baseFocal*(1-.18*camera.warp);
-    if (journey.capture) {
-      // Сначала видим светлый край диска сбоку, затем пересекаем тень.
-      const sweep = ease(.38,.82,t)*(1-ease(.82,.97,t));
-      camera.yaw -= .41*sweep;
-      camera.tilt -= .14*sweep;
-      camera.focal *= 1+.72*sweep;
-    }
+    camera.warp = journey.capture ? .85*approach**3 : ease(.48,1,t)*(1-.83*camera.vortex);
+    camera.focal = journey.capture ? baseFocal : baseFocal*(1-.18*camera.warp);
   }
 
   function completeFlight() {
@@ -138,6 +133,7 @@ function createObservatory(orbit, preference, notify) {
   const targets = [...world.galaxies,...world.holes];
   let cursor = null;
   let hovered = -1;
+  const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
   // Пересекаем луч мыши с объёмом наклонного диска в мировых координатах.
   function hitTest() {
@@ -146,7 +142,6 @@ function createObservatory(orbit, preference, notify) {
     const x = (2*cursor.x-canvas.clientWidth)/canvas.clientHeight;
     const y = 1-2*cursor.y/canvas.clientHeight;
     const ray = [0,1,2].map(i=>basis[i]*x+basis[i+3]*y+basis[i+6]*focal);
-    const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     return targets.findIndex(({center,axis,radius},index)=>{
       const hole = index === world.galaxies.length;
       const weight = (hole ? 3 : 20)/dot(axis,axis);
@@ -167,9 +162,10 @@ function createObservatory(orbit, preference, notify) {
     canvas.classList.toggle('selectable',hovered >= 0);
   }
 
-  function render() {
+  function render(dt = 0) {
     updateBasis();
     updateHover();
+    updateVisitor(dt);
     try {
       renderer.draw(camera);
     } catch (reason) {
@@ -192,6 +188,18 @@ function createObservatory(orbit, preference, notify) {
     }
 
   }
+
+  // Пилот замечает наблюдателя, если тот задержал взгляд на диске.
+  function updateVisitor(dt) {
+    // При погружении пролетаем мимо тарелки, не увлекая её за камерой.
+    if (flight && journey.capture && !flight.reverse) { return; }
+    const hole = world.holes[0];
+    const facing = dot(hole.center,camera.basis.subarray(6))/Math.hypot(...hole.center);
+    const watching = !flight && (hovered === world.galaxies.length || facing > .988);
+    gazeTime = Math.min(3.2,Math.max(0,gazeTime + dt*(watching ? 1 : -2)));
+    camera.visitor = preference.matches ? Number(watching) : ease(1.35,3.2,gazeTime);
+  }
+
   function tick(now) {
     frame = 0;
     if (!running || document.hidden || !renderer) { return; }
@@ -202,7 +210,7 @@ function createObservatory(orbit, preference, notify) {
     if (!preference.matches) { camera.time += dt; }
     let arrived = false;
     if (flight) {
-      const fraction = Math.min(1,(now-flight.start)/flight.duration);
+      const fraction = Math.max(0,Math.min(1,(now-flight.start)/flight.duration));
       advanceFlight(fraction);
       arrived = fraction === 1;
     } else {
@@ -210,7 +218,7 @@ function createObservatory(orbit, preference, notify) {
     }
     const exposure = .16+.84*ease(0,2100,now-entryTime);
     camera.exposure = preference.matches ? 1 : exposure*(1-ease(.953,1,Math.max(camera.vortex || 0,camera.capture || 0)));
-    render();
+    render(elapsed/1000);
     if (flight && (arrived || !renderer)) { completeFlight(); }
     if (running && (!preference.matches || flight)) { frame = requestAnimationFrame(tick); }
   }
@@ -332,6 +340,8 @@ function createObservatory(orbit, preference, notify) {
     },
     leave() {
       pause();
+      gazeTime = 0;
+      camera.visitor = 0;
       camera.origin.fill(0);
       camera.warp = camera.capture = camera.vortex = 0;
       journey = flight = null;
