@@ -71,7 +71,9 @@ vec4 gravPlasma(vec3 radial, vec3 axis, vec3 toObserver, float r, float footprin
   vec3 equatorY = cross(axis, equatorX);
   vec2 longitude = normalize(vec2(dot(radial, equatorX), dot(radial, equatorY)) + 1e-8);
   float logRadius = log(r / 6.0);
-  float phase = logRadius * 5.7 - uTime * (.14 * pow(7.0 / r, 1.5));
+  // Соседние слои обгоняют друг друга, не растягивая шум со временем.
+  float speed = .68 * pow(7.0 / r, 1.5);
+  float phase = logRadius * 4.3 - uTime * .29 - .64*sin(uTime*speed + logRadius*3.0);
   float cc = cos(phase), ss = sin(phase);
   vec2 orbitPoint = mat2(cc, ss, -ss, cc) * longitude;
   vec3 flow = vec3(2.2 * orbitPoint, 7.0 * logRadius);
@@ -86,13 +88,16 @@ vec4 gravPlasma(vec3 radial, vec3 axis, vec3 toObserver, float r, float footprin
     turbulent += .24 * (grain - .5) * fine;
     filament += .14 * fine * sin(2.2 * streaks + 7.0 * grain);
   }
-  float turbulence = exp(3.0 * (turbulent - .50) + filament);
+  float azimuth = atan(longitude.y,longitude.x);
+  float wave = cos(3.*azimuth - 1.74*uTime + 11.*logRadius + 2.4*eddy);
+  float wake = cos(5.*azimuth - 1.26*uTime - 8.*logRadius + 3.*curl);
+  float turbulence = exp(3.55*(turbulent-.54) + filament + .48*wave + .29*wake);
   vec3 velocity = normalize(cross(axis, radial) + 1e-8);
   float shift = sqrt(max(.12, 1.0 - 3.0 / r)) /
     (1.0 - .88 * dot(velocity, toObserver) / sqrt(max(r - 2.0, 1.0)));
   float dissipated = inner * pow(7.0 / r, 2.8);
   float heat = clamp(.13 + dissipated * .85 + .21 * (shift - .82), 0.0, 1.0);
-  vec3 spectrum = mix(vec3(1.0, .27, .075), vec3(1.0, .92, .81), heat);
+  vec3 spectrum = mix(vec3(1.0, .34, .095), vec3(1.0, .95, .86), heat);
   vec3 radiance = spectrum * (6.6 * dissipated * turbulence) *
                   vec3(shift * shift, pow(shift, 3.2), pow(shift, 4.1));
   float opacity = outer * inner * (.87 + .11 * turbulent);
@@ -241,10 +246,17 @@ vec3 lens(vec3 color, vec3 origin, vec3 ray, vec3 center, float radius, vec3 axi
       background = gravBackground(direction, centerDepth, color, impact);
     }
     float filterWidth = max(.018, .60 * pixelImpact);
-    float photonBand = exp(-abs(impact - gravCritical) / filterWidth) * .022 / filterWidth;
+    float photonBand = exp(-abs(impact - gravCritical) / filterWidth) * .043 / filterWidth;
     float gain = .6 + .4 * dot(cross(axis, observer), tangent);
     emission += transmission * photonBand * gain * vec3(1.5, .99, .61);
   }
+  // Рассеянный свет над диском и мягкая кайма вокруг фотонного кольца.
+  float b = impact/gravCritical;
+  float height = abs(dot(fromHole-ray*dot(ray,fromHole),axis))/radius;
+  float haze = exp(-.95*height-.45*b)*exp(-.28*height*height);
+  float halo = exp(-2.8*abs(b-1.23));
+  float visibility = smoothstep(.91,1.14,b)*(1.-smoothstep(3.1,4.55,b));
+  emission += vec3(1.,.51,.21)*(.21*haze+.067*halo)*visibility;
   return emission + transmission * background;
 }
 `;
