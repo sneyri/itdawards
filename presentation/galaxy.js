@@ -28,7 +28,6 @@ function createObservatory(orbit, preference, notify) {
   let fastFrames = 0;
   let scale = 1;
   let lowMemory = false;
-  let gazeTime = 0;
 
   function updateBasis() {
     const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
@@ -162,10 +161,9 @@ function createObservatory(orbit, preference, notify) {
     canvas.classList.toggle('selectable',hovered >= 0);
   }
 
-  function render(dt = 0) {
+  function render() {
     updateBasis();
     updateHover();
-    updateVisitor(dt);
     try {
       renderer.draw(camera);
     } catch (reason) {
@@ -189,17 +187,6 @@ function createObservatory(orbit, preference, notify) {
 
   }
 
-  // Пилот замечает наблюдателя, если тот задержал взгляд на диске.
-  function updateVisitor(dt) {
-    // При погружении пролетаем мимо тарелки, не увлекая её за камерой.
-    if (flight && journey.capture && !flight.reverse) { return; }
-    const hole = world.holes[0];
-    const facing = dot(hole.center,camera.basis.subarray(6))/Math.hypot(...hole.center);
-    const watching = !flight && (hovered === world.galaxies.length || facing > .988);
-    gazeTime = Math.min(3.2,Math.max(0,gazeTime + dt*(watching ? 1 : -2)));
-    camera.visitor = preference.matches ? Number(watching) : ease(1.35,3.2,gazeTime);
-  }
-
   function tick(now) {
     frame = 0;
     if (!running || document.hidden || !renderer) { return; }
@@ -218,7 +205,7 @@ function createObservatory(orbit, preference, notify) {
     }
     const exposure = .16+.84*ease(0,2100,now-entryTime);
     camera.exposure = preference.matches ? 1 : exposure*(1-ease(.953,1,Math.max(camera.vortex || 0,camera.capture || 0)));
-    render(elapsed/1000);
+    render();
     if (flight && (arrived || !renderer)) { completeFlight(); }
     if (running && (!preference.matches || flight)) { frame = requestAnimationFrame(tick); }
   }
@@ -340,8 +327,6 @@ function createObservatory(orbit, preference, notify) {
     },
     leave() {
       pause();
-      gazeTime = 0;
-      camera.visitor = 0;
       camera.origin.fill(0);
       camera.warp = camera.capture = camera.vortex = 0;
       journey = flight = null;

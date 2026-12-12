@@ -164,7 +164,7 @@ function createSpaceRenderer(canvas,world) {
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
       uploaded = true;
     }
-    gl.uniform1f(params.uVisitor,uploaded ? frame.visitor : 0);
+    gl.uniform1i(params.uPilotReady,uploaded);
     bind(params.uPilot,2,uploaded ? pilot : scene.color);
     gl.uniform1f(params.uHighlight,world.holes[0].highlight || 0);
     bind(params.uScene,0,scene.color);

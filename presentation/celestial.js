@@ -44,78 +44,29 @@ function spaceLensShader() {
     uniform sampler2D uScene;
     uniform sampler2D uDepth;
     uniform sampler2D uPilot;
-    uniform float uVisitor;
+    uniform bool uPilotReady;
     uniform float uHighlight;
     uniform vec4 uHole[1];
     uniform vec3 uPole[1];
   ` + gravityGLSL + `
-    // Ближняя точка пересечения луча с корпусом или стеклянным куполом.
-    float intersectShell(vec3 origin, vec3 ray, vec3 radii) {
-      vec3 o = origin/radii;
-      vec3 d = ray/radii;
-      float a = dot(d,d);
-      float b = dot(o,d);
-      float discriminant = b*b-a*(dot(o,o)-1.);
-      if (discriminant <= 0.) return 1e5;
-      return (-b-sqrt(discriminant))/a;
-    }
-
-    vec3 passingShip(vec3 sky, vec3 ray) {
-      vec3 forward = normalize(uHole[0].xyz);
-      vec3 right = normalize(cross(forward,vec3(0,1,0)));
-      vec3 up = cross(right,forward);
-      float drift = sin(.91*uTime);
-      float altitude = .298+.018*cos(1.43*uTime);
-      vec3 route = forward+right*(-.105+.024*drift)+up*altitude;
-      vec3 center = route*(147./(1.+6.*uVisitor));
-      vec3 delta = center-uOrigin;
-      float depth = dot(delta,ray);
-      if (depth <= 0. || length(delta-ray*depth)>3.4) return sky;
-
-      vec3 front = -normalize(route);
-      vec3 side = normalize(cross(up,front));
-      vec3 vertical = cross(front,side);
-      float bank = .11*drift;
-      vec3 wing = cos(bank)*side+sin(bank)*vertical;
-      vec3 upright = cross(front,wing);
-      float pitch = .17+.04*cos(.7*uTime);
-      vec3 normal = cos(pitch)*upright+sin(pitch)*front;
-      mat3 local = transpose(mat3(wing,normal,cross(wing,normal)));
-      vec3 origin = local*(-delta/3.25);
-      vec3 direction = local*ray;
-      vec3 cabin = vec3(0,.16,0);
-      vec3 hull = vec3(1,.19,1);
-      float body = intersectShell(origin,direction,hull);
-      float glass = intersectShell(origin-cabin,direction,vec3(.54));
-      if (origin.y + direction.y*glass < cabin.y) glass = 1e5;
-      if (min(body,glass)>=1e5) return sky;
-      vec3 point = origin+direction*min(body,glass);
-      vec3 light = normalize(vec3(.68,-.46,.63));
-      vec3 color;
-      if (glass < body) {
-        vec3 n = normalize(point-cabin);
-        vec2 face = vec2(.56,.91)+vec2(.52,-.83)*n.xy;
-        vec3 photo = textureLod(uPilot,face,log2(max(1.,420.*depth/(uSize.y*uFocal)))).rgb;
-        float outline = length((face-vec2(.56,.49))/vec2(.31,.38));
-        float fur = smoothstep(.075,.19,photo.g-photo.r)*(1.-smoothstep(.88,1.18,outline));
-        float mask = max(1.-smoothstep(.74,.97,outline),fur);
-        float rim = pow(1.-clamp(dot(n,-direction),0.,1.),2.);
-        color = mix(vec3(.006,.019,.027),photo*photo*1.12,mask);
-        color += vec3(.24,.55,.72)*rim+vec3(.10,.18,.23)*smoothstep(.74,.99,n.y);
-        color += vec3(1.,.71,.39)*pow(max(0.,dot(n,normalize(vec3(.74,.53,.42)))),38.);
-      } else {
-        vec3 n = normalize(point/(hull*hull));
-        float metal = .024+.21*max(0.,dot(n,light));
-        metal += .75*pow(max(0.,dot(n,normalize(light-direction))),16.);
-        color = vec3(.58,.68,.78)*metal;
-        float seam = abs(point.y);
-        color += vec3(.24,.32,.38)*smoothstep(.135,.16,point.y);
-        color += vec3(.25,.19,.12)*exp(-180.*abs(point.y-.112));
-        float lamps = smoothstep(.49,.95,cos(24.*atan(point.x,point.z)+2.*uTime));
-        color += vec3(1.,.54,.18)*(.19+2.6*lamps)*(1.-smoothstep(.012,.036,seam));
-        color += vec3(.25,.68,.92)*smoothstep(.138,.185,-point.y);
-      }
-      return mix(sky,color,smoothstep(0.,.16,uVisitor));
+    // Слабый силуэт закреплён в направлении на фоне звёзд.
+    vec3 hiddenPilot(vec3 sky, vec3 ray) {
+      vec3 center = normalize(uHole[0].xyz);
+      vec3 right = normalize(cross(center,vec3(0,1,0)));
+      vec3 up = cross(right,center);
+      vec3 direction = normalize(center-.19*right+.34*up);
+      vec3 horizontal = normalize(cross(direction,up));
+      vec3 vertical = cross(horizontal,direction);
+      float depth = dot(ray,direction);
+      if (depth <= 0.) { return sky; }
+      vec2 offset = vec2(dot(ray,horizontal),-dot(ray,vertical))/depth;
+      if (dot(offset,offset) > .05*.05) { return sky; }
+      vec2 face = vec2(.56,.49)+offset*8.;
+      vec3 photo = texture(uPilot,face).rgb;
+      float outline = length((face-vec2(.56,.49))/vec2(.31,.38));
+      float opacity = .16*(1.-smoothstep(.59,.96,outline));
+      float detail = dot(photo,vec3(.23,.66,.11));
+      return sky+vec3(.021,.048,.036)*detail*detail*opacity;
     }
 
     void main() {
@@ -131,7 +82,7 @@ function spaceLensShader() {
           color *= 1.+.38*uHighlight*(1.-smoothstep(2.,5.,length(diff)/radius));
         }
       }
-      if (uVisitor > .001) color = passingShip(color,ray);
+      if (uPilotReady) color = hiddenPilot(color,ray);
       outColor = vec4(color,1.);
     }`;
 }
