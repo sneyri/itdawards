@@ -52,8 +52,14 @@ for (let index = 0; index < 58; index++) {
 }
 const credits = stage.querySelector('.credits');
 const seal = credits.querySelector('.seal');
-seal.src = opening.mark;
-seal.alt = opening.title;
+if (nameplate === 'ITD AWARDS') {
+  seal.setAttribute('aria-label',nameplate);
+} else {
+  const heading = document.createElement('h2');
+  heading.className = 'seal';
+  heading.textContent = nameplate;
+  seal.replaceWith(heading);
+}
 const closingLine = credits.querySelector('p');
 closingLine.textContent = opening.closing;
 

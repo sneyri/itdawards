@@ -84,19 +84,21 @@
       </div>
     </section>
     <div class="scene-veil" aria-hidden="true"><i></i></div>
+    <svg class="logo-palette" width="0" height="0" aria-hidden="true">
+      <linearGradient id="title-gold" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="3" y2="111">
+        <stop stop-color="#a36a32"/>
+        <stop offset=".14" stop-color="#ffe2a2"/>
+        <stop offset=".36" stop-color="#fff7df"/>
+        <stop offset=".53" stop-color="#edc381"/>
+        <stop offset=".62" stop-color="#c88e47"/>
+        <stop offset=".84" stop-color="#ffebb4"/>
+        <stop offset="1" stop-color="#bb7a37"/>
+      </linearGradient>
+    </svg>
     <section class="composition" aria-hidden="true">
       <h1 class="inscription">
         <svg viewBox="3 -22 800 144" aria-hidden="true">
           <defs>
-            <linearGradient id="title-gold" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="3" y2="111">
-              <stop stop-color="#a36a32"/>
-              <stop offset=".14" stop-color="#ffe2a2"/>
-              <stop offset=".36" stop-color="#fff7df"/>
-              <stop offset=".53" stop-color="#edc381"/>
-              <stop offset=".62" stop-color="#c88e47"/>
-              <stop offset=".84" stop-color="#ffebb4"/>
-              <stop offset="1" stop-color="#bb7a37"/>
-            </linearGradient>
             <path id="letter-d" d="M0 0 H36 C71 0 91 19 91 49 C91 81 70 100 35 100 H0 V98 Q10 97 10 88 V12 Q10 3 0 2 Z
               M26 5 V94 Q30 95 36 95 C62 95 73 78 73 49 C73 21 59 5 35 5 Z"/>
             <path id="letter-a" d="M0 100 V98 Q7 97 12 86 L48 -7 L84 86 Q89 97 96 98 V100 H60 V98 Q70 97 66 87 L57 63
@@ -121,7 +123,9 @@
     </section>
     <div class="constellation" aria-label="Итоги по номинациям" role="group"></div>
     <section class="credits" hidden>
-      <img class="seal" alt="">
+      <svg class="seal" viewBox="3 -22 800 144" role="img">
+        <use href="#title-letters"/>
+      </svg>
       <p></p>
       <figure class="encore" aria-live="polite" hidden>
         <h2></h2>
@@ -135,8 +139,10 @@
         <svg class="engraving" viewBox="0 0 1280 720" preserveAspectRatio="none"><g></g></svg>
         <div class="theme-emblem">
           <svg class="theme-traces" viewBox="0 0 360 360"><g></g></svg>
-          <img alt="">
-          <div class="reflection"></div>
+          <div class="artwork">
+            <img alt="">
+            <div class="reflection"></div>
+          </div>
         </div>
       </div>
       <div class="category-index"></div>

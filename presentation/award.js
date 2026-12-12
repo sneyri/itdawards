@@ -20,11 +20,25 @@ const sceneStyles = {
   wave:  {path:'M-35 191 Q27 191 49 137 T95 207 T140 163 T203 209 T260 140 T314 194 H390', count:18},
   optic: {path:'M180 11 V28 M185 16 A164 164 0 0 1 217 20', radial:true, count:24},
 };
+// Парные темы используют разные контуры вокруг предмета.
+const motifTraces = {
+  tickets:{path:'M180 8 V22 M180 32 V44', radial:true,count:36},
+  microphones:{path:'M0 180 H58 L74 158 L89 202 L110 106 L126 245 L148 164 L168 180 H360',count:7},
+  crate:{path:'M25 14 V88 M25 106 V130 M335 32 V166',count:6},
+  vinyl:{path:'M180 16 A164 164 0 0 1 257 35',radial:true,count:12},
+  comedy:{path:'M177 52 L173 28 L186 36 L181 9',radial:true,count:14},
+  halftone:{path:'M15 78 H119 M125 79 H170 M218 77 H335',count:21},
+  heart:{path:'M19 143 C28 255 110 267 180 323 C249 270 331 254 341 143',count:5},
+  monitor:{path:'M18 105 V62 H85 M275 62 H342 V105 M342 255 V298 H275 M85 298 H18 V255',count:2},
+  knot:{path:'M15 180 C15 -38 345 398 345 180 S15 398 15 180',count:9},
+  tiara:{path:'M-24 194 Q176 324 383 130',count:8},
+  crown:{path:'M180 0 V51 M177 56 L180 51 L183 56 L180 62 Z',radial:true,count:36},
+};
 let readyPortraits = new Map();
 function dressCategory(step) {
   const {category} = step;
-  const style = sceneStyles[category.theme];
   panel.dataset.motif = category.art?.split('/').pop().split('.')[0] ?? '';
+  const style = motifTraces[panel.dataset.motif] ?? sceneStyles[category.theme];
   panel.style.setProperty('--fabric','url("assets/silk' + step.catIndex%5 + '.webp")');
   panel.dataset.theme = category.theme ?? '';
   panel.dataset.layout = category.art ? (category.layout ?? 'left') : '';
@@ -217,37 +231,73 @@ function moveRetainedElements(positions) {
   }
 }
 
+// Траектории привязаны к иллюстрации, поэтому перестановка номинаций их не меняет.
+const entrances = {
+  tickets: ['translate(32%,-24%) rotate(32deg)', 'translate(-3%,4%) rotate(-7deg)'],
+  arcade: ['translateY(22%) scale(.6)', 'translateY(-5%) scale(1.05)', 'translateY(2%)'],
+  microphones: ['rotate(-28deg) translateX(25%)', 'rotate(6deg)'],
+  press: ['perspective(65cqw) rotateX(-68deg) translateY(28%)', 'rotate(-4deg)'],
+  lens: ['scale(1.55) rotate(-52deg)', 'scale(.94) rotate(6deg)'],
+  crate: ['translateY(-38%) rotate(8deg)', 'translateY(5%) scale(1.04,.93)', 'translateY(-2%)'],
+  brush: ['translate(-23%,26%) rotate(-19deg)', 'translate(5%,-5%) rotate(6deg)'],
+  vinyl: ['translateX(-40%) rotate(-128deg)', 'rotate(-27deg)'],
+  comedy: ['scale(.16) rotate(-26deg)', 'scale(1.17) rotate(9deg)', 'scale(.93) rotate(-4deg)'],
+  salute: ['translateY(44%) scale(.07)', 'scale(1.13) rotate(7deg)'],
+  halftone: ['translate(-26%,8%) skewX(26deg)', 'translateX(7%) skewX(-11deg)', 'rotate(-5deg)'],
+  heart: ['scale(.5)', 'scale(1.07)', 'scale(.96)', 'scale(1.04)'],
+  monitor: ['scale(1,.02)', 'scale(1.04,.06)', 'scale(.98,1.02)'],
+  model: ['perspective(72cqw) rotateY(62deg) translateY(20%)', 'perspective(72cqw) rotateY(-9deg)'],
+  mask: ['perspective(55cqw) rotateY(-76deg) rotate(-16deg)', 'perspective(55cqw) rotateY(12deg)'],
+  knot: ['translateX(-19%) rotate(64deg) scale(.64)', 'rotate(-10deg)'],
+  tiara: ['perspective(60cqw) translateZ(-70cqw) rotateY(-64deg) rotate(-13deg)',
+    'perspective(60cqw) translateZ(4cqw) rotateY(13deg) rotate(3deg)', 'translateY(-3%) scale(1.04)'],
+  crown: ['translateY(-20%) scale(1.6)', 'translateY(3%) scale(.94)', 'scale(1.03)'],
+};
+
+const titleMoves = {
+  royal:'scale(1.3)', silk:'translateY(.16em) rotate(6deg)', wave:'translateY(-.16em)',
+  signal:'skewX(-19deg) translateX(.2em)', draft:'translateY(.2em)', ink:'skewY(-12deg)',
+  optic:'scale(.7)', print:'rotate(-8deg) scale(1.13)', spark:'translateX(-.18em)',
+};
+
 function introduceCategory() {
   if (reducedMotion.matches) { return; }
-  const object = panel.querySelector('.theme-emblem');
-  const from = panel.dataset.layout === 'right' ? -1 : 1;
-  const rising = panel.dataset.layout === 'crest';
-  const tilt = panel.dataset.theme === 'print' ? 8 : 3.5;
-  const words = heading.querySelectorAll('.word');
-  const dust = motion.glyphDust(words);
+  const {motif,theme} = panel.dataset;
+  const object = panel.querySelector('.artwork');
+  const dust = motion.glyphDust(heading.querySelectorAll('.word'));
   motion.begin('category',stageToLogical(object),dust);
-  const mask = {
-    optic:'circle(0% at 50% 50%)',
-    signal:'inset(48% 0)',
-    ink:'circle(0% at 35% 65%)',
-    print:'inset(0 95% 0 0)',
-    wave:'inset(0 48%)',
-    silk:'inset(0 0 95% 0)',
-  }[panel.dataset.theme];
-  if (mask) {
-    const opened = mask.startsWith('circle') ? 'circle(100% at 50% 50%)' : 'inset(0%)';
-    play(emblem,[{clipPath:mask},{clipPath:opened}],{duration:1260,easing:EASE_OUT});
+  if (panel.dataset.layout === 'right') {
+    for (const grain of dust) { grain.along = 1-grain.along; }
   }
-  play(object,[
-    {translate:(rising ? 0 : from * 6)+'cqw '+(rising ? 5 : 1)+'cqw',scale:'.84',rotate:(-from*tilt)+'deg',opacity:0},
-    {translate:'0 0',scale:'1',rotate:'0deg',opacity:1}
-  ],{duration:1660,easing:EASE_OUT,fill:'backwards'});
+  const trajectory = entrances[motif] ?? ['scale(.8)'];
+  const duration = {comedy:910,halftone:820,tiara:2350,crown:1920,crate:1240,monitor:1050}[motif] ?? 1640;
+  const poses = [...trajectory,'none'].map((transform,index)=>({
+    transform,opacity:index ? 1 : 0,easing:index ? 'ease-in-out' : 'cubic-bezier(.22,.6,.35,1)',
+  }));
+  play(object,poses,{duration,fill:'backwards'});
+
+  const mask = {
+    optic:'circle(0% at 50% 50%)', signal:'inset(48% 0)', ink:'circle(0% at 35% 65%)',
+    print:'inset(0 95% 0 0)', wave:'inset(0 48%)', draft:'inset(100% 0 0)', silk:'inset(0 0 95% 0)',
+  }[theme];
+  if (motif === 'brush') {
+    const strokes = [0,32,63,100].map(progress=>({
+      clipPath:'polygon(0 0,100% 0,100% '+progress+'%,72% '+(progress+13)+'%,40% '+progress+'%,0 '+(progress+19)+'%)',
+    }));
+    play(object,strokes,{duration:1120,easing:'ease-out'});
+  } else if (mask && motif !== 'tiara') {
+    const opened = mask.startsWith('circle') ? 'circle(100% at 50% 50%)' : 'inset(0%)';
+    play(object,[{clipPath:mask},{clipPath:opened}],{duration:duration*.69,easing:EASE_OUT});
+  }
   play(categoryIndex,[
     {opacity:0,letterSpacing:'.7em'},{opacity:1,letterSpacing:'.26em'}
   ],{duration:1100,easing:EASE_OUT,delay:180,fill:'backwards'});
   const chars = heading.querySelectorAll('.ch');
-  animateChars(chars,{opacity:0,filter:'blur(1.5px)'},
-    {duration:420,delay:920,stagger:Math.min(32,340/chars.length)});
+  const reverse = panel.dataset.layout === 'right';
+  const order = reverse ? [...chars].reverse() : chars;
+  const sharp = theme === 'print' || theme === 'signal';
+  animateChars(order,{opacity:0,filter:'blur(1.5px)',transform:titleMoves[theme] ?? 'none'},
+    {duration:sharp ? 215 : 460,delay:910,stagger:Math.min(36,310/chars.length)});
 }
 
 /* ───────── Победитель ───────── */
@@ -370,6 +420,17 @@ function showStep(index) {
     {duration:closeDuration,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'});
   // Компилируем шейдеры, когда браузер уже начал затемнение. Из темноты
   // проявляется сразу настоящий кадр с текущим положением камеры.
+  if (next?.phase === 'category' && !crossing) {
+    const edge = {
+      signal:'inset(49.9% 0)', wave:'inset(0 49.9%)', draft:'inset(100% 0 0)',
+      ink:'circle(0% at 75% 65%)', optic:'circle(0% at 27% 50%)',
+      silk:'inset(0 0 100%)', print:'inset(0 100% 0 0)', royal:'inset(0 0 0 100%)',
+    }[next.category.theme];
+    if (edge) {
+      const open = edge.startsWith('circle') ? 'circle(130% at 50% 50%)' : 'inset(0%)';
+      play(sceneVeil,[{clipPath:edge},{clipPath:open}],{duration:closeDuration,easing:'ease-in-out'});
+    }
+  }
   if (next?.phase === 'break') {
     requestAnimationFrame(()=>{
       if (pendingStep === index) { intermission.prepare(); }
