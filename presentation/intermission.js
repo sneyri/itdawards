@@ -10,15 +10,9 @@ const intermission = (() => {
   const video = player.querySelector('video');
   const closeButton = player.querySelector('.close-video');
   const error = player.querySelector('.player-error');
-  const seek = player.querySelector('.player-seek');
-  const toggle = player.querySelector('.player-toggle');
   const sound = player.querySelector('.player-sound');
   const volume = player.querySelector('.player-volume');
-  const fullScreen = player.querySelector('.player-fullscreen');
-  const playerTitle = player.querySelector('#player-title');
-  const timeLabel = player.querySelector('.player-time');
-  const storageKey = 'itd-awards:galaxy:v2';
-  const saved = readLocalState(storageKey) ?? {};
+  let ownsFullscreen = false;
   const audioKey = 'itd-awards:player-audio';
   const audio = readLocalState(audioKey) ?? {};
   if (Number.isFinite(audio.volume)) { video.volume = Math.max(0,Math.min(1,audio.volume)); }
@@ -28,9 +22,6 @@ const intermission = (() => {
   let keyboardControls = false;
   let revealOnly = false;
   let inertSiblings = [];
-  let watching = saved.watching ?? '';
-  let watchTime = Number(saved.time) || 0;
-  let lastSaved = watchTime;
   let catalog = intermissionRoutes.map(world => {
     const src = 'videos/' + world.video;
     return {name:world.video,title:world.title,src,id:'bundle:'+src};
@@ -101,7 +92,7 @@ const intermission = (() => {
   document.addEventListener('keydown',event=>{
     if (!active() || playing || openingVideo || event.repeat || event.defaultPrevented ||
         event.altKey || event.ctrlKey || event.metaKey || stage.querySelector('dialog[open]')) { return; }
-    if (event.code === 'KeyH' || (immersive && event.key === 'Escape')) {
+    if (!hud.hidden && (event.code === 'KeyH' || (immersive && event.key === 'Escape'))) {
       event.preventDefault();
       setImmersive(!immersive);
     }
@@ -129,7 +120,6 @@ const intermission = (() => {
   }
   reducedMotion.addEventListener('change',wakeHud);
   function active() { return stage.dataset.scene === 'break'; }
-  function persist() { writeLocalState(storageKey,{watching,time:watchTime}); }
   function isVideo(file) {
     return file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv|avi|ogv|mpeg|mpg|mts|m2ts|3gp|wmv)$/i.test(file.name);
   }
@@ -301,6 +291,11 @@ const intermission = (() => {
     clearTimeout(hudTimer);
     orbit.classList.remove('arriving');
     openingVideo = entry;
+    // Запрашиваем полный экран на самом клике, пока действует жест пользователя.
+    if (!document.fullscreenElement && document.fullscreenEnabled) {
+      ownsFullscreen = true;
+      stage.requestFullscreen().catch(()=>{ ownsFullscreen = false; });
+    }
     returnFocus = trigger;
     orbit.inert = true;
     video.preload = 'auto';
@@ -313,8 +308,6 @@ const intermission = (() => {
     const entry = openingVideo;
     openingVideo = null;
     playing = entry;
-    if (watching !== entry.id) { watching = entry.id; watchTime = 0; lastSaved = 0; }
-    playerTitle.textContent = clipName(entry);
     stage.classList.add('is-screening');
     inertSiblings = [...view.children].filter(element => element !== player && !element.inert);
     inertSiblings.forEach(element => { element.inert = true; });
@@ -326,11 +319,10 @@ const intermission = (() => {
     error.hidden = true;
     orbit.inert = true;
     galaxy.pause();
-    if (video.readyState) { restorePosition(); }
+    video.currentTime = 0;
     updateControls();
     if (video.error) { reportVideoError(); }
     else { playVideo(); }
-    persist();
     player.focus({preventScroll:true});
   }
 
@@ -340,27 +332,13 @@ const intermission = (() => {
       if (reason.name === 'AbortError' || playing !== entry) { return; }
       error.textContent = reason.name === 'NotSupportedError'
         ? 'Браузер не поддерживает кодек этого ролика.'
-        : 'Нажми «Воспроизвести», чтобы запустить ролик.';
+        : 'Коснись видео для запуска.';
       error.hidden = false;
       wakeControls();
     });
   }
 
-  function formatTime(seconds) {
-    const elapsed = Math.floor(seconds || 0);
-    return Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
-  }
   function updateControls() {
-    const duration = Number.isFinite(video.duration) ? video.duration : 0;
-    seek.disabled = duration === 0;
-    seek.max = duration || 1;
-    seek.value = video.currentTime;
-    seek.style.setProperty('--filled',(duration ? video.currentTime/duration*100 : 0)+'%');
-    seek.setAttribute('aria-valuetext',formatTime(video.currentTime)+' из '+formatTime(duration));
-    timeLabel.textContent = formatTime(video.currentTime)+' / '+formatTime(duration);
-    toggle.setAttribute('aria-label',video.paused ? 'Воспроизвести' : 'Пауза');
-    toggle.title = toggle.getAttribute('aria-label');
-    toggle.classList.toggle('is-playing',!video.paused);
     const silent = video.muted || video.volume === 0;
     sound.classList.toggle('is-muted',silent);
     sound.setAttribute('aria-label',silent ? 'Включить звук' : 'Выключить звук');
@@ -369,28 +347,7 @@ const intermission = (() => {
     volume.value = level;
     volume.setAttribute('aria-valuetext',level+' %');
     volume.style.setProperty('--filled',level+'%');
-    const expanded = document.fullscreenElement === player || video.webkitDisplayingFullscreen;
-    fullScreen.classList.toggle('is-fullscreen',Boolean(expanded));
-    fullScreen.setAttribute('aria-label',expanded ? 'Выйти из полноэкранного режима' : 'На весь экран');
-    fullScreen.title = fullScreen.getAttribute('aria-label');
   }
-  fullScreen.hidden = !(document.fullscreenEnabled && player.requestFullscreen) && !video.webkitEnterFullscreen;
-  fullScreen.addEventListener('click',async () => {
-    try {
-      if (document.fullscreenElement === player) { await document.exitFullscreen(); }
-      else if (document.fullscreenEnabled && player.requestFullscreen) { await player.requestFullscreen(); }
-      else if (video.webkitDisplayingFullscreen) { video.webkitExitFullscreen(); }
-      else { video.webkitEnterFullscreen(); }
-    } catch {
-      if (!playing) { return; }
-      error.textContent = 'Браузер не разрешил полноэкранный режим.';
-      error.hidden = false;
-      wakeControls();
-    }
-  });
-  document.addEventListener('fullscreenchange',updateControls);
-  video.addEventListener('webkitbeginfullscreen',updateControls);
-  video.addEventListener('webkitendfullscreen',updateControls);
 
   function wakeControls() {
     clearTimeout(idleTimer);
@@ -419,7 +376,6 @@ const intermission = (() => {
     if (video.paused) { playVideo(); }
     else { video.pause(); }
   }
-  toggle.addEventListener('click',togglePlayback);
   video.addEventListener('click',()=>{
     if (!revealOnly) { togglePlayback(); }
     revealOnly = false;
@@ -442,13 +398,8 @@ const intermission = (() => {
     if (video.volume > 0) { audibleVolume = video.volume; }
     writeLocalState(audioKey,{volume:video.volume,muted:video.muted});
   });
-  seek.addEventListener('input',()=>{
-    video.currentTime = Number(seek.value);
-    updateControls();
-  });
-  ['loadedmetadata','timeupdate','play','pause','ended','volumechange'].forEach(event=>{
-    video.addEventListener(event,updateControls);
-  });
+  video.addEventListener('volumechange',updateControls);
+  video.addEventListener('ended',()=>closePlayer());
 
   function reportVideoError() {
     if (!playing) { return; }
@@ -459,22 +410,16 @@ const intermission = (() => {
   video.addEventListener('error',reportVideoError);
   video.addEventListener('playing',() => { error.hidden = true; wakeControls(); });
   video.addEventListener('pause',wakeControls);
-  function restorePosition() {
-    if (playing && watchTime > 0 && watchTime < video.duration-1) { video.currentTime = watchTime; }
+  function leaveMovieFullscreen() {
+    if (ownsFullscreen && document.fullscreenElement === stage) {
+      document.exitFullscreen().catch(()=>{});
+    }
+    ownsFullscreen = false;
   }
-  video.addEventListener('loadedmetadata',restorePosition);
-  video.addEventListener('timeupdate',() => {
-    if (!playing || !video.readyState) { return; }
-    watchTime = video.currentTime;
-    if (Math.abs(watchTime-lastSaved) >= 1) { lastSaved = watchTime; persist(); }
-  });
-  window.addEventListener('pagehide',() => {
-    if (playing && video.readyState) { watchTime = video.currentTime; }
-    if (active()) { persist(); }
-  });
 
   function closePlayer(resume = true) {
     if (openingVideo) {
+      leaveMovieFullscreen();
       video.removeAttribute('src');
       video.load();
       if (openingVideo.local && !catalog.includes(openingVideo)) { URL.revokeObjectURL(openingVideo.src); }
@@ -508,12 +453,11 @@ const intermission = (() => {
       player.inert = false;
     }
     const entry = playing;
-    if (video.readyState) { watchTime = video.currentTime; }
+
     video.pause();
     playing = null;
     clearTimeout(idleTimer);
-    if (document.fullscreenElement === player) { document.exitFullscreen().catch(()=>{}); }
-    if (video.webkitDisplayingFullscreen) { video.webkitExitFullscreen(); }
+    leaveMovieFullscreen();
     stage.classList.remove('is-screening');
     player.classList.remove('controls-arriving','controls-idle');
     player.hidden = true;
@@ -523,7 +467,6 @@ const intermission = (() => {
     video.removeAttribute('src');
     video.load();
     if (entry.local && !catalog.includes(entry)) { URL.revokeObjectURL(entry.src); }
-    persist();
     if (resume) {
       galaxy.returnHome();
       wakeHud();
@@ -545,15 +488,6 @@ const intermission = (() => {
     keyboardControls = true;
     wakeControls();
     if (event.key === 'Escape') { event.preventDefault(); closePlayer(); }
-    if (['ArrowLeft','ArrowRight'].includes(event.key)) {
-      event.stopPropagation();
-      if (event.target !== seek && event.target !== volume) {
-        event.preventDefault();
-        if (Number.isFinite(video.duration)) {
-          video.currentTime = Math.max(0,Math.min(video.duration,video.currentTime+(event.key === 'ArrowLeft' ? -5 : 5)));
-        }
-      }
-    }
     if (event.key === 'Tab') {
       const options = [...player.querySelectorAll('button:not([hidden]),input:not(:disabled)')];
       if (event.shiftKey && (event.target === options[0] || event.target === player)) { event.preventDefault(); options.at(-1).focus(); }
@@ -584,6 +518,7 @@ const intermission = (() => {
       const available = galaxy.enter();
       orbit.classList.add('arrived','arriving');
       introTimer = setTimeout(()=>orbit.classList.remove('arriving'),2500);
+      hud.hidden = available;
       if (!available) { showNotice('Для полёта нужен WebGL 2. Видео доступны внизу.'); }
       wakeHud();
       if (directory) { scanDirectory(directory); }
