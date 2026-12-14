@@ -768,19 +768,10 @@
         <span><i class="swatch swatch--people"></i> голоса участников</span>
         <span><i class="swatch swatch--jury"></i> голоса жюри</span>
       </div>
-      <span class="step-counter" id="step-counter"></span>
+      <div class="total" id="total"></div>
     </div>
 
     <div class="rows" id="rows"></div>
-
-    <footer class="summary-bar">
-      <div class="total" id="total"></div>
-      <div class="leader-pill" id="leader-pill">
-        <span class="leader-tag" id="leader-tag">Лидер</span>
-        <strong id="leader-name"></strong>
-        <span class="leader-pts" id="leader-pts"></span>
-      </div>
-    </footer>
   </main>
 </div>
 
@@ -790,11 +781,11 @@ const stage = document.getElementById('stage');
 const rows = document.getElementById('rows');
 const scrub = document.getElementById('scrub');
 const clock = document.getElementById('clock');
-const stepCounter = document.getElementById('step-counter');
+const stepCounter = { textContent: '' };
 const total = document.getElementById('total');
-const leaderTag = document.getElementById('leader-tag');
-const leaderName = document.getElementById('leader-name');
-const leaderPts = document.getElementById('leader-pts');
+const leaderTag = { textContent: '' };
+const leaderName = { textContent: '' };
+const leaderPts = { textContent: '' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Плавные золотые искры фона (как в оформлении церемонии)
