@@ -89,7 +89,7 @@ function Results() {
             {winners.map(entry => (
               <p className="award-winner" key={entry.id}>
                 {entry.name}
-                <small>{formatNumber(entry.vote_count)} {pluralize(entry.vote_count, 'голос', 'голоса', 'голосов')}</small>
+                <small>{formatNumber(entry.weighted_score)} {pluralize(entry.weighted_score, 'балл', 'балла', 'баллов')}</small>
               </p>
             ))}
             {!winners.length && <p>Голосов нет</p>}
