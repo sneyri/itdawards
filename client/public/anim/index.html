@@ -5,13 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Динамика голосов — ITD Awards</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --line-strong: rgba(205, 181, 124, 0.36);
+    --gold-bright: #ecd9a7;
+    --gold-pale: #f2e3ba;
+    --font-sans: system-ui, sans-serif;
+  }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 32px 18px 60px; background: #0b0b09; color: #efe7d6;
     font: 15px/1.5 system-ui, sans-serif; }
   .wrap { max-width: 920px; margin: 0 auto; }
-  .back { display: inline-block; margin-bottom: 22px; color: #cdb57c; text-decoration: none; }
-  .back:hover { color: #ecd9a7; }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    margin-bottom: 22px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(205, 181, 124, 0.08);
+    color: var(--gold-bright);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .back:hover { border-color: var(--gold-bright); background: rgba(205, 181, 124, 0.18); color: var(--gold-pale); }
   h1 { margin: 0 0 6px; color: #ecd9a7; font-size: clamp(24px, 5vw, 38px); }
   .sub { color: #9f967f; margin-bottom: 24px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }

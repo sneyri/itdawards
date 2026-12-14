@@ -94,7 +94,7 @@ function Results() {
             ))}
             {!winners.length && <p>Голосов нет</p>}
             {entries.length > 0 && (
-              <a className="all-votes-link" href="/anim/index.html" target="_blank" rel="noopener noreferrer">
+              <a className="all-votes-link" href={`/anim/${id}.html`} target="_blank" rel="noopener noreferrer">
                 Все голоса <ArrowUpRight size={16} />
               </a>
             )}

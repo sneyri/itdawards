@@ -101,6 +101,30 @@
     z-index: 30;
   }
 
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    margin-bottom: 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(205, 181, 124, 0.08);
+    color: var(--gold-bright);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.25s, background-color 0.25s, color 0.25s;
+  }
+  .back:hover {
+    border-color: var(--gold-bright);
+    background: rgba(205, 181, 124, 0.18);
+    color: var(--gold-pale);
+  }
+  .back:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
   .wrap {
     position: relative;
     z-index: 1;

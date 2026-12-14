@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ивенты ИТД — динамика голосов | ITD AWARDS 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&family=Pirata+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #080806;
+    --ink-2: #0d0d0a;
+    --ink-3: #13130f;
+    --cream: #efe7d6;
+    --ivory: #fff8e9;
+    --cream-soft: #d8cdb8;
+    --muted: rgba(239, 231, 214, 0.58);
+    --muted-strong: rgba(239, 231, 214, 0.76);
+    --gold: #cdb57c;
+    --gold-bright: #ecd9a7;
+    --gold-pale: #f2e3ba;
+    --gold-deep: #8e7547;
+    --gold-ink: #2b2210;
+    --silver-deep: #8b929c;
+    --silver-mid: #cfd6df;
+    --silver-bright: #f7f9fc;
+    --line: rgba(205, 181, 124, 0.17);
+    --line-strong: rgba(205, 181, 124, 0.36);
+    --ease: cubic-bezier(.16, .8, .2, 1);
+    --font-sans: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-blackletter: "Pirata One", Georgia, "Times New Roman", serif;
+    --tint: #32251c;
+    --accent-gold: #ddc28e;
+    --bar-dur: 105ms;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    padding: 16px 18px 28px;
+    background-color: var(--ink);
+    background-image:
+      radial-gradient(85% 52% at 50% -10%, rgba(205, 181, 124, 0.12), transparent 64%),
+      radial-gradient(58% 45% at 88% 8%, color-mix(in srgb, var(--tint) 70%, transparent), transparent 66%),
+      linear-gradient(180deg, #090907 0%, #060708 100%);
+    color: var(--cream);
+    font: 400 14.5px/1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Тонкое плёночное зерно как на itdawards.space и в церемонии */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+
+  .embers {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .embers i {
+    position: absolute;
+    bottom: -4%;
+    width: var(--diameter);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(#fff4d7, rgba(255, 201, 121, 0.5) 40%, transparent 74%);
+    box-shadow: 0 0 8px rgba(255, 174, 67, 0.22);
+    animation: float-embers linear infinite;
+  }
+  @keyframes float-embers {
+    0% { opacity: 0; transform: translate3d(0, 0, 0); }
+    20%, 72% { opacity: var(--glow); }
+    42% { opacity: 0.1; }
+    100% { opacity: 0; transform: translate3d(var(--drift), -108vh, 0); }
+  }
+
+  .fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    margin-bottom: 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(205, 181, 124, 0.08);
+    color: var(--gold-bright);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.25s, background-color 0.25s, color 0.25s;
+  }
+  .back:hover {
+    border-color: var(--gold-bright);
+    background: rgba(205, 181, 124, 0.18);
+    color: var(--gold-pale);
+  }
+  .back:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+
+  /* Верхняя полоса бренда */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+    user-select: none;
+    animation: hero-in 0.55s var(--ease) backwards;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+  }
+  .brand__mark {
+    font-family: var(--font-blackletter);
+    font-size: 32px;
+    line-height: 0.85;
+    letter-spacing: 0.01em;
+    background: linear-gradient(#f2e3ba 0%, #d3b97e 45%, #977b49 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+    transform: rotate(-4deg);
+  }
+  .brand__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1;
+  }
+  .brand__name {
+    color: var(--gold);
+    letter-spacing: 0.24em;
+    font-size: 9px;
+    font-weight: 500;
+  }
+  .brand__year {
+    font-family: var(--font-display);
+    letter-spacing: 0.17em;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--cream);
+  }
+  .top-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 248, 233, 0.03);
+    color: var(--muted-strong);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .meta-pill--gold {
+    border-color: var(--line-strong);
+    color: var(--gold-bright);
+    background: rgba(205, 181, 124, 0.08);
+  }
+  .meta-pill i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  /* Герой-шапка номинации */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 24px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(72% 115% at 88% 8%, color-mix(in srgb, var(--tint) 85%, transparent), transparent 64%),
+      radial-gradient(82% 85% at 14% 0%, rgba(205, 181, 124, 0.11), transparent 58%),
+      linear-gradient(180deg, rgba(19, 19, 15, 0.94), rgba(11, 11, 9, 0.96));
+    box-shadow:
+      inset 0 1px 0 rgba(236, 217, 167, 0.09),
+      0 24px 70px -38px rgba(0, 0, 0, 0.92);
+    margin-bottom: 12px;
+    user-select: none;
+    animation: hero-in 0.65s 0.06s var(--ease) backwards;
+  }
+  .hero-engraving {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--accent-gold);
+    stroke-width: 0.9;
+    opacity: 0.13;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent 8%, black 38%, black 88%, transparent);
+  }
+  .hero-ghost {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-blackletter);
+    font-size: clamp(92px, 16vw, 178px);
+    line-height: 0.72;
+    color: rgba(205, 181, 124, 0.035);
+    -webkit-text-stroke: 1px rgba(205, 181, 124, 0.15);
+    pointer-events: none;
+    user-select: none;
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+  .hero-title-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .hero-icon {
+    flex: none;
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    color: var(--gold-ink);
+    background-image:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, #ead7a5 0%, #cdb57c 56%, #a88c56 100%);
+    border: 1px solid rgba(248, 245, 232, 0.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 12px 28px -14px rgba(0, 0, 0, 0.85);
+  }
+  .hero-icon svg {
+    width: 26px;
+    height: 26px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(32px, 5.2vw, 52px);
+    line-height: 0.96;
+    letter-spacing: -0.025em;
+    color: var(--ivory);
+    text-wrap: balance;
+  }
+  h1 em {
+    color: var(--gold-bright);
+    font-style: italic;
+    font-weight: 400;
+  }
+  .sub {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  /* Основная сцена графика */
+  .stage-card {
+    position: relative;
+    padding: 14px 18px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(16, 16, 12, 0.94), rgba(10, 10, 8, 0.98));
+    box-shadow:
+      inset 0 1px 0 rgba(236, 217, 167, 0.08),
+      0 30px 90px -36px rgba(0, 0, 0, 0.95);
+    animation: hero-in 0.72s 0.12s var(--ease) backwards;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+  .stage-card.is-finished {
+    border-color: var(--line-strong);
+    box-shadow:
+      inset 0 1px 0 rgba(242, 227, 186, 0.16),
+      0 32px 96px -34px rgba(205, 181, 124, 0.22);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    margin-bottom: 12px;
+    user-select: none;
+  }
+
+  input[type=range]:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgba(236, 217, 167, 0.25), 0 0 14px rgba(236, 217, 167, 0.65);
+  }
+
+  .scrub-wrap {
+    flex: 1 1 260px;
+    min-width: 180px;
+    display: flex;
+    align-items: center;
+    padding: 4px 0;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold-bright) var(--pct, 0%), rgba(205, 181, 124, 0.16) var(--pct, 0%));
+    cursor: pointer;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8e9, #cdb57c 72%, #8e7547);
+    border: 1px solid rgba(255, 248, 233, 0.7);
+    box-shadow: 0 0 14px rgba(236, 217, 167, 0.48), 0 2px 6px rgba(0, 0, 0, 0.7);
+    transition: transform 0.16s ease;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8e9, #cdb57c 72%, #8e7547);
+    border: 1px solid rgba(255, 248, 233, 0.7);
+    box-shadow: 0 0 14px rgba(236, 217, 167, 0.48), 0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+
+  .clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 248, 233, 0.03);
+    transition: border-color 0.3s, background-color 0.3s;
+  }
+  .stage-card.is-finished .clock-pill {
+    border-color: var(--line-strong);
+    background: rgba(205, 181, 124, 0.1);
+  }
+  .clock-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    box-shadow: 0 0 0 0 rgba(236, 217, 167, 0.52);
+    animation: live-pulse 1.8s infinite;
+    flex: none;
+  }
+  .stage-card.is-paused .clock-dot {
+    background: var(--gold-deep);
+    animation: none;
+    box-shadow: none;
+  }
+  .stage-card.is-finished .clock-dot {
+    background: var(--ivory);
+    animation: none;
+    box-shadow: 0 0 10px rgba(236, 217, 167, 0.85);
+  }
+  @keyframes live-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(236, 217, 167, 0.52); }
+    70% { box-shadow: 0 0 0 7px rgba(236, 217, 167, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(236, 217, 167, 0); }
+  }
+  .clock {
+    color: var(--gold-bright);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+
+  /* Легенда и счётчик кадров */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    user-select: none;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    color: var(--muted-strong);
+    font-size: 12.5px;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch {
+    width: 24px;
+    height: 9px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .swatch--people {
+    background: linear-gradient(90deg, var(--gold-deep), var(--gold-pale));
+    box-shadow: 0 0 10px rgba(205, 181, 124, 0.25);
+  }
+  .swatch--jury {
+    background: linear-gradient(90deg, #4a0d1c 0%, #7f1b32 48%, #b33853 84%, #8f223b 100%);
+    box-shadow: inset 0 1px 0 rgba(242, 178, 194, 0.44), 0 0 11px rgba(162, 42, 70, 0.36);
+  }
+  .step-counter {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  /* Ряды графика */
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .row {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 30px minmax(140px, 240px) 1fr 60px;
+    gap: 12px;
+    align-items: center;
+    padding: 6.5px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(205, 181, 124, 0.075);
+    background: rgba(255, 248, 233, 0.02);
+    transition: transform 0.28s var(--ease), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    will-change: transform;
+  }
+  .row:hover {
+    border-color: rgba(205, 181, 124, 0.2);
+    background: rgba(255, 248, 233, 0.036);
+  }
+  .row.is-leader {
+    background: linear-gradient(90deg, rgba(205, 181, 124, 0.13), rgba(205, 181, 124, 0.03) 74%, rgba(205, 181, 124, 0.01));
+    border-color: rgba(236, 217, 167, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 248, 233, 0.09);
+  }
+  .stage-card.is-finished .row.is-leader {
+    border-color: rgba(236, 217, 167, 0.56);
+    background: linear-gradient(90deg, rgba(205, 181, 124, 0.2), rgba(205, 181, 124, 0.05) 74%, rgba(205, 181, 124, 0.015));
+    box-shadow: inset 0 1px 0 rgba(255, 248, 233, 0.18), 0 12px 30px -18px rgba(236, 217, 167, 0.6);
+  }
+  .stage-card.is-finished .row.is-leader::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 248, 233, 0.18) 50%, transparent 80%);
+    animation: leader-sheen 1.15s var(--ease) both;
+  }
+  @keyframes leader-sheen {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(110%); }
+  }
+
+  .place {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold-deep);
+    background: rgba(255, 248, 233, 0.025);
+    border: 1px solid transparent;
+    transition: background-color 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s;
+  }
+  .row[data-rank="1"] .place {
+    color: #161208;
+    background: linear-gradient(135deg, #f2e3ba 0%, #cdb57c 54%, #a88c56 100%);
+    border-color: rgba(255, 248, 233, 0.52);
+    box-shadow: 0 4px 14px -4px rgba(236, 217, 167, 0.6);
+    font-weight: 700;
+  }
+  .row[data-rank="2"] .place {
+    color: var(--cream);
+    background: rgba(239, 231, 214, 0.11);
+    border-color: rgba(239, 231, 214, 0.26);
+  }
+  .row[data-rank="3"] .place {
+    color: #e4ba88;
+    background: rgba(168, 124, 72, 0.16);
+    border-color: rgba(186, 138, 82, 0.34);
+  }
+
+  .name {
+    overflow-wrap: anywhere;
+    color: var(--cream-soft);
+    font-size: 13.5px;
+    line-height: 1.24;
+    font-weight: 500;
+    transition: color 0.25s ease;
+  }
+  .row.is-leader .name {
+    color: var(--ivory);
+    font-weight: 600;
+  }
+
+  .track {
+    display: flex;
+    height: 19px;
+    background: rgba(7, 7, 5, 0.86);
+    border: 1px solid rgba(205, 181, 124, 0.13);
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+  .bar-people {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #8e7547 0%, #cdb57c 52%, #f2e3ba 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.42);
+    transition: width var(--bar-dur) linear;
+  }
+  .bar-jury {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #4a0d1c 0%, #7f1b32 48%, #b33853 84%, #8f223b 100%);
+    box-shadow: inset 0 1px 0 rgba(242, 178, 194, 0.44), inset 1px 0 0 rgba(8, 8, 6, 0.5);
+    transition: width var(--bar-dur) linear;
+  }
+  .stage-card.no-bar-anim .bar-people,
+  .stage-card.no-bar-anim .bar-jury {
+    transition: none;
+  }
+
+  .value {
+    text-align: right;
+    color: var(--cream);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .row.is-leader .value {
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+
+  /* Нижняя сводка */
+  .summary-bar {
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
+    user-select: none;
+  }
+  .total {
+    color: var(--muted-strong);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .total strong {
+    color: var(--cream);
+    font-weight: 600;
+  }
+  .leader-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(205, 181, 124, 0.06);
+    font-size: 12.5px;
+    color: var(--cream-soft);
+    transition: border-color 0.35s, background-color 0.35s, box-shadow 0.35s;
+  }
+  .stage-card.is-finished .leader-pill {
+    border-color: var(--line-strong);
+    background: linear-gradient(135deg, rgba(236, 217, 167, 0.16), rgba(205, 181, 124, 0.06));
+    box-shadow: 0 8px 22px -14px rgba(236, 217, 167, 0.7);
+  }
+  .leader-pill .leader-tag {
+    color: var(--gold);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .stage-card.is-finished .leader-pill .leader-tag {
+    color: var(--gold-bright);
+  }
+  .leader-pill strong {
+    color: var(--ivory);
+    font-weight: 600;
+  }
+  .leader-pill .leader-pts {
+    color: var(--gold-bright);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  @keyframes hero-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 680px) {
+    body { padding: 14px 12px 36px; }
+    .meta-pill { min-height: 26px; padding: 0 9px; font-size: 9.5px; letter-spacing: 0.1em; }
+    .hero { padding: 16px 16px 14px; border-radius: 16px; }
+    .hero-icon { width: 46px; height: 46px; border-radius: 13px; }
+    .hero-icon svg { width: 22px; height: 22px; }
+    .hero-ghost { right: 12px; opacity: 0.7; }
+    .stage-card { padding: 14px 12px; border-radius: 16px; }
+    .row {
+      grid-template-columns: 24px minmax(96px, 136px) 1fr 44px;
+      gap: 8px;
+      padding: 7px 8px;
+    }
+    .place { width: 22px; height: 22px; font-size: 11px; border-radius: 6px; }
+    .name { font-size: 12px; }
+    .track { height: 15px; }
+    .value { font-size: 12.5px; }
+    .clock-pill { padding: 0 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .embers, .fx-canvas { display: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="embers" id="embers" aria-hidden="true"></div>
+<canvas class="fx-canvas" id="fx" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <a class="back" href="index.html">← Назад к номинациям</a>
+  <header class="top-bar">
+    <div class="brand" aria-label="ITD AWARDS 2026">
+      <span class="brand__mark" aria-hidden="true">ITD</span>
+      <span class="brand__text" aria-hidden="true">
+        <span class="brand__name">AWARDS</span>
+        <span class="brand__year">2026</span>
+      </span>
+    </div>
+    <div class="top-pills">
+      <span class="meta-pill meta-pill--gold"><i></i>Номинация 18</span>
+      <span class="meta-pill">Сообщество</span>
+      <span class="meta-pill">6 номинантов</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <svg class="hero-engraving" viewBox="0 0 1280 560" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 0.0)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 5.2)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 10.4)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 15.6)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 20.8)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 26.0)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 31.2)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 36.4)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 41.6)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 46.8)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 52.0)"/><path d="M-80 450 Q240 100 400 380 T760 290 T1050 325 T1360 210" transform="translate(0 57.2)"/>
+    </svg>
+    <span class="hero-ghost" aria-hidden="true">18</span>
+    <div class="hero-inner">
+      <div class="eyebrow">Первый сезон · 2026</div>
+      <div class="hero-title-row">
+        <span class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+        </span>
+        <h1>Ивенты <em>ИТД</em></h1>
+      </div>
+      <p class="sub">Динамика голосов по номинантам, по часам · 21.11 22:00 — 03.12 23:00</p>
+    </div>
+  </section>
+
+  <main class="stage-card" id="stage">
+    <div class="controls">
+      <div class="scrub-wrap">
+        <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Временная шкала">
+      </div>
+      <div class="clock-pill">
+        <span class="clock-dot" aria-hidden="true"></span>
+        <span class="clock" id="clock"></span>
+      </div>
+    </div>
+
+    <div class="legend-bar">
+      <div class="legend">
+        <span><i class="swatch swatch--people"></i> голоса участников</span>
+        <span><i class="swatch swatch--jury"></i> голоса жюри</span>
+      </div>
+      <span class="step-counter" id="step-counter"></span>
+    </div>
+
+    <div class="rows" id="rows"></div>
+
+    <footer class="summary-bar">
+      <div class="total" id="total"></div>
+      <div class="leader-pill" id="leader-pill">
+        <span class="leader-tag" id="leader-tag">Лидер</span>
+        <strong id="leader-name"></strong>
+        <span class="leader-pts" id="leader-pts"></span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+const data = {"names":["Вирус Кирилл-67","Пиксельбаттл","1 апреля","ЕПЭПЮ","Школьный Ивент","Хеллоуинский Ивент"],"hours":["21.11 22:00","21.11 22:15","21.11 22:30","21.11 22:45","21.11 23:00","21.11 23:15","21.11 23:30","21.11 23:45","22.11 00:00","22.11 00:15","22.11 00:30","22.11 00:45","22.11 01:00","22.11 02:00","22.11 03:00","22.11 04:00","22.11 05:00","22.11 06:00","22.11 07:00","22.11 08:00","22.11 09:00","22.11 10:00","22.11 11:00","22.11 12:00","22.11 13:00","22.11 14:00","22.11 15:00","22.11 16:00","22.11 17:00","22.11 18:00","22.11 19:00","22.11 20:00","22.11 21:00","22.11 22:00","22.11 23:00","23.11 00:00","23.11 01:00","23.11 02:00","23.11 03:00","23.11 04:00","23.11 05:00","23.11 06:00","23.11 07:00","23.11 08:00","23.11 09:00","23.11 10:00","23.11 11:00","23.11 12:00","23.11 13:00","23.11 14:00","23.11 15:00","23.11 16:00","23.11 17:00","23.11 18:00","23.11 19:00","23.11 20:00","23.11 21:00","23.11 22:00","23.11 23:00","24.11 00:00","24.11 01:00","24.11 02:00","24.11 03:00","24.11 04:00","24.11 05:00","24.11 06:00","24.11 07:00","24.11 08:00","24.11 09:00","24.11 10:00","24.11 11:00","24.11 12:00","24.11 13:00","24.11 14:00","24.11 15:00","24.11 16:00","24.11 17:00","24.11 18:00","24.11 19:00","24.11 20:00","24.11 21:00","24.11 22:00","24.11 23:00","25.11 00:00","25.11 01:00","25.11 02:00","25.11 03:00","25.11 04:00","25.11 05:00","25.11 06:00","25.11 07:00","25.11 08:00","25.11 09:00","25.11 10:00","25.11 11:00","25.11 12:00","25.11 13:00","25.11 14:00","25.11 15:00","25.11 16:00","25.11 17:00","25.11 18:00","25.11 19:00","25.11 20:00","25.11 21:00","25.11 22:00","25.11 23:00","26.11 00:00","26.11 01:00","26.11 02:00","26.11 03:00","26.11 04:00","26.11 05:00","26.11 06:00","26.11 07:00","26.11 08:00","26.11 09:00","26.11 10:00","26.11 11:00","26.11 12:00","26.11 13:00","26.11 14:00","26.11 15:00","26.11 16:00","26.11 17:00","26.11 18:00","26.11 19:00","26.11 20:00","26.11 21:00","26.11 22:00","26.11 23:00","27.11 00:00","27.11 01:00","27.11 02:00","27.11 03:00","27.11 04:00","27.11 05:00","27.11 06:00","27.11 07:00","27.11 08:00","27.11 09:00","27.11 10:00","27.11 11:00","27.11 12:00","27.11 13:00","27.11 14:00","27.11 15:00","27.11 16:00","27.11 17:00","27.11 18:00","27.11 19:00","27.11 20:00","27.11 21:00","27.11 22:00","27.11 23:00","28.11 00:00","28.11 01:00","28.11 02:00","28.11 03:00","28.11 04:00","28.11 05:00","28.11 06:00","28.11 07:00","28.11 08:00","28.11 09:00","28.11 10:00","28.11 11:00","28.11 12:00","28.11 13:00","28.11 14:00","28.11 15:00","28.11 16:00","28.11 17:00","28.11 18:00","28.11 19:00","28.11 20:00","28.11 21:00","28.11 22:00","28.11 23:00","29.11 00:00","29.11 01:00","29.11 02:00","29.11 03:00","29.11 04:00","29.11 05:00","29.11 06:00","29.11 07:00","29.11 08:00","29.11 09:00","29.11 10:00","29.11 11:00","29.11 12:00","29.11 13:00","29.11 14:00","29.11 15:00","29.11 16:00","29.11 17:00","29.11 18:00","29.11 19:00","29.11 20:00","29.11 21:00","29.11 22:00","29.11 23:00","30.11 00:00","30.11 01:00","30.11 02:00","30.11 03:00","30.11 04:00","30.11 05:00","30.11 06:00","30.11 07:00","30.11 08:00","30.11 09:00","30.11 10:00","30.11 11:00","30.11 12:00","30.11 13:00","30.11 14:00","30.11 15:00","30.11 16:00","30.11 17:00","30.11 18:00","30.11 19:00","30.11 20:00","30.11 21:00","30.11 22:00","30.11 23:00","01.12 00:00","01.12 01:00","01.12 02:00","01.12 03:00","01.12 04:00","01.12 05:00","01.12 06:00","01.12 07:00","01.12 08:00","01.12 09:00","01.12 10:00","01.12 11:00","01.12 12:00","01.12 13:00","01.12 14:00","01.12 15:00","01.12 16:00","01.12 17:00","01.12 18:00","01.12 19:00","01.12 20:00","01.12 21:00","01.12 22:00","01.12 23:00","02.12 00:00","02.12 01:00","02.12 02:00","02.12 03:00","02.12 04:00","02.12 05:00","02.12 06:00","02.12 07:00","02.12 08:00","02.12 09:00","02.12 10:00","02.12 11:00","02.12 12:00","02.12 13:00","02.12 14:00","02.12 15:00","02.12 16:00","02.12 17:00","02.12 18:00","02.12 19:00","02.12 20:00","02.12 21:00","02.12 22:00","02.12 23:00","03.12 00:00","03.12 01:00","03.12 02:00","03.12 03:00","03.12 04:00","03.12 05:00","03.12 06:00","03.12 07:00","03.12 08:00","03.12 09:00","03.12 10:00","03.12 11:00","03.12 12:00","03.12 13:00","03.12 14:00","03.12 15:00","03.12 16:00","03.12 17:00","03.12 18:00","03.12 19:00","03.12 20:00","03.12 21:00","03.12 22:00","03.12 23:00"],"people":[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,1,0],[0,0,0,0,1,0],[0,5,4,2,2,0],[3,15,4,4,5,2],[4,20,7,6,9,5],[6,26,8,8,10,7],[6,32,8,8,14,9],[7,34,8,8,15,10],[8,37,8,8,15,12],[8,38,8,9,17,12],[8,45,8,12,20,16],[8,57,8,14,20,17],[8,61,8,14,22,17],[8,61,8,14,23,19],[8,64,9,14,23,20],[8,66,9,14,24,20],[8,70,9,15,24,20],[8,72,9,16,24,21],[8,75,9,16,24,21],[8,78,9,16,25,24],[8,82,10,16,26,26],[8,91,10,16,28,29],[9,98,10,18,28,30],[10,99,10,19,28,30],[10,105,10,19,28,32],[10,108,11,22,28,33],[11,112,11,24,28,34],[12,112,11,24,31,37],[13,115,12,25,34,39],[13,117,12,25,36,40],[13,118,12,25,36,42],[13,120,13,25,36,43],[13,122,13,27,36,45],[13,124,13,28,36,45],[13,127,13,29,36,46],[13,128,13,29,37,47],[13,128,13,29,37,47],[13,129,13,29,37,47],[13,130,13,29,37,47],[13,130,13,29,38,47],[13,130,13,29,38,47],[13,130,13,29,38,49],[13,131,13,29,39,49],[13,131,13,29,39,49],[13,132,13,29,39,49],[13,132,13,29,39,49],[14,133,13,29,40,49],[14,133,14,29,40,49],[14,134,14,29,40,49],[14,134,14,29,40,49],[14,138,14,31,41,50],[14,140,15,32,42,50],[14,140,15,32,42,51],[15,144,15,33,42,52],[15,144,15,33,42,52],[15,144,15,33,42,52],[15,144,15,33,42,52],[15,146,15,33,42,52],[15,146,15,33,42,52],[15,146,15,33,42,53],[15,146,15,33,42,53],[15,146,15,33,42,53],[15,147,15,33,42,53],[15,147,15,33,42,53],[15,147,15,33,42,53],[15,148,15,33,42,53],[15,148,15,33,42,54],[15,149,16,33,42,55],[15,149,16,33,42,55],[15,149,16,33,42,55],[15,149,16,34,42,55],[15,149,16,34,42,55],[15,149,17,34,42,55],[15,149,17,34,42,55],[15,149,17,34,42,55],[16,149,17,34,42,55],[16,149,17,34,42,56],[16,150,17,34,42,56],[16,150,17,34,42,57],[16,152,17,34,42,57],[16,152,17,34,42,58],[16,152,17,34,42,58],[16,152,17,34,42,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[16,152,17,34,43,58],[17,153,17,34,43,58],[18,154,17,34,44,58],[18,154,17,34,44,58],[18,154,17,34,44,58],[18,154,17,34,44,58],[18,154,17,34,44,58],[18,154,17,34,44,58],[18,155,17,34,45,58],[18,155,17,34,45,58],[18,155,17,35,45,59],[18,155,17,35,45,59],[18,155,17,35,45,59],[18,155,17,35,45,59],[18,156,17,35,45,59],[18,156,18,35,45,59],[18,156,18,35,45,59],[18,156,18,35,45,59],[18,156,18,35,45,59],[18,157,18,35,45,60],[18,157,18,35,45,60],[18,158,18,35,45,60],[18,158,18,35,45,60],[18,158,18,35,45,60],[18,158,18,35,45,60],[18,158,18,35,46,60],[18,158,18,35,46,60],[18,158,18,35,46,60],[18,158,18,35,46,60],[18,159,18,35,46,60],[18,160,18,35,46,60],[18,160,18,35,47,60],[18,160,18,35,47,60],[18,160,18,35,47,60],[18,162,18,35,47,60],[18,162,18,35,47,60],[18,162,18,35,47,60],[18,162,18,35,47,61],[18,162,18,35,47,61],[18,167,18,35,47,62],[18,168,18,36,47,63],[18,168,18,36,47,63],[18,169,18,37,47,63],[18,169,18,37,47,63],[18,169,18,38,47,63],[18,169,18,38,47,63],[18,169,18,38,47,63],[18,169,18,38,47,64],[18,169,18,38,47,64],[18,170,18,38,47,64],[18,171,18,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,172,19,38,47,64],[18,174,19,38,47,64],[18,174,19,38,47,64],[18,175,19,38,47,64],[18,176,19,38,47,64],[18,176,19,38,47,64],[18,177,19,38,47,64],[19,177,19,38,47,64],[19,177,19,38,47,64],[19,177,19,38,47,64],[19,177,19,38,47,65],[19,177,19,38,47,66],[19,177,19,38,47,66],[19,177,19,38,47,66],[19,177,19,38,47,66],[19,177,19,38,47,66],[19,178,19,38,47,66],[19,178,19,38,47,66],[19,178,19,38,47,66],[19,178,19,38,47,66],[19,179,19,38,47,66],[19,179,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,38,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,180,19,39,47,66],[19,181,19,39,47,66],[19,181,19,39,47,66],[19,181,19,39,47,66],[19,181,19,39,47,66],[19,181,19,39,47,66],[19,181,19,39,47,66],[19,181,20,39,47,66],[19,181,20,39,47,66],[19,181,20,40,47,66],[19,181,20,40,47,66],[19,181,20,41,47,66],[19,181,20,41,47,66],[19,181,20,41,48,66],[19,182,21,41,48,66],[19,182,21,41,48,66],[19,182,21,41,48,66],[19,182,21,41,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,66],[19,182,21,42,48,67],[19,182,21,42,48,67],[19,182,21,42,48,67],[19,182,21,42,48,67],[20,182,22,42,48,67],[20,184,22,42,48,67],[20,185,22,42,48,67],[20,185,22,42,48,67],[20,185,22,42,48,67],[20,185,23,42,48,67],[20,185,23,42,48,67],[20,185,23,42,48,67],[20,185,23,42,48,67],[20,185,23,42,49,67],[20,185,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,67],[20,186,23,42,49,68],[20,186,23,42,49,68],[20,186,23,42,49,68],[20,187,23,42,49,68],[20,187,23,42,49,68],[20,187,23,42,49,68],[20,188,23,42,49,68],[20,188,23,42,49,68],[20,188,23,42,49,68],[21,188,23,42,49,68],[21,188,23,42,49,68],[21,188,23,42,49,68],[21,188,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,189,23,42,50,68],[21,190,23,42,50,68],[21,190,23,42,50,68],[21,190,23,42,50,68],[21,190,23,42,50,68],[21,190,23,42,50,68],[21,190,23,42,50,68],[21,191,23,42,50,68],[21,191,23,42,50,68],[21,191,23,42,50,68],[21,192,23,42,50,68],[21,192,23,42,50,68],[21,192,23,42,50,68],[21,193,23,42,50,68],[21,193,23,42,52,68],[21,193,23,42,52,68],[21,193,23,42,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,193,23,43,52,68],[21,194,23,43,52,68],[21,194,23,43,52,68],[21,194,23,43,52,68],[21,195,23,43,53,68],[21,195,23,44,53,68],[21,196,23,44,53,68],[21,196,23,44,53,68],[21,196,23,44,53,68],[21,196,23,44,53,68],[22,196,23,44,53,68],[23,198,23,44,54,68],[23,198,23,44,54,68],[23,198,24,44,54,68]],"jury":[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,0,0,0,0,11],[0,11,11,0,0,11],[0,11,11,11,0,11],[0,11,11,11,0,11],[0,11,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[0,22,11,11,0,11],[11,22,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,66,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,11,11],[11,77,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11],[11,88,11,22,22,11]]};
+const stage = document.getElementById('stage');
+const rows = document.getElementById('rows');
+const scrub = document.getElementById('scrub');
+const clock = document.getElementById('clock');
+const stepCounter = document.getElementById('step-counter');
+const total = document.getElementById('total');
+const leaderTag = document.getElementById('leader-tag');
+const leaderName = document.getElementById('leader-name');
+const leaderPts = document.getElementById('leader-pts');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Плавные золотые искры фона (как в оформлении церемонии)
+const embersHost = document.getElementById('embers');
+if (embersHost && !reducedMotion.matches) {
+  for (let k = 0; k < 22; k++) {
+    const mote = document.createElement('i');
+    const depth = Math.random() ** 2.2;
+    const sec = 18 - depth * 9 + Math.random() * 6;
+    mote.style.left = (Math.random() * 100) + '%';
+    mote.style.setProperty('--diameter', (1.6 + depth * 4.5).toFixed(1) + 'px');
+    mote.style.setProperty('--drift', (Math.random() * 16 - 8).toFixed(1) + 'vw');
+    mote.style.setProperty('--glow', (0.14 + Math.random() * 0.28).toFixed(2));
+    mote.style.animationDuration = sec.toFixed(1) + 's';
+    mote.style.animationDelay = (-Math.random() * sec).toFixed(1) + 's';
+    embersHost.appendChild(mote);
+  }
+}
+
+const nodes = data.names.map((name) => {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const place = document.createElement('span');
+  place.className = 'place';
+  const label = document.createElement('span');
+  label.className = 'name';
+  label.textContent = name;
+  const track = document.createElement('div');
+  track.className = 'track';
+  const people = document.createElement('div');
+  people.className = 'bar-people';
+  const jury = document.createElement('div');
+  jury.className = 'bar-jury';
+  track.append(people, jury);
+  const value = document.createElement('span');
+  value.className = 'value';
+  row.append(place, label, track, value);
+  rows.appendChild(row);
+  return { row, place, people, jury, value, name, flipAnim: null };
+});
+
+const lastIndex = Math.max(0, data.hours.length - 1);
+scrub.max = String(lastIndex);
+
+const TICK_MS = 110;
+let index = 0;
+let playing = false;
+let finished = lastIndex === 0;
+let timerId = 0;
+let currentLeaderIdx = 0;
+let pointerDownOnScrub = false;
+
+function updateUiControls() {
+  stage.classList.toggle('is-finished', finished);
+  stage.classList.toggle('is-paused', !playing && !finished);
+  if (finished) {
+    leaderTag.textContent = 'Итог';
+    stepCounter.textContent = 'Итог · ' + data.hours.length + ' / ' + data.hours.length;
+  } else if (playing) {
+    leaderTag.textContent = 'Лидер';
+    stepCounter.textContent = (index + 1) + ' / ' + data.hours.length;
+  } else if (index === 0) {
+    leaderTag.textContent = 'Лидер';
+    stepCounter.textContent = (index + 1) + ' / ' + data.hours.length;
+  } else {
+    leaderTag.textContent = 'Лидер';
+    stepCounter.textContent = 'Пауза · ' + (index + 1) + ' / ' + data.hours.length;
+  }
+}
+
+// Золотой салют искр при завершении анимации (в духе presentation1)
+const fxCanvas = document.getElementById('fx');
+const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
+let fxRaf = 0;
+function launchWinnerBurst() {
+  if (!fxCanvas || !fxCtx || reducedMotion.matches) return;
+  cancelAnimationFrame(fxRaf);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  fxCanvas.width = Math.round(w * dpr);
+  fxCanvas.height = Math.round(h * dpr);
+  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const leaderRow = nodes[currentLeaderIdx]?.row;
+  const rect = leaderRow ? leaderRow.getBoundingClientRect() : { left: w * 0.25, top: h * 0.45, width: w * 0.5, height: 36 };
+  const originX = rect.left + Math.min(rect.width * 0.42, 340);
+  const originY = rect.top + rect.height * 0.5;
+
+  const sparks = Array.from({ length: 78 }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 90 + Math.random() * 290;
+    return {
+      x: originX + (Math.random() - 0.5) * 140,
+      y: originY + (Math.random() - 0.5) * 14,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed * 0.55 - 45,
+      size: 1.4 + Math.random() * 2.8,
+      life: 0.9 + Math.random() * 1.15,
+      delay: Math.random() * 0.14,
+      gold: Math.random() > 0.3 ? '#fff2cb' : (Math.random() > 0.5 ? '#ecd9a7' : '#c89b54')
+    };
+  });
+
+  const started = performance.now();
+  function drawFx(now) {
+    const t = (now - started) / 1000;
+    fxCtx.clearRect(0, 0, w, h);
+    let alive = false;
+    for (const s of sparks) {
+      const age = t - s.delay;
+      if (age < 0) { alive = true; continue; }
+      if (age >= s.life) continue;
+      alive = true;
+      const p = age / s.life;
+      const drag = 1 - Math.exp(-3.2 * age);
+      const px = s.x + s.vx * (drag / 3.2);
+      const py = s.y + s.vy * (drag / 3.2) + 95 * age * age;
+      const alpha = Math.min(1, age * 14) * (1 - p) * (0.72 + 0.28 * Math.sin(age * 24));
+      fxCtx.globalAlpha = Math.max(0, alpha);
+      fxCtx.fillStyle = s.gold;
+      fxCtx.beginPath();
+      fxCtx.arc(px, py, s.size * (1 - p * 0.45), 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+    if (alive && t < 2.5) {
+      fxRaf = requestAnimationFrame(drawFx);
+    } else {
+      fxCtx.clearRect(0, 0, w, h);
+    }
+  }
+  fxRaf = requestAnimationFrame(drawFx);
+}
+
+function render(i, instantBars = false) {
+  const people = data.people[i];
+  const jury = data.jury[i];
+  const totals = people.map((value, n) => value + jury[n]);
+  const max = Math.max(1, ...totals);
+  const order = totals.map((_, n) => n).sort((a, b) => totals[b] - totals[a] || a - b);
+  currentLeaderIdx = order[0] ?? 0;
+
+  if (instantBars) stage.classList.add('no-bar-anim');
+
+  const before = nodes.map((node) => node.row.getBoundingClientRect().top);
+  for (const node of nodes) {
+    if (node.flipAnim) {
+      node.flipAnim.cancel();
+      node.flipAnim = null;
+    }
+  }
+  order.forEach((n, rank) => {
+    const node = nodes[n];
+    node.row.style.order = String(rank);
+    node.row.dataset.rank = String(rank + 1);
+    node.row.classList.toggle('is-leader', rank === 0);
+    node.place.textContent = String(rank + 1);
+  });
+
+  nodes.forEach((node, n) => {
+    node.people.style.width = (people[n] / max * 100).toFixed(2) + '%';
+    node.jury.style.width = (jury[n] / max * 100).toFixed(2) + '%';
+    node.value.textContent = String(totals[n]);
+    node.row.title = node.name + ': ' + totals[n] + ' (участники: ' + people[n] + ', жюри: ' + jury[n] + ')';
+  });
+
+  if (!reducedMotion.matches) {
+    const after = nodes.map((node) => node.row.getBoundingClientRect().top);
+    nodes.forEach((node, n) => {
+      const dy = before[n] - after[n];
+      if (Math.abs(dy) > 0.5) {
+        node.flipAnim = node.row.animate(
+          [
+            { transform: 'translateY(' + dy.toFixed(1) + 'px)' },
+            { transform: 'translateY(0)' }
+          ],
+          { duration: 260, easing: 'cubic-bezier(.16, .8, .2, 1)' }
+        );
+      }
+    });
+  }
+
+  if (instantBars) {
+    void rows.offsetHeight;
+    requestAnimationFrame(() => stage.classList.remove('no-bar-anim'));
+  }
+
+  const pct = lastIndex > 0 ? (i / lastIndex * 100).toFixed(2) + '%' : '100%';
+  scrub.style.setProperty('--pct', pct);
+  scrub.value = String(i);
+  clock.textContent = data.hours[i] ?? '';
+
+  const totalSum = totals.reduce((a, b) => a + b, 0);
+  total.innerHTML = 'Всего баллов: <strong>' + totalSum + '</strong>';
+
+  leaderName.textContent = data.names[currentLeaderIdx] ?? '';
+  leaderPts.textContent = String(totals[currentLeaderIdx] ?? 0);
+  updateUiControls();
+}
+
+function stopAtEnd(celebrate) {
+  playing = false;
+  finished = true;
+  clearInterval(timerId);
+  timerId = 0;
+  updateUiControls();
+  if (celebrate) launchWinnerBurst();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  if (!playing) return;
+  document.documentElement.style.setProperty('--bar-dur', Math.round(TICK_MS * 0.94) + 'ms');
+  timerId = setInterval(() => {
+    if (!playing) return;
+    if (index >= lastIndex) {
+      stopAtEnd(false);
+      return;
+    }
+    index += 1;
+    render(index);
+    if (index >= lastIndex) {
+      stopAtEnd(true);
+    }
+  }, TICK_MS);
+}
+
+function playFromCurrentOrRestart() {
+  if (index >= lastIndex) {
+    index = 0;
+    finished = false;
+    playing = lastIndex > 0;
+    render(0, true);
+    if (playing) startTimer();
+    return;
+  }
+  finished = false;
+  playing = true;
+  updateUiControls();
+  startTimer();
+}
+
+function togglePlayPause() {
+  if (playing) {
+    playing = false;
+    clearInterval(timerId);
+    timerId = 0;
+    updateUiControls();
+    return;
+  }
+  playFromCurrentOrRestart();
+}
+
+function restartAndPlay() {
+  if (lastIndex === 0) return;
+  if (playing || index >= lastIndex) {
+    index = 0;
+    finished = false;
+    playing = true;
+    render(0, true);
+    startTimer();
+    return;
+  }
+  playFromCurrentOrRestart();
+}
+
+scrub.addEventListener('input', () => {
+  playing = false;
+  clearInterval(timerId);
+  timerId = 0;
+  index = Number(scrub.value);
+  finished = index >= lastIndex;
+  render(index, true);
+});
+
+document.addEventListener('pointerdown', (e) => {
+  pointerDownOnScrub = Boolean(e.target.closest('.scrub-wrap'));
+});
+
+document.addEventListener('pointerup', () => {
+  if (pointerDownOnScrub) {
+    setTimeout(() => { pointerDownOnScrub = false; }, 0);
+  }
+});
+
+document.addEventListener('pointercancel', () => {
+  pointerDownOnScrub = false;
+});
+
+document.addEventListener('click', (e) => {
+  if (pointerDownOnScrub || e.target.closest('.scrub-wrap')) {
+    pointerDownOnScrub = false;
+    return;
+  }
+  togglePlayPause();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyR') {
+    e.preventDefault();
+    restartAndPlay();
+  } else if (e.code === 'Space' && e.target !== scrub) {
+    e.preventDefault();
+    togglePlayPause();
+  }
+});
+
+render(0, true);
+</script>
+</body>
+</html>
