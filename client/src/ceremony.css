@@ -143,3 +143,16 @@ body { background-image: none; }
     from { opacity: 0; transform: translateY(8px); }
   }
 }
+
+.award-results .all-votes-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  margin: auto;
+  color: var(--cream-soft);
+  text-decoration: none;
+}
+.award-results .all-votes-link:hover { color: var(--gold-bright); }

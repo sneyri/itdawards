@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, ChevronDown, Play, X } from 'lucide-react'
+import { ArrowUpRight, Play, X } from 'lucide-react'
 import { EVENT, eventDateLabel } from '../data/event'
 import { useCountdown } from '../hooks/useCountdown'
 import { useRequest } from '../hooks/useRequest'
@@ -94,24 +94,9 @@ function Results() {
             ))}
             {!winners.length && <p>Голосов нет</p>}
             {entries.length > 0 && (
-              <details>
-                <summary>Все голоса <ChevronDown size={16} /></summary>
-                <table aria-label={title}>
-                  <thead>
-                    <tr><th>Номинант</th><th>Зрители</th><th>Жюри</th><th>Баллы</th></tr>
-                  </thead>
-                  <tbody>
-                    {entries.map(entry => (
-                      <tr key={entry.id} className={winners.includes(entry) ? 'is-winner' : undefined}>
-                        <th scope="row">{entry.name}</th>
-                        <td>{formatNumber(entry.user_votes)}</td>
-                        <td>{formatNumber(entry.jury_votes)}</td>
-                        <td>{formatNumber(entry.weighted_score)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
+              <a className="all-votes-link" href="/anim/index.html" target="_blank" rel="noopener noreferrer">
+                Все голоса <ArrowUpRight size={16} />
+              </a>
             )}
           </section>
         )
