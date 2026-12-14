@@ -14,7 +14,7 @@ for (const origin of allowedOrigins) {
     }
 }
 
-export const securityHeaders = helmet({
+const baseSecurityHeaders = helmet({
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     strictTransportSecurity: publicOrigin?.startsWith('https:') ? undefined : false,
     contentSecurityPolicy: {
@@ -26,6 +26,29 @@ export const securityHeaders = helmet({
         },
     },
 });
+
+const animCsp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' https: data:",
+    "media-src 'self' https:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+].join('; ');
+
+export function securityHeaders(req, res, next) {
+    baseSecurityHeaders(req, res, (error) => {
+        if (error) return next(error);
+        if (req.path.startsWith('/anim/')) {
+            res.setHeader('Content-Security-Policy', animCsp);
+        }
+        next();
+    });
+}
 
 function allowed(req, origin) {
     return allowedOrigins.includes(origin)

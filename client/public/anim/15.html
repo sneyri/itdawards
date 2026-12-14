@@ -719,7 +719,7 @@
 <canvas class="fx-canvas" id="fx" aria-hidden="true"></canvas>
 
 <div class="wrap">
-  <a class="back" href="index.html">← Назад к номинациям</a>
+  <a class="back" href="https://itdawards.space/">← Назад к номинациям</a>
   <header class="top-bar">
     <div class="brand" aria-label="ITD AWARDS 2026">
       <span class="brand__mark" aria-hidden="true">ITD</span>
@@ -841,7 +841,7 @@ scrub.max = String(lastIndex);
 
 const TICK_MS = 110;
 let index = 0;
-let playing = false;
+let playing = lastIndex > 0;
 let finished = lastIndex === 0;
 let timerId = 0;
 let currentLeaderIdx = 0;
@@ -1105,6 +1105,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 render(0, true);
+if (playing) startTimer();
 </script>
 </body>
 </html>
